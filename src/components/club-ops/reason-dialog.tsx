@@ -57,13 +57,14 @@ export function ReasonDialog({ open, title, description, confirmLabel, required,
 }
 
 /** "This one / this and following" choice for recurring events. */
-export function ScopeChoice({ value, onChange }: { value: "one" | "following"; onChange: (v: "one" | "following") => void }) {
+export function ScopeChoice({ value, onChange }: { value: "one" | "following" | "all"; onChange: (v: "one" | "following" | "all") => void }) {
   const t = useT();
   return (
     <fieldset className="space-y-1 text-sm">
       <legend className="mb-1 text-xs text-ink-3">{t("editOps.events.applyTo")}</legend>
       <label className="flex items-center gap-2 text-ink-2"><input type="radio" checked={value === "one"} onChange={() => onChange("one")} className="accent-[var(--red-primary)]" /> {t("editOps.events.scopeOne")}</label>
       <label className="flex items-center gap-2 text-ink-2"><input type="radio" checked={value === "following"} onChange={() => onChange("following")} className="accent-[var(--red-primary)]" /> {t("editOps.events.scopeFollowing")}</label>
+      <label className="flex items-center gap-2 text-ink-2"><input type="radio" checked={value === "all"} onChange={() => onChange("all")} className="accent-[var(--red-primary)]" /> {t("editOps.events.scopeAll")}</label>
     </fieldset>
   );
 }

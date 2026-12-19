@@ -191,17 +191,20 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
           <legend className="px-1 text-xs text-ink-3">{t("editOps.events.applyTo")}</legend>
           <label className="mr-4 inline-flex items-center gap-2 text-ink-2"><input type="radio" name="scope" checked={scope === "one"} onChange={() => setScope("one")} className="accent-[var(--red-primary)]" /> {t("editOps.events.scopeOne")}</label>
           <label className="inline-flex items-center gap-2 text-ink-2"><input type="radio" name="scope" checked={scope === "following"} onChange={() => setScope("following")} className="accent-[var(--red-primary)]" /> {t("editOps.events.scopeFollowing")}</label>
+          <label className="ml-4 inline-flex items-center gap-2 text-ink-2"><input type="radio" name="scope" checked={scope === "all"} onChange={() => setScope("all")} className="accent-[var(--red-primary)]" /> {t("editOps.events.scopeAll")}</label>
         </fieldset>
       )}
 
       {warnings.length > 0 && (
         <div role="status" className="rounded-md border border-warning bg-warning-soft p-4 text-sm">
           <div className="flex items-center gap-2 font-medium text-warning"><AlertTriangle className="h-4 w-4" />
-            {hardClash ? t("editOps.events.doubleBooking") : t("editOps.events.venueConflict", { venue: venue?.name ?? "" })}
+            {hardClash ? t("editOps.events.doubleBooking") : warnings.every((w) => w.kind === "coach")
+              ? t("weeklySchedule.coachConflicts", { count: warnings.length })
+              : t("editOps.events.venueConflict", { venue: venue?.name ?? "" })}
           </div>
           <ul className="mt-2 space-y-1 text-ink-2">
             {warnings.slice(0, 8).map((w, i) => (
-              <li key={`${w.eventId}-${i}`}>{w.label} — {fmt.dateTime(w.startsAt)}–{timeFmt(w.endsAt)}{w.spaceName ? ` · ${w.spaceName}` : ` · ${t("editOps.events.wholeVenue")}`}</li>
+              <li key={`${w.eventId}-${i}`}>{w.label} — {fmt.dateTime(w.startsAt)}–{timeFmt(w.endsAt)}{w.kind === "coach" ? "" : w.spaceName ? ` · ${w.spaceName}` : ` · ${t("editOps.events.wholeVenue")}`}</li>
             ))}
             {warnings.length > 8 && <li>{t("editOps.events.andMore", { count: warnings.length - 8 })}</li>}
           </ul>

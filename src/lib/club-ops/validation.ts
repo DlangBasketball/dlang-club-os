@@ -86,7 +86,8 @@ export function scheduleSummaryOf(schedule: unknown): string {
 // ---------------------------------------------------------------------------
 // Events
 // ---------------------------------------------------------------------------
-export const EVENT_SCOPES = ["one", "following"] as const;
+/** one: this session; following: this and the later ones; all: the whole series (every session that has not ended yet). */
+export const EVENT_SCOPES = ["one", "following", "all"] as const;
 export type EventScope = (typeof EVENT_SCOPES)[number];
 export const eventScopeSchema = z.enum(EVENT_SCOPES).default("one");
 

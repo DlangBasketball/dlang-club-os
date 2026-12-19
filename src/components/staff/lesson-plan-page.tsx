@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { CalendarClock, MapPin } from "lucide-react";
 import { PageHeader, Card, CardBody } from "@/components/ui";
 import { LessonPlanForm, LessonPlanReadOnly } from "@/components/staff/lesson-plan";
-import { LessonPlanCopy } from "@/components/staff/lesson-plan-copy";
+import { LessonPlanCopy, LessonPlanTemplates } from "@/components/staff/lesson-plan-copy";
+import { listCopyTargets, listPlanTemplates } from "@/lib/staff/plan-extras";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getI18n } from "@/lib/i18n/server";
 import { getLessonPlan, getPlanTarget, lessonPlanAttachmentUrls } from "@/lib/staff/data";
@@ -14,7 +15,12 @@ export async function LessonPlanPage({ kind, id, backHref }: { kind: string; id:
   if (!me?.orgId) notFound();
   const [target, plan] = await Promise.all([getPlanTarget(me.orgId, kind, id), getLessonPlan(me.orgId, kind, id)]);
   if (!target) notFound();
-  const urls = await lessonPlanAttachmentUrls([plan?.attachmentPath]);
+  const me2 = me as typeof me & { orgId: string };
+  const [urls, templates, copyTargets] = await Promise.all([
+    lessonPlanAttachmentUrls([plan?.attachmentPath]),
+    target.canEdit ? listPlanTemplates(me2) : Promise.resolve([]),
+    target.canEdit && kind === "event" && plan ? listCopyTargets(me2, id) : Promise.resolve([]),
+  ]);
   const url = plan?.attachmentPath ? urls.get(plan.attachmentPath) ?? null : null;
   return (
     <div className="animate-fade-up space-y-5">
@@ -28,7 +34,8 @@ export async function LessonPlanPage({ kind, id, backHref }: { kind: string; id:
           {target.canEdit ? (
             <div className="space-y-5">
               <LessonPlanForm kind={kind} itemId={id} plan={plan} attachmentUrl={url} afterDeleteHref={backHref} />
-              {kind === "event" && plan && <LessonPlanCopy eventId={id} hasSeries={!!target.seriesId} />}
+              <LessonPlanTemplates kind={kind} itemId={id} hasPlan={!!plan} templates={templates} />
+              {kind === "event" && plan && <LessonPlanCopy eventId={id} hasSeries={!!target.seriesId} targets={copyTargets} />}
             </div>
           ) : plan ? (
             <div className="space-y-3">

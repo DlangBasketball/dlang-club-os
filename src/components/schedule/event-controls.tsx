@@ -84,7 +84,7 @@ export function EventStatusControl({ eventId, status, seriesId, canDelete, after
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
   const [dialog, setDialog] = React.useState<null | "cancel" | "delete">(null);
-  const [scope, setScope] = React.useState<"one" | "following">("one");
+  const [scope, setScope] = React.useState<"one" | "following" | "all">("one");
   const inSeries = !!seriesId;
 
   async function change(s: EventStatusValue, reason?: string) {

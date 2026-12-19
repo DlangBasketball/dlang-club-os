@@ -15,6 +15,9 @@ import { createClient } from "@/lib/supabase/server";
 import { planWeeklySeries } from "@/lib/attendance/schedule";
 import { attendanceErrorCode } from "@/lib/attendance/types";
 import { CLUB_TZ } from "./time";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { zonedWallTimeToUtc } from "@/lib/format";
+import { firstOccurrence } from "./weekly-plan";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 
@@ -352,7 +355,11 @@ const EventInput = z.object({
   .refine((e) => !e.spaceId || e.venueId, { message: "Pick a venue for the court/field", path: ["spaceId"] });
 export type EventInput = z.input<typeof EventInput>;
 
-export type ConflictWarning = { eventId: string; label: string; startsAt: string; endsAt: string; sameSpace: boolean; spaceName: string | null };
+export type ConflictWarning = {
+  eventId: string; label: string; startsAt: string; endsAt: string; sameSpace: boolean; spaceName: string | null;
+  /** venue: same place at the same time; coach: one of the team's coaches is with another team then. */
+  kind?: "venue" | "coach";
+};
 /** skipped: weekly dates of a new training series left out (outside the season's training window / inside a club break). */
 export type SaveEventResult = ActionResult<{ ids: string[]; skipped?: { date: string; reason: "outside_window" | "break" }[] }> | { ok: false; error: string; conflicts: ConflictWarning[] };
 
@@ -389,6 +396,137 @@ export async function checkEventConflicts(args: { venueId: string | null; spaceI
   const db = await sportsDb();
   const { data } = await db.rpc("event_conflicts", { p_venue: args.venueId, p_space: args.spaceId, p_start: args.startsAt, p_end: args.endsAt, p_exclude_event: args.excludeEventId ?? null });
   return (data ?? []).map(toWarning);
+}
+
+/**
+ * Coach clashes: sessions of other teams, at overlapping times, that share a
+ * coach with this team. Service role (coaches cannot read every team's
+ * schedule), always filtered by org_id; only team and coach names and the
+ * times are returned.
+ */
+async function coachClashes(orgId: string, teamId: string, slots: { id: string | null; startsAt: string; endsAt: string }[]): Promise<ConflictWarning[]> {
+  if (!slots.length) return [];
+  const admin = createAdminClient();
+  const { data: mine } = await admin.from("team_coaches").select("coach_id").eq("org_id", orgId).eq("team_id", teamId);
+  const coachIds = Array.from(new Set(((mine ?? []) as { coach_id: string }[]).map((r) => r.coach_id)));
+  if (!coachIds.length) return [];
+  const { data: links } = await admin.from("team_coaches").select("team_id,coach_id,coaches(display_name),teams(name)")
+    .eq("org_id", orgId).in("coach_id", coachIds).neq("team_id", teamId);
+  type Link = { team_id: string; coach_id: string; coaches: { display_name: string | null } | null; teams: { name: string | null } | null };
+  const byTeam = new Map<string, { team: string; coaches: string[] }>();
+  for (const l of (links ?? []) as unknown as Link[]) {
+    const cur = byTeam.get(l.team_id) ?? { team: l.teams?.name ?? "", coaches: [] };
+    if (l.coaches?.display_name) cur.coaches.push(l.coaches.display_name);
+    byTeam.set(l.team_id, cur);
+  }
+  if (!byTeam.size) return [];
+  const min = slots.reduce((m, s) => (s.startsAt < m ? s.startsAt : m), slots[0].startsAt);
+  const max = slots.reduce((m, s) => (s.endsAt > m ? s.endsAt : m), slots[0].endsAt);
+  const { data: evs } = await admin.from("events").select("id,team_id,title,type,starts_at,ends_at")
+    .eq("org_id", orgId).in("team_id", Array.from(byTeam.keys())).neq("status", "cancelled")
+    .lt("starts_at", max).gt("ends_at", min).limit(1000);
+  const own = new Set(slots.map((s) => s.id).filter(Boolean));
+  const out: ConflictWarning[] = [];
+  for (const ev of (evs ?? []) as { id: string; team_id: string; title: string | null; starts_at: string; ends_at: string }[]) {
+    if (own.has(ev.id)) continue;
+    const a = Date.parse(ev.starts_at), b = Date.parse(ev.ends_at);
+    if (!slots.some((s) => Date.parse(s.startsAt) < b && Date.parse(s.endsAt) > a)) continue;
+    const info = byTeam.get(ev.team_id)!;
+    out.push({ eventId: ev.id, label: `${Array.from(new Set(info.coaches)).join(", ")} · ${info.team}${ev.title ? ` · ${ev.title}` : ""}`,
+      startsAt: ev.starts_at, endsAt: ev.ends_at, sameSpace: false, spaceName: null, kind: "coach" });
+  }
+  return out.sort((x, y) => x.startsAt.localeCompare(y.startsAt));
+}
+
+const SessionsInput = z.object({
+  teamId: z.string().uuid(),
+  weekdays: z.array(z.number().int().min(1).max(7)).min(1).max(7),
+  start: z.string().regex(/^\d{2}:\d{2}$/),
+  end: z.string().regex(/^\d{2}:\d{2}$/),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  venueId: optUuid,
+  spaceId: optUuid,
+  locationText: optText,
+  title: optText,
+  notes: z.string().trim().max(2000).optional().transform((v) => (v ? v : null)),
+});
+export type SessionsInput = z.input<typeof SessionsInput>;
+
+/**
+ * "Add session": one form for coaches and admins. Team, days, time, venue,
+ * repeat until: every session of every chosen day is created as ONE series,
+ * so it can later be edited or cancelled one at a time, from a date on, or
+ * as a whole. Training sessions skip the club's breaks and stay inside the
+ * season's training window. Venue and coach clashes are returned as warnings
+ * (nothing saved) unless `force` is set. Sessions appear for every player on
+ * the team and their families through the team calendar.
+ */
+export async function addSessions(input: SessionsInput, force = false): Promise<SaveEventResult> {
+  const me = await requireStaff(["admin", "coach"]);
+  if (!me) return { ok: false, error: ERR.NOT_AUTHORIZED };
+  const p = SessionsInput.safeParse(input);
+  if (!p.success) return tErr("editOps.errors.invalidRequest");
+  const s = p.data;
+  if (s.until < s.from) return tErr("weeklySchedule.errors.untilBeforeFrom");
+  if (s.start === s.end) return tErr("weeklySchedule.errors.times");
+  const db = await sportsDb();
+  const { data: team } = await db.from("teams").select("id,season_id").eq("id", s.teamId).eq("org_id", me.orgId!).maybeSingle();
+  if (!team) return tErr("editOps.errors.invalidRequest");
+  // Coaches only for the teams they coach (RLS refuses the insert otherwise; say it plainly).
+  if (!me.roles.includes("admin")) {
+    const { data: ok } = await (db as unknown as { rpc: (fn: string, a: Record<string, unknown>) => Promise<{ data: unknown }> })
+      .rpc("coach_coaches_team", { p_team: s.teamId });
+    if (ok !== true) return tErr("editOps.errors.notPermitted");
+  }
+  const rules = await trainingRules(me.orgId!, team.season_id ?? null);
+  const occurrences: { id: null; startsAt: string; endsAt: string }[] = [];
+  let skipped: { date: string; reason: "outside_window" | "break" }[] = [];
+  for (const wd of Array.from(new Set(s.weekdays)).sort()) {
+    const date = firstOccurrence(s.from, wd, s.until);
+    if (!date) continue;
+    const startsAt = zonedWallTimeToUtc(date, s.start, rules?.timeZone ?? CLUB_TZ)?.toISOString();
+    let endsAt = zonedWallTimeToUtc(date, s.end, rules?.timeZone ?? CLUB_TZ)?.toISOString();
+    if (!startsAt || !endsAt) return tErr("weeklySchedule.errors.times");
+    if (Date.parse(endsAt) <= Date.parse(startsAt)) endsAt = new Date(Date.parse(endsAt) + 864e5).toISOString();
+    const plan = planWeeklySeries({
+      startsAt, endsAt, repeatWeeks: 0, repeatUntil: s.until,
+      window: rules?.window ?? null, breaks: rules?.breaks ?? [], timeZone: rules?.timeZone ?? CLUB_TZ, applyRules: true,
+    });
+    skipped = skipped.concat(plan.skipped);
+    occurrences.push(...plan.occurrences.map((o) => ({ id: null, ...o })));
+  }
+  if (!occurrences.length) return tErr("teamAttendance.errors.TRAINING_OUTSIDE_SEASON_WINDOW");
+  if (occurrences.length > 400) return tErr("weeklySchedule.errors.tooMany");
+  occurrences.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+
+  const venueId = s.venueId;
+  if (!force) {
+    const all: ConflictWarning[] = [];
+    if (venueId) {
+      for (const o of occurrences) {
+        const found = await checkEventConflicts({ venueId, spaceId: s.spaceId, startsAt: o.startsAt, endsAt: o.endsAt });
+        all.push(...found.map((c) => ({ ...c, kind: "venue" as const })));
+      }
+    }
+    all.push(...await coachClashes(me.orgId!, s.teamId, occurrences));
+    if (all.length) return { ok: false, error: "Conflict", conflicts: all };
+  }
+
+  const seriesId = occurrences.length > 1 ? randomUUID() : null;
+  const { data, error } = await db.from("events").insert(occurrences.map((o) => ({
+    org_id: me.orgId, created_by: me.id, team_id: s.teamId, season_id: team.season_id ?? null, type: "training" as const,
+    title: s.title, venue_id: venueId, venue_space_id: venueId ? s.spaceId : null,
+    location_text: venueId ? null : s.locationText, notes: s.notes, status: "scheduled" as const,
+    series_id: seriesId, starts_at: o.startsAt, ends_at: o.endsAt,
+  }))).select("id");
+  if (error) {
+    const code = attendanceErrorCode(error.message);
+    return code ? tErr(`teamAttendance.errors.${code}`) : { ok: false, error: friendly(error.message) };
+  }
+  revalidateAll(s.teamId);
+  notifyWebsite(me.orgId, "events", "results");
+  return { ok: true, data: { ids: (data ?? []).map((r) => r.id), skipped } };
 }
 
 /**
@@ -448,9 +586,11 @@ export async function saveEvent(id: string | null, input: EventInput, force = fa
       Date.parse(cur.starts_at) !== Date.parse(e.startsAt) || Date.parse(cur.ends_at) !== Date.parse(e.endsAt)
       || (cur.venue_id ?? null) !== (venueId ?? null) || (!venueId && (cur.location_text ?? null) !== (e.locationText ?? null)));
     targets = [{ id, startsAt: e.startsAt, endsAt: e.endsAt }];
-    if (sc.data === "following" && cur.series_id) {
-      const { data: later, error: lErr } = await db.from("events").select("id,starts_at")
-        .eq("org_id", me.orgId!).eq("series_id", cur.series_id).gt("starts_at", cur.starts_at).order("starts_at");
+    if ((sc.data === "following" || sc.data === "all") && cur.series_id) {
+      let q = db.from("events").select("id,starts_at").eq("org_id", me.orgId!).eq("series_id", cur.series_id).neq("id", cur.id);
+      // "all": every session of the series that has not ended yet; "following": the later ones.
+      q = sc.data === "all" ? q.gt("ends_at", new Date().toISOString()) : q.gt("starts_at", cur.starts_at);
+      const { data: later, error: lErr } = await q.order("starts_at");
       if (lErr) return { ok: false, error: friendly(lErr.message) };
       targets.push(...shiftOccurrences({ oldStart: cur.starts_at, newStart: e.startsAt, newEnd: e.endsAt },
         (later ?? []).map((r) => ({ id: r.id, startsAt: r.starts_at }))));
@@ -480,6 +620,10 @@ export async function saveEvent(id: string | null, input: EventInput, force = fa
       all.push(...found.filter((c) => !own.has(c.eventId)));
     }
     if (all.length) return { ok: false, error: "Venue conflict", conflicts: all };
+  }
+  if (!force && e.teamId && e.status !== "cancelled") {
+    const clashes = await coachClashes(me.orgId!, e.teamId, targets);
+    if (clashes.length) return { ok: false, error: "Coach conflict", conflicts: clashes };
   }
 
   const away = !venueId;
@@ -516,9 +660,10 @@ export async function saveEvent(id: string | null, input: EventInput, force = fa
 async function scopeIds(db: Awaited<ReturnType<typeof sportsDb>>, orgId: string, id: string, scope: EventScope): Promise<string[] | null> {
   const { data: cur } = await db.from("events").select("id,starts_at,series_id").eq("id", id).eq("org_id", orgId).maybeSingle();
   if (!cur) return null;
-  if (scope !== "following" || !cur.series_id) return [cur.id];
-  const { data } = await db.from("events").select("id").eq("org_id", orgId).eq("series_id", cur.series_id).gte("starts_at", cur.starts_at);
-  return (data ?? []).map((r) => r.id);
+  if (scope === "one" || !cur.series_id) return [cur.id];
+  const q = db.from("events").select("id").eq("org_id", orgId).eq("series_id", cur.series_id);
+  const { data } = scope === "all" ? await q.gt("ends_at", new Date().toISOString()) : await q.gte("starts_at", cur.starts_at);
+  return Array.from(new Set([cur.id, ...(data ?? []).map((r) => r.id)]));
 }
 
 export async function setEventStatus(

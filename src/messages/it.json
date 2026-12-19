@@ -1373,7 +1373,8 @@
       "venue": "Luogo",
       "venueConflict": "Conflitto di luogo: {venue} è già prenotato",
       "weeksTotal": "{count} settimane in totale",
-      "wholeVenue": "Intero luogo"
+      "wholeVenue": "Intero luogo",
+      "scopeAll": "L'intera serie (tutti gli allenamenti non ancora passati)"
     },
     "attendance": {
       "actions": {
@@ -14770,8 +14771,8 @@
     }
   },
   "weeklySchedule": {
-    "pageTitle": "Programma settimanale",
-    "button": "Programma settimanale",
+    "pageTitle": "Aggiungi allenamento",
+    "button": "Aggiungi allenamento",
     "editEvent": "Modifica evento",
     "noTeam": "Nessuna squadra assegnata",
     "intro": "Imposta tutti gli allenamenti di {team} in una volta: una riga per giorno di allenamento. Ogni riga si ripete ogni settimana fino alla data di fine, saltando le pause del club e restando nella stagione.",
@@ -14793,14 +14794,29 @@
     "rowSkipped": "{count, plural, one {# data saltata (pausa / fuori stagione)} other {# date saltate (pausa / fuori stagione)}}",
     "conflicts": "{count, plural, one {Il luogo è già prenotato una volta in questo periodo} other {Il luogo è già prenotato # volte in questo periodo}}",
     "create": "{count, plural, =0 {Crea allenamenti} one {Crea # allenamento} other {Crea # allenamenti}}",
-    "createAnyway": "Crea comunque (luogo condiviso)",
+    "createAnyway": "Crea comunque",
     "done": "{count, plural, one {# allenamento è nel calendario della squadra.} other {# allenamenti sono nel calendario della squadra.}}",
     "doneSkipped": "{count, plural, one {# data è stata saltata.} other {# date sono state saltate.}}",
     "backToTeam": "Torna alla squadra",
     "errors": {
       "dates": "Scegli la prima settimana e la data di fine.",
       "untilBeforeFrom": "La data di fine è prima dell’inizio.",
-      "times": "Ogni allenamento richiede un orario di inizio e di fine."
+      "times": "Ogni allenamento richiede un orario di inizio e di fine.",
+      "days": "Scegli almeno un giorno.",
+      "tooMany": "Troppi allenamenti in una volta. Scegli un periodo più breve."
+    },
+    "introOne": "Scegli squadra, giorni, orario e luogo. Tutti gli allenamenti fino alla data di fine vengono creati come una serie: potrai poi modificare o annullare un allenamento o l'intera serie. Le vacanze del club vengono saltate.",
+    "team": "Squadra",
+    "days": "Giorni",
+    "pickDays": "Scegli uno o più giorni.",
+    "coachConflicts": "{count, plural, one {Un allenatore di questa squadra è con un'altra squadra nello stesso momento una volta} other {Un allenatore di questa squadra è con un'altra squadra nello stesso momento # volte}}",
+    "doneHint": "Ogni giocatore della squadra e la sua famiglia vedono questi allenamenti nel calendario.",
+    "addAnother": "Aggiungi altri allenamenti",
+    "schedulePage": {
+      "title": "Calendario",
+      "description": "Allenamenti, partite ed eventi del club per tutte le squadre e palestre.",
+      "venues": "Palestre",
+      "newEvent": "Partita o evento"
     }
   },
   "lessonPlanCopy": {
@@ -14816,6 +14832,24 @@
       "saveFirst": "Salva prima il piano, poi copialo.",
       "noSeries": "Questo allenamento non fa parte di una serie settimanale.",
       "noTeam": "Questo evento non ha una squadra."
+    },
+    "scopeEvent": "Un allenamento scelto (altra data o squadra)",
+    "pickSession": "Scegli un allenamento…",
+    "templates": {
+      "title": "Modelli",
+      "pick": "Parti da un modello…",
+      "use": "Usa modello",
+      "delete": "Elimina modello",
+      "deleteConfirm": "Eliminare questo modello? I piani già creati restano.",
+      "replaceConfirm": "Sostituire il piano di questo allenamento con il modello?",
+      "name": "Nome del modello",
+      "save": "Salva come modello",
+      "saved": "Modello salvato. Tutti gli allenatori del club possono usarlo.",
+      "applied": "Modello applicato a questo allenamento.",
+      "deleted": "Modello eliminato.",
+      "exists": "Questo allenamento ha già un piano.",
+      "nameRequired": "Dai un nome al modello.",
+      "none": "Scrivi prima un piano, poi salvalo come modello per riutilizzarlo."
     }
   },
   "teamRequests": {

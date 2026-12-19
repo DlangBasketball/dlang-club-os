@@ -1373,7 +1373,8 @@
       "venue": "Ort",
       "venueConflict": "Belegungskonflikt: {venue} ist bereits belegt",
       "weeksTotal": "{count} Wochen insgesamt",
-      "wholeVenue": "Ganzer Ort"
+      "wholeVenue": "Ganzer Ort",
+      "scopeAll": "Die ganze Serie (alle Trainings, die noch nicht vorbei sind)"
     },
     "attendance": {
       "actions": {
@@ -14770,8 +14771,8 @@
     }
   },
   "weeklySchedule": {
-    "pageTitle": "Wochenplan",
-    "button": "Wochenplan",
+    "pageTitle": "Training hinzufügen",
+    "button": "Training hinzufügen",
     "editEvent": "Termin bearbeiten",
     "noTeam": "Kein Team zugewiesen",
     "intro": "Legen Sie alle Trainings von {team} auf einmal fest: eine Zeile pro Trainingstag. Jede Zeile wiederholt sich wöchentlich bis zum Enddatum, ohne Clubpausen und innerhalb der Saison.",
@@ -14793,14 +14794,29 @@
     "rowSkipped": "{count, plural, one {# Datum ausgelassen (Pause / ausserhalb der Saison)} other {# Daten ausgelassen (Pause / ausserhalb der Saison)}}",
     "conflicts": "{count, plural, one {Der Ort ist in diesem Zeitraum bereits einmal belegt} other {Der Ort ist in diesem Zeitraum bereits #-mal belegt}}",
     "create": "{count, plural, =0 {Trainings erstellen} one {# Training erstellen} other {# Trainings erstellen}}",
-    "createAnyway": "Trotzdem erstellen (geteilter Ort)",
+    "createAnyway": "Trotzdem erstellen",
     "done": "{count, plural, one {# Training steht im Teamkalender.} other {# Trainings stehen im Teamkalender.}}",
     "doneSkipped": "{count, plural, one {# Datum wurde ausgelassen.} other {# Daten wurden ausgelassen.}}",
     "backToTeam": "Zurück zum Team",
     "errors": {
       "dates": "Wählen Sie die erste Woche und das Enddatum.",
       "untilBeforeFrom": "Das Enddatum liegt vor dem Beginn.",
-      "times": "Jedes Training braucht eine Start- und Endzeit."
+      "times": "Jedes Training braucht eine Start- und Endzeit.",
+      "days": "Wählen Sie mindestens einen Tag.",
+      "tooMany": "Zu viele Trainings auf einmal. Wählen Sie einen kürzeren Zeitraum."
+    },
+    "introOne": "Wählen Sie Team, Tage, Zeit und Ort. Alle Trainings bis zum Enddatum werden als eine Serie erstellt: Sie können später ein Training oder die ganze Serie ändern oder absagen. Vereinsferien werden übersprungen.",
+    "team": "Team",
+    "days": "Tage",
+    "pickDays": "Wählen Sie einen oder mehrere Tage.",
+    "coachConflicts": "{count, plural, one {Ein Trainer dieses Teams ist einmal gleichzeitig bei einem anderen Team} other {Ein Trainer dieses Teams ist #-mal gleichzeitig bei einem anderen Team}}",
+    "doneHint": "Alle Spieler des Teams und ihre Familien sehen diese Trainings in ihrem Kalender.",
+    "addAnother": "Weitere Trainings hinzufügen",
+    "schedulePage": {
+      "title": "Kalender",
+      "description": "Trainings, Spiele und Vereinsanlässe aller Teams und Hallen.",
+      "venues": "Hallen",
+      "newEvent": "Spiel oder Anlass"
     }
   },
   "lessonPlanCopy": {
@@ -14816,6 +14832,24 @@
       "saveFirst": "Speichern Sie zuerst den Plan und kopieren Sie ihn dann.",
       "noSeries": "Dieses Training gehört zu keiner wöchentlichen Serie.",
       "noTeam": "Dieser Termin hat kein Team."
+    },
+    "scopeEvent": "Ein gewähltes Training (anderes Datum oder Team)",
+    "pickSession": "Training wählen…",
+    "templates": {
+      "title": "Vorlagen",
+      "pick": "Mit einer Vorlage beginnen…",
+      "use": "Vorlage verwenden",
+      "delete": "Vorlage löschen",
+      "deleteConfirm": "Diese Vorlage löschen? Bereits erstellte Pläne bleiben.",
+      "replaceConfirm": "Den Plan dieses Trainings durch die Vorlage ersetzen?",
+      "name": "Name der Vorlage",
+      "save": "Als Vorlage speichern",
+      "saved": "Vorlage gespeichert. Alle Trainer des Vereins können sie verwenden.",
+      "applied": "Vorlage auf dieses Training angewendet.",
+      "deleted": "Vorlage gelöscht.",
+      "exists": "Dieses Training hat bereits einen Plan.",
+      "nameRequired": "Geben Sie der Vorlage einen Namen.",
+      "none": "Schreiben Sie zuerst einen Plan und speichern Sie ihn dann als Vorlage."
     }
   },
   "teamRequests": {

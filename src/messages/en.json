@@ -1373,7 +1373,8 @@
       "venue": "Venue",
       "venueConflict": "Venue conflict: {venue} is already booked",
       "weeksTotal": "{count} weeks in total",
-      "wholeVenue": "Whole venue"
+      "wholeVenue": "Whole venue",
+      "scopeAll": "The whole series (every session not yet over)"
     },
     "attendance": {
       "actions": {
@@ -14770,8 +14771,8 @@
     }
   },
   "weeklySchedule": {
-    "pageTitle": "Weekly schedule",
-    "button": "Weekly schedule",
+    "pageTitle": "Add session",
+    "button": "Add session",
     "editEvent": "Edit event",
     "noTeam": "No team assigned",
     "intro": "Set every practice of {team} at once: add one line per practice day. Each line repeats weekly until the end date, skipping club breaks and staying inside the season.",
@@ -14793,14 +14794,29 @@
     "rowSkipped": "{count, plural, one {# date skipped (break / outside season)} other {# dates skipped (break / outside season)}}",
     "conflicts": "{count, plural, one {The venue is already booked once in this period} other {The venue is already booked # times in this period}}",
     "create": "{count, plural, =0 {Create trainings} one {Create # training} other {Create # trainings}}",
-    "createAnyway": "Create anyway (shared venue)",
+    "createAnyway": "Create anyway",
     "done": "{count, plural, one {# training is in the team schedule.} other {# trainings are in the team schedule.}}",
     "doneSkipped": "{count, plural, one {# date was skipped.} other {# dates were skipped.}}",
     "backToTeam": "Back to the team",
     "errors": {
       "dates": "Choose the first week and the end date.",
       "untilBeforeFrom": "The end date is before the start.",
-      "times": "Each practice needs a start and an end time."
+      "times": "Each practice needs a start and an end time.",
+      "days": "Choose at least one day.",
+      "tooMany": "That is too many sessions at once. Choose a shorter period."
+    },
+    "introOne": "Pick the team, the days, the time and the place. Every session until the end date is created as one series: you can later change or cancel one session or the whole series. Club breaks are skipped.",
+    "team": "Team",
+    "days": "Days",
+    "pickDays": "Choose one or more days.",
+    "coachConflicts": "{count, plural, one {A coach of this team is with another team at the same time once} other {A coach of this team is with another team at the same time # times}}",
+    "doneHint": "Every player of the team and their family see these sessions in their calendar.",
+    "addAnother": "Add more sessions",
+    "schedulePage": {
+      "title": "Schedule",
+      "description": "Trainings, games and club events across all teams and venues.",
+      "venues": "Venues",
+      "newEvent": "Game or event"
     }
   },
   "lessonPlanCopy": {
@@ -14816,6 +14832,24 @@
       "saveFirst": "Save the plan first, then copy it.",
       "noSeries": "This training is not part of a weekly series.",
       "noTeam": "This event has no team."
+    },
+    "scopeEvent": "One chosen session (another date or team)",
+    "pickSession": "Choose a session…",
+    "templates": {
+      "title": "Templates",
+      "pick": "Start from a template…",
+      "use": "Use template",
+      "delete": "Delete template",
+      "deleteConfirm": "Delete this template? Plans already made from it stay.",
+      "replaceConfirm": "Replace this session's plan with the template?",
+      "name": "Template name",
+      "save": "Save as template",
+      "saved": "Template saved. Every coach of the club can use it.",
+      "applied": "Template applied to this session.",
+      "deleted": "Template deleted.",
+      "exists": "This session already has a plan.",
+      "nameRequired": "Give the template a name.",
+      "none": "Write a plan first, then save it as a template to reuse it."
     }
   },
   "teamRequests": {

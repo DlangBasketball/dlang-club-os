@@ -155,7 +155,9 @@ export async function removeLessonPlanAttachment(planId: string): Promise<Action
 
 const copySchema = z.object({
   eventId: z.string().uuid(),
-  scope: z.enum(["series", "team"]),
+  /** series: rest of the weekly series; team: the team's next 8 weeks; event: one chosen session (another date or team). */
+  scope: z.enum(["series", "team", "event"]),
+  targetEventId: z.string().uuid().optional(),
   overwrite: z.boolean().default(false),
 });
 
@@ -181,7 +183,10 @@ export async function copyLessonPlan(input: z.input<typeof copySchema>): Promise
   if (!src || !ev) return { ok: false, error: t("lessonPlanCopy.errors.saveFirst") };
 
   let q = db.from("events").select("id").eq("org_id", me.orgId).neq("status", "cancelled").gt("starts_at", ev.starts_at).order("starts_at").limit(60);
-  if (p.data.scope === "series") {
+  if (p.data.scope === "event") {
+    if (!p.data.targetEventId || p.data.targetEventId === p.data.eventId) return { ok: false, error: t("staff.errors.invalid") };
+    q = db.from("events").select("id").eq("org_id", me.orgId).eq("id", p.data.targetEventId).limit(1);
+  } else if (p.data.scope === "series") {
     if (!ev.series_id) return { ok: false, error: t("lessonPlanCopy.errors.noSeries") };
     q = q.eq("series_id", ev.series_id);
   } else {
@@ -220,4 +225,77 @@ export async function copyLessonPlan(input: z.input<typeof copySchema>): Promise
   await writeAudit(me, "lesson_plan.copy", "events", p.data.eventId, { scope: p.data.scope, copied, kept, overwrite: p.data.overwrite });
   revalidatePlan("event", p.data.eventId);
   return { ok: true, message: t("lessonPlanCopy.done", { copied, kept }), data: { copied, kept } };
+}
+
+// ---------------------------------------------------------------------------
+// Templates: save a plan once, start any session's plan from it.
+// ---------------------------------------------------------------------------
+type Loose = {
+  from: (table: string) => any;
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+};
+
+const itemSchema = z.object({ kind: z.enum(["session", "event"]), itemId: z.string().uuid() });
+
+async function canPlan(db: Loose, kind: "session" | "event", itemId: string): Promise<boolean> {
+  const { data } = await db.rpc("can_plan_lesson", { p_session: kind === "session" ? itemId : null, p_event: kind === "event" ? itemId : null });
+  return data === true;
+}
+
+/** Save the plan of this session as a reusable template for the club's coaches. */
+export async function saveLessonPlanTemplate(input: { kind: "session" | "event"; itemId: string; name: string }): Promise<ActionResult<{ id: string }>> {
+  await assertFeature("lesson_plans");
+  const { me, t } = await requireRole(["admin", "coach"]);
+  if (!me) return { ok: false, error: t("staff.errors.forbidden") };
+  const p = itemSchema.extend({ name: z.string().trim().min(1).max(120) }).safeParse(input);
+  if (!p.success) return { ok: false, error: t("lessonPlanCopy.templates.nameRequired") };
+  const db = (await staffDb()) as unknown as Loose;
+  if (!(await canPlan(db, p.data.kind, p.data.itemId))) return { ok: false, error: t("staff.errors.forbidden") };
+  const col = p.data.kind === "session" ? "program_session_id" : "event_id";
+  const { data: src } = await db.from("lesson_plans").select("title,objectives,drills,notes").eq("org_id", me.orgId).eq(col, p.data.itemId).maybeSingle();
+  if (!src) return { ok: false, error: t("lessonPlanCopy.errors.saveFirst") };
+  const { data, error } = await db.from("lesson_plan_templates").insert({
+    org_id: me.orgId, name: p.data.name, title: src.title, objectives: src.objectives, drills: src.drills ?? [], notes: src.notes, created_by: me.id,
+  }).select("id").single();
+  if (error || !data) { logError("lessonPlans.template.save", error); return { ok: false, error: t("staff.errors.invalid") }; }
+  await writeAudit(me, "lesson_plan.template.save", "lesson_plan_templates", data.id);
+  revalidatePlan(p.data.kind, p.data.itemId);
+  return { ok: true, message: t("lessonPlanCopy.templates.saved"), data: { id: data.id } };
+}
+
+/** Fill this session's plan from a template (an existing plan is replaced only with `overwrite`). */
+export async function applyLessonPlanTemplate(input: { kind: "session" | "event"; itemId: string; templateId: string; overwrite?: boolean }): Promise<ActionResult> {
+  await assertFeature("lesson_plans");
+  const { me, t } = await requireRole(["admin", "coach"]);
+  if (!me) return { ok: false, error: t("staff.errors.forbidden") };
+  const p = itemSchema.extend({ templateId: z.string().uuid(), overwrite: z.boolean().optional() }).safeParse(input);
+  if (!p.success) return { ok: false, error: t("staff.errors.invalid") };
+  const db = (await staffDb()) as unknown as Loose;
+  if (!(await canPlan(db, p.data.kind, p.data.itemId))) return { ok: false, error: t("staff.errors.forbidden") };
+  const { data: tpl } = await db.from("lesson_plan_templates").select("title,objectives,drills,notes").eq("org_id", me.orgId).eq("id", p.data.templateId).maybeSingle();
+  if (!tpl) return { ok: false, error: t("staff.errors.invalid") };
+  const col = p.data.kind === "session" ? "program_session_id" : "event_id";
+  const { data: existing } = await db.from("lesson_plans").select("id").eq("org_id", me.orgId).eq(col, p.data.itemId).maybeSingle();
+  if (existing && !p.data.overwrite) return { ok: false, error: t("lessonPlanCopy.templates.exists") };
+  const fields = { title: tpl.title, objectives: tpl.objectives, drills: tpl.drills ?? [], notes: tpl.notes };
+  const { data: coach } = await db.from("coaches").select("id").eq("org_id", me.orgId).eq("profile_id", me.id).limit(1).maybeSingle();
+  const res = existing
+    ? await db.from("lesson_plans").update(fields).eq("id", existing.id).eq("org_id", me.orgId)
+    : await db.from("lesson_plans").insert({ ...fields, org_id: me.orgId, [col]: p.data.itemId, coach_id: coach?.id ?? null, author_id: me.id, shared_with_parents: false });
+  if (res.error) { logError("lessonPlans.template.apply", res.error); return { ok: false, error: t("staff.errors.invalid") }; }
+  await writeAudit(me, "lesson_plan.template.apply", "lesson_plan_templates", p.data.templateId, { kind: p.data.kind, item: p.data.itemId });
+  revalidatePlan(p.data.kind, p.data.itemId);
+  return { ok: true, message: t("lessonPlanCopy.templates.applied") };
+}
+
+export async function deleteLessonPlanTemplate(templateId: string): Promise<ActionResult> {
+  const { me, t } = await requireRole(["admin", "coach"]);
+  if (!me || !uuid.safeParse(templateId).success) return { ok: false, error: t("staff.errors.forbidden") };
+  const db = (await staffDb()) as unknown as Loose;
+  const { data, error } = await db.from("lesson_plan_templates").delete().eq("org_id", me.orgId).eq("id", templateId).select("id");
+  if (error || !data?.length) return { ok: false, error: t("staff.errors.forbidden") };
+  await writeAudit(me, "lesson_plan.template.delete", "lesson_plan_templates", templateId);
+  revalidatePath("/coach", "layout");
+  revalidatePath("/admin/lesson-plans", "layout");
+  return { ok: true, message: t("lessonPlanCopy.templates.deleted") };
 }

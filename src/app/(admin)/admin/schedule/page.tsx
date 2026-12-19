@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ChevronLeft, ChevronRight, MapPin, Plus } from "lucide-react";
+import { AlertTriangle, CalendarRange, ChevronLeft, ChevronRight, MapPin, Plus } from "lucide-react";
 import { PageHeader, Button, ErrorState, Card, CardBody } from "@/components/ui";
 import { selectClass } from "@/components/teams/fields";
 import { EventList, WeekView } from "@/components/schedule/event-views";
@@ -49,12 +49,14 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   };
   const href = (id: string) => `/admin/schedule/${id}`;
 
+  const ts = await getTranslations();
   return (
     <div className="animate-fade-up space-y-5">
-      <PageHeader title="Schedule" description="Trainings, games and club events across all teams and venues."
+      <PageHeader title={ts("weeklySchedule.schedulePage.title")} description={ts("weeklySchedule.schedulePage.description")}
         actions={<>
-          <Link href="/admin/schedule/venues"><Button size="sm" variant="secondary"><MapPin className="h-4 w-4" /> Venues</Button></Link>
-          <Link href={`/admin/schedule/new${teamFilter ? `?team=${teamFilter}` : ""}`}><Button size="sm"><Plus className="h-4 w-4" /> New event</Button></Link>
+          <Link href="/admin/schedule/venues"><Button size="sm" variant="secondary"><MapPin className="h-4 w-4" /> {ts("weeklySchedule.schedulePage.venues")}</Button></Link>
+          <Link href={`/admin/schedule/new${teamFilter ? `?team=${teamFilter}` : ""}`}><Button size="sm" variant="secondary"><Plus className="h-4 w-4" /> {ts("weeklySchedule.schedulePage.newEvent")}</Button></Link>
+          <Link href={`/admin/schedule/sessions/new${teamFilter ? `?team=${teamFilter}` : ""}`}><Button size="sm"><CalendarRange className="h-4 w-4" aria-hidden /> {ts("weeklySchedule.button")}</Button></Link>
         </>} />
 
       <div className="flex flex-wrap items-center gap-3">
