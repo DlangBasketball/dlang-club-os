@@ -31,7 +31,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ status: "ok", version: info.version }, { headers });
   }
 
-  const [db, env] = await Promise.all([checkDatabase(), Promise.resolve(checkEnv())]);
+  const [db, env, storage] = await Promise.all([checkDatabase(), Promise.resolve(checkEnv()), checkStorageLinks()]);
 
   const status: "ok" | "degraded" | "down" =
     db.status === "down" ? "down" : env.ok && db.status === "ok" ? "ok" : "degraded";
@@ -45,6 +45,8 @@ export async function GET(req: Request) {
       database: db,
       config: { status: env.ok ? "ok" : "degraded" },
       errorReporting: { status: errorReportingConfigured() ? "ok" : "not_configured" },
+      // Club logos / icons served from another Supabase project (e.g. staging). Count only.
+      storageLinks: storage,
     },
   };
 
@@ -88,5 +90,35 @@ async function checkDatabase(): Promise<{ status: "ok" | "down" | "not_configure
   } catch (err) {
     const name = err instanceof Error ? err.name : "error";
     return { status: "down", latencyMs: Date.now() - t0, error: name === "TimeoutError" ? "timeout" : "unreachable" };
+  }
+}
+
+/**
+ * Branding images (logo, favicon) of the clubs must load from this
+ * deployment's own Supabase project. Returns how many point at another
+ * *.supabase.co project; fix with scripts/ops/storage-links.sql. Does not
+ * change the overall status.
+ */
+async function checkStorageLinks(): Promise<{ status: "ok" | "foreign_links" | "not_configured" | "unknown"; count?: number }> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return { status: "not_configured" };
+  try {
+    const own = new URL(url).host;
+    const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/organizations?select=branding&limit=500`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return { status: "unknown" };
+    const rows = (await res.json()) as { branding: Record<string, unknown> | null }[];
+    let count = 0;
+    for (const r of rows) {
+      for (const v of [r.branding?.logo_url, r.branding?.favicon_url]) {
+        if (typeof v !== "string") continue;
+        try { const h = new URL(v).host; if (h.endsWith(".supabase.co") && h !== own) count++; } catch { /* not a URL */ }
+      }
+    }
+    return count ? { status: "foreign_links", count } : { status: "ok" };
+  } catch {
+    return { status: "unknown" };
   }
 }

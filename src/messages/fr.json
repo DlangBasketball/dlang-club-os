@@ -14937,5 +14937,15 @@
         "forwarded": "Envoyé à l'entraîneur de l'autre équipe pour approbation."
       }
     }
+  },
+  "rsvpButtons": {
+    "going": "Présent",
+    "maybe": "Peut-être",
+    "notGoing": "Absent",
+    "group": "Disponibilité",
+    "groupFor": "Disponibilité de {name}",
+    "status": {
+      "completed": "Terminé"
+    }
   }
 }

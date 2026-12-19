@@ -13,6 +13,7 @@ type Rsvp = "going" | "maybe" | "not_going";
 
 export function RsvpButtons({ eventId, athleteId, current, label, compact }: { eventId: string; athleteId: string; current: Rsvp | null; label?: string; compact?: boolean }) {
   const router = useRouter();
+  const t = useT();
   const [value, setValue] = React.useState<Rsvp | null>(current);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
@@ -24,14 +25,14 @@ export function RsvpButtons({ eventId, athleteId, current, label, compact }: { e
     if (!res.ok) { setValue(prev); setErr(res.error); } else router.refresh();
   }
   const opts: { v: Rsvp; icon: React.ReactNode; text: string; on: string }[] = [
-    { v: "going", icon: <Check className="h-3.5 w-3.5" />, text: "Going", on: "bg-success-soft text-success border-success" },
-    { v: "maybe", icon: <HelpCircle className="h-3.5 w-3.5" />, text: "Maybe", on: "bg-warning-soft text-warning border-warning" },
-    { v: "not_going", icon: <X className="h-3.5 w-3.5" />, text: "Can't", on: "bg-danger-soft text-danger border-danger" },
+    { v: "going", icon: <Check className="h-3.5 w-3.5" />, text: t("rsvpButtons.going"), on: "bg-success-soft text-success border-success" },
+    { v: "maybe", icon: <HelpCircle className="h-3.5 w-3.5" />, text: t("rsvpButtons.maybe"), on: "bg-warning-soft text-warning border-warning" },
+    { v: "not_going", icon: <X className="h-3.5 w-3.5" />, text: t("rsvpButtons.notGoing"), on: "bg-danger-soft text-danger border-danger" },
   ];
   return (
     <div className="flex flex-wrap items-center gap-2">
       {label && <span className="min-w-[4rem] text-sm text-ink-2">{label}</span>}
-      <div role="group" aria-label={`Availability${label ? ` for ${label}` : ""}`} className="flex gap-1">
+      <div role="group" aria-label={label ? t("rsvpButtons.groupFor", { name: label }) : t("rsvpButtons.group")} className="flex gap-1">
         {opts.map((o) => (
           <button key={o.v} type="button" disabled={busy} aria-pressed={value === o.v} onClick={() => pick(o.v)}
             className={cn("inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-ink-2 transition-colors hover:text-ink disabled:opacity-60",

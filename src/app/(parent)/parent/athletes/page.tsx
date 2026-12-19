@@ -48,8 +48,8 @@ export default async function MyAthletesPage({ searchParams }: { searchParams: P
       <PageHeader title={title} description={t("myAthletes.description")}
         actions={
           <div className="flex flex-wrap gap-2">
-            <AddParticipantButton variant="primary" pickTeamAfter={!paused} label={isCustomTerm(tenant.terminology, "athlete") ? t("myAthletes.addChildTerm", { term: term(tenant.terminology, "athlete") }) : t("myAthletes.addChild")} />
-            {canAddSelf && choices && <AddMyselfButton self={choices.self} today={today} />}
+            {!paused && <AddParticipantButton variant="primary" pickTeamAfter label={isCustomTerm(tenant.terminology, "athlete") ? t("myAthletes.addChildTerm", { term: term(tenant.terminology, "athlete") }) : t("myAthletes.addChild")} />}
+            {!paused && canAddSelf && choices && <AddMyselfButton self={choices.self} today={today} />}
           </div>
         } />
       {paused && <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text">{t("teamRequests.errors.paused")}</p>}

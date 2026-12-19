@@ -62,7 +62,7 @@ export function TeamRequestButton({ athleteId, childName, pending, paused, autoO
       </div>
     );
   }
-  if (paused) return <p className="text-xs text-text-muted">{t("teamRequests.errors.paused")}</p>;
+  if (paused) return null; // the page shows one notice for the whole family
   return (
     <>
       <Button type="button" size="sm" variant="secondary" onClick={() => setOpen(true)}>

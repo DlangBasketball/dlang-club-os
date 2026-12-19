@@ -14937,5 +14937,15 @@
         "forwarded": "Zur Bestätigung an den Trainer des anderen Teams gesendet."
       }
     }
+  },
+  "rsvpButtons": {
+    "going": "Dabei",
+    "maybe": "Vielleicht",
+    "notGoing": "Kann nicht",
+    "group": "Verfügbarkeit",
+    "groupFor": "Verfügbarkeit von {name}",
+    "status": {
+      "completed": "Abgeschlossen"
+    }
   }
 }

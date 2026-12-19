@@ -7,13 +7,13 @@ import { eventTitle, eventTone, eventTypeLabel } from "@/lib/sportsops/labels";
 import { dayKey, fmtDayKey, fmtTime } from "@/lib/sportsops/time";
 import { LessonPlanReadOnly } from "@/components/staff/lesson-plan";
 import { getSessionUser } from "@/lib/auth/get-user";
-import { getTranslations } from "@/lib/i18n/server";
+import { getI18n } from "@/lib/i18n/server";
 import { lessonPlanAttachmentUrls, lessonPlansFor, type LessonPlanView } from "@/lib/staff/data";
 import { athleteFilterFor } from "@/lib/participants/my-athletes";
 import { AthleteFilterBar } from "@/components/participants/athlete-filter-bar";
 
 export async function generateMetadata() {
-  const t = await getTranslations();
+  const { t } = await getI18n();
   return { title: t("myAthletes.pages.schedule.title") };
 }
 
@@ -24,7 +24,8 @@ export async function generateMetadata() {
  */
 export default async function ParentSchedulePage({ searchParams }: { searchParams: Promise<{ athlete?: string }> }) {
   const sp = await searchParams;
-  const [res, t, filter] = await Promise.all([getChildrenSchedule(), getTranslations(), athleteFilterFor(sp.athlete, { allowAll: true })]);
+  const [res, { t, ctx }, filter] = await Promise.all([getChildrenSchedule(), getI18n(), athleteFilterFor(sp.athlete, { allowAll: true })]);
+  const loc = ctx.intlLocale;
   if (res.error !== null) return <div className="animate-fade-up"><PageHeader title={t("myAthletes.pages.schedule.title")} /><ErrorState message={res.error} /></div>;
   const { hasTeams } = res.data;
   const events = filter.mode === "all" ? res.data.events
@@ -52,13 +53,14 @@ export default async function ParentSchedulePage({ searchParams }: { searchParam
                 <CardBody className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <div className="text-xs font-medium uppercase tracking-wide text-ink-3">{fmtDayKey(dayKey(e.startsAt))} · {fmtTime(e.startsAt)}–{fmtTime(e.endsAt)}</div>
+                      <div className="text-xs font-medium uppercase tracking-wide text-ink-3">{fmtDayKey(dayKey(e.startsAt), loc)} · {fmtTime(e.startsAt, undefined, loc)}–{fmtTime(e.endsAt, undefined, loc)}</div>
+                      {e.teamName && <div className="mt-0.5 text-xs font-medium text-ink-2">{e.teamName}</div>}
                       <div className="mt-0.5 font-semibold text-ink">{eventTitle({ ...e, home_away: e.homeAway })}</div>
                       <div className="mt-0.5 text-xs text-ink-3"><EventPlaceView e={e} withMap /></div>
                     </div>
                     <div className="flex gap-1.5">
-                      <Badge tone={eventTone(e.type)}>{eventTypeLabel(e.type)}</Badge>
-                      {e.status !== "scheduled" && <Badge tone={e.status === "cancelled" ? "danger" : "warning"}>{e.status}</Badge>}
+                      <Badge tone={eventTone(e.type)}>{t.dynamic(`staff.calendar.eventTypes.${e.type}`, undefined, eventTypeLabel(e.type))}</Badge>
+                      {e.status !== "scheduled" && <Badge tone={e.status === "cancelled" ? "danger" : "warning"}>{e.status === "cancelled" ? t("familyAttendance.upcoming.cancelled") : e.status === "postponed" ? t("familyAttendance.upcoming.postponed") : t.dynamic(`rsvpButtons.status.${e.status}`, undefined, e.status)}</Badge>}
                     </div>
                   </div>
                   {e.status === "cancelled" && <EventCancelNote reason={e.cancelReason} />}

@@ -14937,5 +14937,15 @@
         "forwarded": "Sent to the other team's coach for approval."
       }
     }
+  },
+  "rsvpButtons": {
+    "going": "Going",
+    "maybe": "Maybe",
+    "notGoing": "Can't make it",
+    "group": "Availability",
+    "groupFor": "Availability for {name}",
+    "status": {
+      "completed": "Done"
+    }
   }
 }

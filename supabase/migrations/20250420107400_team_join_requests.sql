@@ -28,7 +28,8 @@ set search_path = public
 as $$
   select coalesce((select (s.settings->>'parent_signups_paused')::boolean from public.app_settings s where s.org_id = p_org), false);
 $$;
-grant execute on function public.org_parent_signups_paused(uuid) to authenticated, anon;
+revoke all on function public.org_parent_signups_paused(uuid) from public, anon;
+grant execute on function public.org_parent_signups_paused(uuid) to authenticated;
 
 -- Normalised gender of a team ('f', 'm' or null = mixed / open / unknown).
 create or replace function public.tjr_team_gender(p_text text)

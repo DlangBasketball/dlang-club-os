@@ -47,8 +47,8 @@ export function rangeBounds(fromKey: string, toKeyInclusive: string) {
   };
 }
 
-export function fmtTime(d: string | Date, tz = CLUB_TZ) {
-  return new Intl.DateTimeFormat(LOCALE, { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(typeof d === "string" ? new Date(d) : d);
+export function fmtTime(d: string | Date, tz = CLUB_TZ, locale: string = LOCALE) {
+  return new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(typeof d === "string" ? new Date(d) : d);
 }
 
 export function fmtDay(d: string | Date, tz = CLUB_TZ) {
@@ -56,8 +56,8 @@ export function fmtDay(d: string | Date, tz = CLUB_TZ) {
 }
 
 /** Label a "YYYY-MM-DD" key without timezone drift. */
-export function fmtDayKey(key: string) {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${key}T12:00:00Z`));
+export function fmtDayKey(key: string, locale = "en-GB") {
+  return new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${key}T12:00:00Z`));
 }
 
 /** Club-local "YYYY-MM-DD" and "HH:MM" for prefilling date/time inputs. */
