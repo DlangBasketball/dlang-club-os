@@ -30,7 +30,7 @@ export async function generateMetadata() {
  * step of anything pending, and "Add athlete" (a child, or "Myself" for an
  * adult). Data: my_athletes() — the caller's own athletes only.
  */
-export default async function MyAthletesPage({ searchParams }: { searchParams: Promise<{ pickTeam?: string; enrolled?: string }> }) {
+export default async function MyAthletesPage({ searchParams }: { searchParams: Promise<{ pickTeam?: string; enrolled?: string; team?: string }> }) {
   const [me, { t, f }, tenant, state, sp, requests, paused, payments] = await Promise.all([
     getSessionUser(), getI18n(), getTenant(), getActiveAthleteState(), searchParams, getMyTeamRequests(), getSignupsPaused(), getMyEnrolmentPayments(),
   ]);
@@ -43,6 +43,12 @@ export default async function MyAthletesPage({ searchParams }: { searchParams: P
   ]);
   const hasSelf = athletes.some((a) => a.kind === "self");
   // "Add myself" for adults only (18+ today); without a known DOB the form asks and the database checks.
+  // Coach invite link (?team=<uuid>): open the picker for the first child with that team chosen.
+  const invitedTeam = sp.team && /^[0-9a-f-]{36}$/i.test(sp.team) ? sp.team : null;
+  const children = athletes.filter((a) => a.kind === "child");
+  const firstChildId = invitedTeam ? children.find((a) => !a.teams.some((x) => x.id === invitedTeam))?.id ?? null : null;
+  const alreadyOn = invitedTeam && !firstChildId ? children.filter((a) => a.teams.some((x) => x.id === invitedTeam)) : [];
+  const alreadyOnTeam = alreadyOn[0]?.teams.find((x) => x.id === invitedTeam)?.name ?? null;
   const canAddSelf = !!choices && !hasSelf && (!choices.self.dob || isAdultOn(choices.self.dob, today));
 
   return (
@@ -55,6 +61,7 @@ export default async function MyAthletesPage({ searchParams }: { searchParams: P
           </div>
         } />
       {sp.enrolled === "1" && <p role="status" className="rounded-md border border-success/40 bg-success-soft px-3 py-2 text-sm text-text">{t("approvals.family.enrolled")}</p>}
+      {alreadyOn.length > 0 && alreadyOnTeam && <p role="status" className="rounded-md border border-success/40 bg-success-soft px-3 py-2 text-sm text-text">{t("coachTeam.inviteAlreadyOn", { names: alreadyOn.map((a) => a.firstName).join(", "), team: alreadyOnTeam })}</p>}
       {paused && <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text">{t("teamRequests.errors.paused")}</p>}
       {athletes.length === 0 ? (
         <EmptyState icon={<UserCircle className="h-5 w-5" />} title={t("myAthletes.emptyTitle")} description={t("myAthletes.emptyHint")} />
@@ -62,7 +69,8 @@ export default async function MyAthletesPage({ searchParams }: { searchParams: P
         <ul className="space-y-2">
           {athletes.map((a) => (
             <AthleteRow key={a.id} a={a} photo={photos[a.id] ?? null} active={state.active === a.id} t={t} f={f}
-              requests={requests.filter((r) => r.athleteId === a.id)} paused={paused} autoOpen={sp.pickTeam === a.id}
+              requests={requests.filter((r) => r.athleteId === a.id)} paused={paused}
+              autoOpen={sp.pickTeam ? sp.pickTeam === a.id : !!invitedTeam && a.id === firstChildId} invitedTeam={invitedTeam}
               payments={payments.filter((p) => p.athleteId === a.id && p.status)} />
           ))}
         </ul>
@@ -71,8 +79,8 @@ export default async function MyAthletesPage({ searchParams }: { searchParams: P
   );
 }
 
-function AthleteRow({ a, photo, active, t, f, requests, paused, autoOpen, payments }: {
-  a: MyAthlete; photo: string | null; active: boolean; requests: MyTeamRequest[]; paused: boolean; autoOpen: boolean; payments: MyEnrolmentPayment[];
+function AthleteRow({ a, photo, active, t, f, requests, paused, autoOpen, payments, invitedTeam = null }: {
+  a: MyAthlete; photo: string | null; active: boolean; requests: MyTeamRequest[]; paused: boolean; autoOpen: boolean; payments: MyEnrolmentPayment[]; invitedTeam?: string | null;
   t: Awaited<ReturnType<typeof getI18n>>["t"]; f: Awaited<ReturnType<typeof getI18n>>["f"];
 }) {
   // Club-team payment has its own badge below; it is not a step before enrolment.
@@ -140,7 +148,7 @@ function AthleteRow({ a, photo, active, t, f, requests, paused, autoOpen, paymen
           {latest && !pending && latest.status === "approved" && a.teams.some((tm) => tm.name === latest.teamName) && (
             <Badge tone="success">{t("teamRequests.parent.approved", { team: latest.teamName })}</Badge>
           )}
-          <TeamRequestButton athleteId={a.id} childName={a.name} paused={paused} autoOpen={autoOpen}
+          <TeamRequestButton athleteId={a.id} childName={a.name} paused={paused} autoOpen={autoOpen} preferredTeam={invitedTeam}
             pending={pending ? { id: pending.id, teamName: pending.teamName } : null} />
         </div>
       )}

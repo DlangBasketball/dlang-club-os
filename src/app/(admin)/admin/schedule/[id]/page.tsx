@@ -5,7 +5,7 @@ import { EventCancelNote, EventPlaceView } from "@/components/schedule/event-pla
 import { PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, ErrorState } from "@/components/ui";
 import { EventStatusControl, ResultForm, RsvpButtons } from "@/components/schedule/event-controls";
 import { getEvent, listEvents } from "@/lib/sportsops/data";
-import { eventTitle, eventTone, eventTypeLabel, RSVP_LABEL } from "@/lib/sportsops/labels";
+import { eventTitle, eventTone, eventTypeLabel, rsvpLabel } from "@/lib/sportsops/labels";
 import { dayKey, fmtRange, fmtTime } from "@/lib/sportsops/time";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getTranslations } from "@/lib/i18n/server";
@@ -35,7 +35,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     const k = dayKey(e.startsAt);
     const around = await listEvents({ fromKey: k, toKey: dayKey(e.endsAt) });
     clashes = (around.data ?? []).filter((x) => e.conflictsWith.includes(x.id)).map((x) => ({
-      id: x.id, label: eventTitle({ ...x, home_away: x.homeAway }), time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}${x.spaceName ? ` · ${x.spaceName}` : ""}`,
+      id: x.id, label: eventTitle({ ...x, home_away: x.homeAway }, tr), time: `${fmtTime(x.startsAt)}–${fmtTime(x.endsAt)}${x.spaceName ? ` · ${x.spaceName}` : ""}`,
     }));
   }
   const tally = { going: 0, maybe: 0, not_going: 0, none: 0 };
@@ -47,11 +47,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div className="animate-fade-up space-y-6">
-      <PageHeader title={eventTitle({ ...e, home_away: e.homeAway })} description={fmtRange(e.startsAt, e.endsAt)}
+      <PageHeader title={eventTitle({ ...e, home_away: e.homeAway }, tr)} description={fmtRange(e.startsAt, e.endsAt, undefined, tr.locale)}
         actions={canEditEvent ? <Link href={`/admin/schedule/${e.id}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> Edit</Button></Link> : undefined} />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={eventTone(e.type)}>{eventTypeLabel(e.type)}</Badge>
+        <Badge tone={eventTone(e.type)}>{eventTypeLabel(e.type, tr)}</Badge>
         {e.teamName && e.teamId && <Link href={`/admin/teams/${e.teamId}`}><Badge tone="neutral">{e.teamName}</Badge></Link>}
         {!bookingSession && e.status !== "cancelled" && (
           <Link href={`/admin/lesson-plans/event/${e.id}`} className="inline-flex items-center gap-1 text-sm text-brand-primary hover:underline">
@@ -87,7 +87,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                   {r.note && <p className="text-xs text-ink-3">“{r.note}”</p>}
                 </div>
                 {open && isAdmin ? <RsvpButtons eventId={e.id} athleteId={r.athleteId} current={r.status} compact />
-                  : <Badge tone={r.status === "going" ? "success" : r.status === "not_going" ? "danger" : r.status === "maybe" ? "warning" : "neutral"}>{r.status ? RSVP_LABEL[r.status] : "No reply"}</Badge>}
+                  : <Badge tone={r.status === "going" ? "success" : r.status === "not_going" ? "danger" : r.status === "maybe" ? "warning" : "neutral"}>{r.status ? rsvpLabel(r.status, tr) : tr("coachTeam.noReply")}</Badge>}
               </div>
             ))}
           </CardBody>

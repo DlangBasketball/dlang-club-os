@@ -14986,5 +14986,81 @@
       "yes": "Yes, place",
       "done": "{count, plural, one {# child placed} other {# children placed}}."
     }
+  },
+  "coachTeam": {
+    "noTeamTitle": "No team assigned",
+    "noTeamHint": "Ask a club admin to add you as a coach on a team.",
+    "upcoming": "Upcoming",
+    "tapHint": "Tap an event to see who is coming",
+    "nothingYet": "Nothing scheduled yet.",
+    "newEvent": "New event",
+    "event": "Event",
+    "tallyGoing": "{count} going",
+    "tallyMaybe": "{count} maybe",
+    "tallyOut": "{count} out",
+    "tallyNone": "{count} no reply",
+    "noRoster": "No players on the roster yet.",
+    "noReply": "No reply",
+    "result": "Result",
+    "notRecorded": "Not recorded yet.",
+    "nothingTitle": "Nothing scheduled",
+    "nothingHint": "No events in this period.",
+    "clash": "Clash at {venue}",
+    "clashWith": "Clash at {venue} with {names}",
+    "conflictsThisPeriod": "{count, plural, one {# booking conflict} other {# booking conflicts}} this period",
+    "inviteTitle": "Invite players",
+    "inviteHint": "Send this link to families. Their child joins {team} straight away and you get a New player notice.",
+    "inviteCopy": "Copy link",
+    "inviteCopied": "Link copied",
+    "inviteShare": "Share",
+    "inviteAlreadyOn": "Already on {team}: {names}. Nothing else to do."
+  },
+  "attendanceSheet": {
+    "unmarkedConfirm": "{count, plural, one {# player is not marked yet. Submit anyway?} other {# players are not marked yet. Submit anyway?}}",
+    "marked": "{marked} of {total} marked",
+    "locked": "This register is locked.",
+    "medical": "Medical",
+    "note": "Note",
+    "addNote": "Add note",
+    "submit": "Submit register",
+    "allergies": "Allergies: {value}",
+    "conditions": "Conditions: {value}",
+    "emergency": "Emergency: {name} {phone}",
+    "privateNote": "Private coach note",
+    "privateNoteHint": "Only staff can see this note.",
+    "flagInjury": "Flag an injury",
+    "saveNote": "Save note"
+  },
+  "smallForms": {
+    "attendance": {
+      "title": "Attendance",
+      "loadError": "Couldn't load sessions",
+      "description": "Pick a session to take the register.",
+      "empty": "No sessions assigned",
+      "status": {
+        "not_started": "Take attendance",
+        "open": "In progress",
+        "submitted": "Submitted",
+        "locked": "Locked"
+      }
+    },
+    "season": {
+      "name": "Name",
+      "starts": "Starts",
+      "ends": "Ends",
+      "current": "Current season",
+      "add": "Add season"
+    },
+    "medical": {
+      "saved": "Saved. Changes are recorded.",
+      "allergies": "Allergies",
+      "conditions": "Conditions",
+      "medications": "Medications",
+      "notes": "Notes",
+      "emergencyName": "Emergency contact",
+      "emergencyPhone": "Emergency phone",
+      "update": "Update medical info",
+      "logged": "For your child's safety, all medical changes are logged with a timestamp."
+    }
   }
 }

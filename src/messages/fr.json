@@ -14986,5 +14986,81 @@
       "yes": "Oui, placer",
       "done": "{count, plural, one {# enfant placé} other {# enfants placés}}."
     }
+  },
+  "coachTeam": {
+    "noTeamTitle": "Aucune équipe attribuée",
+    "noTeamHint": "Demandez à un administrateur du club de vous ajouter comme entraîneur d’une équipe.",
+    "upcoming": "À venir",
+    "tapHint": "Touchez un événement pour voir qui vient",
+    "nothingYet": "Rien de prévu pour le moment.",
+    "newEvent": "Nouvel événement",
+    "event": "Événement",
+    "tallyGoing": "{count} présents",
+    "tallyMaybe": "{count} peut-être",
+    "tallyOut": "{count} absents",
+    "tallyNone": "{count} sans réponse",
+    "noRoster": "Aucun joueur dans l’effectif pour le moment.",
+    "noReply": "Pas de réponse",
+    "result": "Résultat",
+    "notRecorded": "Pas encore saisi.",
+    "nothingTitle": "Rien de prévu",
+    "nothingHint": "Aucun événement sur cette période.",
+    "clash": "Conflit à {venue}",
+    "clashWith": "Conflit à {venue} avec {names}",
+    "conflictsThisPeriod": "{count, plural, one {# conflit de réservation} other {# conflits de réservation}} sur cette période",
+    "inviteTitle": "Inviter des joueurs",
+    "inviteHint": "Envoyez ce lien aux familles. Leur enfant rejoint {team} tout de suite et vous recevez un avis « Nouveau joueur ».",
+    "inviteCopy": "Copier le lien",
+    "inviteCopied": "Lien copié",
+    "inviteShare": "Partager",
+    "inviteAlreadyOn": "Déjà dans {team} : {names}. Rien d’autre à faire."
+  },
+  "attendanceSheet": {
+    "unmarkedConfirm": "{count, plural, one {# joueur n’est pas encore pointé. Envoyer quand même ?} other {# joueurs ne sont pas encore pointés. Envoyer quand même ?}}",
+    "marked": "{marked} sur {total} pointés",
+    "locked": "Cette feuille de présence est verrouillée.",
+    "medical": "Médical",
+    "note": "Note",
+    "addNote": "Ajouter une note",
+    "submit": "Envoyer la feuille",
+    "allergies": "Allergies : {value}",
+    "conditions": "Problèmes de santé : {value}",
+    "emergency": "Urgence : {name} {phone}",
+    "privateNote": "Note privée de l’entraîneur",
+    "privateNoteHint": "Seul le staff voit cette note.",
+    "flagInjury": "Signaler une blessure",
+    "saveNote": "Enregistrer la note"
+  },
+  "smallForms": {
+    "attendance": {
+      "title": "Présences",
+      "loadError": "Impossible de charger les séances",
+      "description": "Choisissez une séance pour faire l’appel.",
+      "empty": "Aucune séance attribuée",
+      "status": {
+        "not_started": "Faire l’appel",
+        "open": "En cours",
+        "submitted": "Envoyée",
+        "locked": "Verrouillée"
+      }
+    },
+    "season": {
+      "name": "Nom",
+      "starts": "Début",
+      "ends": "Fin",
+      "current": "Saison en cours",
+      "add": "Ajouter une saison"
+    },
+    "medical": {
+      "saved": "Enregistré. Les modifications sont consignées.",
+      "allergies": "Allergies",
+      "conditions": "Problèmes de santé",
+      "medications": "Médicaments",
+      "notes": "Remarques",
+      "emergencyName": "Contact d’urgence",
+      "emergencyPhone": "Téléphone d’urgence",
+      "update": "Mettre à jour les infos médicales",
+      "logged": "Pour la sécurité de votre enfant, chaque modification médicale est enregistrée avec la date et l’heure."
+    }
   }
 }

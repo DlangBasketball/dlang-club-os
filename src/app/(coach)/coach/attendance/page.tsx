@@ -2,14 +2,12 @@ import Link from "next/link";
 import { CalendarClock, MapPin, ChevronRight } from "lucide-react";
 import { PageHeader, Card, CardBody, Badge, statusTone, EmptyState, ErrorState } from "@/components/ui";
 import { listCoachSessions } from "@/lib/data/coach-sessions";
-import { getFormatter } from "@/lib/i18n/server";
-
-const LABEL: Record<string, string> = { not_started: "Take attendance", open: "In progress", submitted: "Submitted", locked: "Locked" };
+import { getFormatter, getTranslations } from "@/lib/i18n/server";
 
 export default async function CoachSessionListPage() {
-  const f = await getFormatter();
+  const [f, t] = await Promise.all([getFormatter(), getTranslations()]);
   const { data, error } = await listCoachSessions();
-  if (error) return (<div className="animate-fade-up"><PageHeader title="Attendance" /><ErrorState title="Couldn't load sessions" message={error} /></div>);
+  if (error) return (<div className="animate-fade-up"><PageHeader title={t("smallForms.attendance.title")} /><ErrorState title={t("smallForms.attendance.loadError")} message={error} /></div>);
   const sessions = data!;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const groups = new Map<string, typeof sessions>();
@@ -21,9 +19,9 @@ export default async function CoachSessionListPage() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Attendance" description="Pick a session to take the register." />
+      <PageHeader title={t("smallForms.attendance.title")} description={t("smallForms.attendance.description")} />
       {sessions.length === 0 ? (
-        <EmptyState icon={<CalendarClock className="h-5 w-5" />} title="No sessions assigned" />
+        <EmptyState icon={<CalendarClock className="h-5 w-5" />} title={t("smallForms.attendance.empty")} />
       ) : (
         <div className="space-y-6">
           {Array.from(groups.entries()).map(([day, rows]) => (
@@ -42,7 +40,7 @@ export default async function CoachSessionListPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge tone={statusTone(s.attendanceStatus === "not_started" ? "open" : s.attendanceStatus)}>{LABEL[s.attendanceStatus]}</Badge>
+                          <Badge tone={statusTone(s.attendanceStatus === "not_started" ? "open" : s.attendanceStatus)}>{t.dynamic(`smallForms.attendance.status.${s.attendanceStatus}`, undefined, s.attendanceStatus)}</Badge>
                           <ChevronRight className="h-5 w-5 text-ink-4" />
                         </div>
                       </CardBody>

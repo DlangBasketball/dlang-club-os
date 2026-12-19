@@ -5,24 +5,28 @@ import { PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, Empty
 import { RosterManager } from "@/components/teams/roster-manager";
 import { EventList } from "@/components/schedule/event-views";
 import { getMyCoachTeams, listUpcomingEvents, rsvpCounts } from "@/lib/sportsops/data";
-import { labelsFor } from "@/lib/sportsops/labels";
 import { getTenant } from "@/lib/tenant/server";
 import { NeedsTeamPanel } from "@/components/teams/needs-team-panel";
+import { InviteLinkCard } from "@/components/teams/invite-link-card";
+import { teamInviteUrl } from "@/lib/teams/invite-link";
 import { getPlacementQueue } from "@/lib/data/team-placement";
 
-export const metadata = { title: "My team" };
+export async function generateMetadata() {
+  const t = await getTranslations();
+  return { title: t("nav.myTeam") };
+}
 
 export default async function CoachTeamPage({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
-  const LABELS = labelsFor((await getTenant()).terminology);
+  const tenant = await getTenant();
   const tr = await getTranslations();
   const sp = await searchParams;
   const teams = await getMyCoachTeams();
-  if (teams.error !== null) return <div className="animate-fade-up"><PageHeader title={`My ${LABELS.team.toLowerCase()}`} /><ErrorState message={teams.error} /></div>;
+  if (teams.error !== null) return <div className="animate-fade-up"><PageHeader title={tr("nav.myTeam")} /><ErrorState message={teams.error} /></div>;
   if (!teams.data.length) {
     return (
       <div className="animate-fade-up">
-        <PageHeader title={`My ${LABELS.team.toLowerCase()}`} />
-        <EmptyState icon={<Shield className="h-5 w-5" />} title="No team assigned" description="Ask a club admin to add you as a coach on a team." />
+        <PageHeader title={tr("nav.myTeam")} />
+        <EmptyState icon={<Shield className="h-5 w-5" />} title={tr("coachTeam.noTeamTitle")} description={tr("coachTeam.noTeamHint")} />
       </div>
     );
   }
@@ -53,16 +57,18 @@ export default async function CoachTeamPage({ searchParams }: { searchParams: Pr
       )}
 
       <Card>
-        <CardHeader><CardTitle>Upcoming</CardTitle><span className="text-xs text-ink-3">Tap an event for availability</span></CardHeader>
+        <CardHeader><CardTitle>{tr("coachTeam.upcoming")}</CardTitle><span className="text-xs text-ink-3">{tr("coachTeam.tapHint")}</span></CardHeader>
         <CardBody>
           {upcoming.error !== null ? <ErrorState compact message={upcoming.error} /> :
             <EventList events={upcoming.data} href={(id) => `/coach/team/events/${id}`} rsvp={counts}
-              empty={<p className="text-sm text-ink-3">Nothing scheduled yet.</p>} />}
+              empty={<p className="text-sm text-ink-3">{tr("coachTeam.nothingYet")}</p>} />}
         </CardBody>
       </Card>
 
+      <InviteLinkCard url={await teamInviteUrl(team.id, tenant.slug ?? null)} teamName={team.name} />
+
       <section>
-        <h2 className="mb-3 text-lg font-semibold">{LABELS.roster} <span className="text-sm font-normal text-ink-3">({active.length})</span></h2>
+        <h2 className="mb-3 text-lg font-semibold">{tr("attendance.roster")} <span className="text-sm font-normal text-ink-3">({active.length})</span></h2>
         {/* Coaches maintain jersey/position/status; adding athletes is an admin task (athlete records are org-wide). */}
         <RosterManager teamId={team.id} roster={team.roster} athletes={[]} canAdd={false} />
       </section>

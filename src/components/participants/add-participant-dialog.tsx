@@ -146,7 +146,7 @@ export function AddParticipantButton({ label, variant = "secondary", onCreated, 
       <AddParticipantDialog open={open} onClose={() => setOpen(false)}
         onCreated={(p) => {
           onCreated?.(p);
-          if (pickTeamAfter && p.kind === "child") { setOpen(false); router.push(`/parent/athletes?pickTeam=${p.id}`); router.refresh(); }
+          if (pickTeamAfter && p.kind === "child") { setOpen(false); { const team = new URLSearchParams(window.location.search).get("team"); router.push(`/parent/athletes?pickTeam=${p.id}${team ? `&team=${encodeURIComponent(team)}` : ""}`); } router.refresh(); }
           else router.refresh();
         }} />
     </>

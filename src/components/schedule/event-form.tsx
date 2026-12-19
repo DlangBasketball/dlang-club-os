@@ -111,7 +111,7 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div><Label htmlFor="e-type">{t("editOps.events.type")}</Label>
           <Select id="e-type" value={f.type} onChange={(e) => set("type", e.target.value as EventType)}>
-            {EVENT_TYPES.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+            {EVENT_TYPES.map((x) => <option key={x.value} value={x.value}>{t.dynamic(`staff.calendar.eventTypes.${x.value}`, undefined, x.label)}</option>)}
           </Select></div>
         <div><Label htmlFor="e-team">{t("editOps.events.team")}</Label>
           <Select id="e-team" value={f.teamId} disabled={lockTeam} onChange={(e) => set("teamId", e.target.value)}>

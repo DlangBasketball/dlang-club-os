@@ -16,18 +16,22 @@ import type { TeamOption } from "@/lib/data/team-requests";
  * confirms the new family (privacy only): until then the family does not see
  * other children's details or the team messages.
  */
-export function TeamRequestButton({ athleteId, childName, pending, paused, autoOpen = false }: {
+export function TeamRequestButton({ athleteId, childName, pending, paused, autoOpen = false, preferredTeam = null }: {
   athleteId: string;
   childName: string;
   pending: { id: string; teamName: string } | null;
   paused: boolean;
   autoOpen?: boolean;
+  /** Team from a coach's invite link (?team=); preselected in the picker. */
+  preferredTeam?: string | null;
 }) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = React.useState(false);
+  // Keep the invited team after ?team= is removed from the address below.
+  const [invited] = React.useState(preferredTeam);
 
   React.useEffect(() => {
     if (autoOpen && !pending && !paused) {
@@ -35,6 +39,7 @@ export function TeamRequestButton({ athleteId, childName, pending, paused, autoO
       // Drop ?pickTeam= so a refresh does not reopen the dialog.
       const next = new URLSearchParams(params.toString());
       next.delete("pickTeam");
+      next.delete("team");
       router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,12 +60,12 @@ export function TeamRequestButton({ athleteId, childName, pending, paused, autoO
       <Button type="button" size="sm" variant="secondary" onClick={() => setOpen(true)}>
         <Users className="h-4 w-4" aria-hidden /> {t("teamRequests.parent.choose")}
       </Button>
-      {open && <TeamPickerDialog athleteId={athleteId} childName={childName} onClose={() => setOpen(false)} />}
+      {open && <TeamPickerDialog athleteId={athleteId} childName={childName} preferredTeam={invited} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function TeamPickerDialog({ athleteId, childName, onClose }: { athleteId: string; childName: string; onClose: () => void }) {
+function TeamPickerDialog({ athleteId, childName, preferredTeam, onClose }: { athleteId: string; childName: string; preferredTeam: string | null; onClose: () => void }) {
   const t = useT();
   const router = useRouter();
   const [options, setOptions] = React.useState<TeamOption[] | null>(null);
@@ -77,11 +82,13 @@ function TeamPickerDialog({ athleteId, childName, onClose }: { athleteId: string
       if (!res.ok) { setErr(res.error); setOptions([]); return; }
       const list = res.data ?? [];
       setOptions(list);
-      const best = list.find((o) => o.suggested);
+      const invited = preferredTeam ? list.find((o) => o.id === preferredTeam) : undefined;
+      const best = invited ?? list.find((o) => o.suggested);
       if (best) setChoice(best.id);
+      if (invited && invited.fit <= 0) setShowAll(true);
     });
     return () => { live = false; };
-  }, [athleteId]);
+  }, [athleteId, preferredTeam]);
 
   const fitting = (options ?? []).filter((o) => o.fit > 0);
   const shown = showAll ? options ?? [] : fitting.length ? fitting : options ?? [];

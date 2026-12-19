@@ -51,8 +51,8 @@ export function fmtTime(d: string | Date, tz = CLUB_TZ, locale: string = LOCALE)
   return new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(typeof d === "string" ? new Date(d) : d);
 }
 
-export function fmtDay(d: string | Date, tz = CLUB_TZ) {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(typeof d === "string" ? new Date(d) : d);
+export function fmtDay(d: string | Date, tz = CLUB_TZ, locale = "en-GB") {
+  return new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(typeof d === "string" ? new Date(d) : d);
 }
 
 /** Label a "YYYY-MM-DD" key without timezone drift. */
@@ -66,6 +66,6 @@ export function localParts(iso: string, tz = CLUB_TZ) {
   return { date: dayKey(iso, tz), time };
 }
 
-export function fmtRange(start: string, end: string, tz = CLUB_TZ) {
-  return `${fmtDay(start, tz)} · ${fmtTime(start, tz)}–${fmtTime(end, tz)}`;
+export function fmtRange(start: string, end: string, tz = CLUB_TZ, locale?: string) {
+  return `${fmtDay(start, tz, locale)} · ${fmtTime(start, tz, locale)}–${fmtTime(end, tz, locale)}`;
 }

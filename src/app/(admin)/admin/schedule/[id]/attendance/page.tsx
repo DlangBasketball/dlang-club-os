@@ -55,7 +55,7 @@ export default async function SessionAttendancePage({ params }: { params: Promis
   return (
     <div className="animate-fade-up space-y-6">
       <PageHeader
-        title={eventTitle({ ...e, home_away: e.homeAway })}
+        title={eventTitle({ ...e, home_away: e.homeAway }, t)}
         description={f.dateRange(e.startsAt, e.endsAt)}
         actions={<Link href={`/admin/schedule/${e.id}`} className="inline-flex items-center gap-1 text-sm text-brand-primary hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden /> {t("adminAttendance.session.backToEvent")}</Link>}
       />

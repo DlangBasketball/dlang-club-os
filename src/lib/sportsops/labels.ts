@@ -39,19 +39,28 @@ export const EVENT_TYPES: { value: EventType; label: string }[] = [
   { value: "meeting", label: "Meeting" },
   { value: "other", label: "Other" },
 ];
-export const eventTypeLabel = (t: EventType) => EVENT_TYPES.find((x) => x.value === t)?.label ?? t;
+/** Translator shape accepted here (server getTranslations() or client useT()). */
+export type LabelTr = { dynamic: (key: string, values?: Record<string, string | number>, fallback?: string) => string };
+
+/** "Training", "Game"… in the reader's language when a translator is given. */
+export const eventTypeLabel = (t: EventType, tr?: LabelTr) => {
+  const en = EVENT_TYPES.find((x) => x.value === t)?.label ?? t;
+  return tr ? tr.dynamic(`staff.calendar.eventTypes.${t}`, undefined, en) : en;
+};
 
 export const EVENT_STATUSES: EventStatus[] = ["scheduled", "postponed", "cancelled", "completed"];
 export const MEMBERSHIP_STATUSES: MembershipStatus[] = ["active", "trial", "injured", "inactive"];
 export const RSVP_LABEL: Record<RsvpStatus, string> = { going: "Going", maybe: "Maybe", not_going: "Can't make it" };
+const RSVP_KEY: Record<RsvpStatus, string> = { going: "going", maybe: "maybe", not_going: "notGoing" };
+export const rsvpLabel = (s: RsvpStatus, tr?: LabelTr) => (tr ? tr.dynamic(`rsvpButtons.${RSVP_KEY[s]}`, undefined, RSVP_LABEL[s]) : RSVP_LABEL[s]);
 
-export function eventTitle(e: { type: EventType; title: string | null; opponent: string | null; home_away?: string | null; teamName?: string | null }) {
+export function eventTitle(e: { type: EventType; title: string | null; opponent: string | null; home_away?: string | null; teamName?: string | null }, tr?: LabelTr) {
   if (e.title) return e.title;
   if ((e.type === "game" || e.type === "tournament") && e.opponent) {
     const sep = e.home_away === "away" ? "@" : "vs";
     return `${e.teamName ? `${e.teamName} ` : ""}${sep} ${e.opponent}`;
   }
-  return `${e.teamName ? `${e.teamName} · ` : ""}${eventTypeLabel(e.type)}`;
+  return `${e.teamName ? `${e.teamName} · ` : ""}${eventTypeLabel(e.type, tr)}`;
 }
 
 export const eventTone = (t: EventType): "maroon" | "warning" | "success" | "neutral" =>

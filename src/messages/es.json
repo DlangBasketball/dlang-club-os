@@ -14986,5 +14986,81 @@
       "yes": "Sí, colocar",
       "done": "{count, plural, one {# niño colocado} other {# niños colocados}}."
     }
+  },
+  "coachTeam": {
+    "noTeamTitle": "Sin equipo asignado",
+    "noTeamHint": "Pide a un administrador del club que te añada como entrenador de un equipo.",
+    "upcoming": "Próximos",
+    "tapHint": "Toca un evento para ver quién viene",
+    "nothingYet": "Aún no hay nada programado.",
+    "newEvent": "Nuevo evento",
+    "event": "Evento",
+    "tallyGoing": "{count} van",
+    "tallyMaybe": "{count} quizá",
+    "tallyOut": "{count} no van",
+    "tallyNone": "{count} sin respuesta",
+    "noRoster": "Aún no hay jugadores en la plantilla.",
+    "noReply": "Sin respuesta",
+    "result": "Resultado",
+    "notRecorded": "Aún no registrado.",
+    "nothingTitle": "Nada programado",
+    "nothingHint": "No hay eventos en este periodo.",
+    "clash": "Conflicto en {venue}",
+    "clashWith": "Conflicto en {venue} con {names}",
+    "conflictsThisPeriod": "{count, plural, one {# conflicto de reserva} other {# conflictos de reserva}} en este periodo",
+    "inviteTitle": "Invitar jugadores",
+    "inviteHint": "Envía este enlace a las familias. Su hijo entra en {team} al instante y recibes un aviso de «Nuevo jugador».",
+    "inviteCopy": "Copiar enlace",
+    "inviteCopied": "Enlace copiado",
+    "inviteShare": "Compartir",
+    "inviteAlreadyOn": "Ya en {team}: {names}. No hace falta nada más."
+  },
+  "attendanceSheet": {
+    "unmarkedConfirm": "{count, plural, one {# jugador aún no está marcado. ¿Enviar de todos modos?} other {# jugadores aún no están marcados. ¿Enviar de todos modos?}}",
+    "marked": "{marked} de {total} marcados",
+    "locked": "Esta hoja de asistencia está bloqueada.",
+    "medical": "Médico",
+    "note": "Nota",
+    "addNote": "Añadir nota",
+    "submit": "Enviar hoja",
+    "allergies": "Alergias: {value}",
+    "conditions": "Condiciones: {value}",
+    "emergency": "Emergencia: {name} {phone}",
+    "privateNote": "Nota privada del entrenador",
+    "privateNoteHint": "Solo el staff ve esta nota.",
+    "flagInjury": "Señalar una lesión",
+    "saveNote": "Guardar nota"
+  },
+  "smallForms": {
+    "attendance": {
+      "title": "Asistencia",
+      "loadError": "No se pudieron cargar las sesiones",
+      "description": "Elige una sesión para pasar lista.",
+      "empty": "No hay sesiones asignadas",
+      "status": {
+        "not_started": "Pasar lista",
+        "open": "En curso",
+        "submitted": "Enviada",
+        "locked": "Bloqueada"
+      }
+    },
+    "season": {
+      "name": "Nombre",
+      "starts": "Inicio",
+      "ends": "Fin",
+      "current": "Temporada actual",
+      "add": "Añadir temporada"
+    },
+    "medical": {
+      "saved": "Guardado. Los cambios quedan registrados.",
+      "allergies": "Alergias",
+      "conditions": "Condiciones",
+      "medications": "Medicamentos",
+      "notes": "Notas",
+      "emergencyName": "Contacto de emergencia",
+      "emergencyPhone": "Teléfono de emergencia",
+      "update": "Actualizar datos médicos",
+      "logged": "Por la seguridad de tu hijo, cada cambio médico se registra con fecha y hora."
+    }
   }
 }

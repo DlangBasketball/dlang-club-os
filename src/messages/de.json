@@ -14986,5 +14986,81 @@
       "yes": "Ja, einteilen",
       "done": "{count, plural, one {# Kind eingeteilt} other {# Kinder eingeteilt}}."
     }
+  },
+  "coachTeam": {
+    "noTeamTitle": "Kein Team zugewiesen",
+    "noTeamHint": "Bitte einen Club-Admin, dich als Trainer einem Team hinzuzufügen.",
+    "upcoming": "Demnächst",
+    "tapHint": "Tippe auf einen Termin, um zu sehen, wer kommt",
+    "nothingYet": "Noch nichts geplant.",
+    "newEvent": "Neuer Termin",
+    "event": "Termin",
+    "tallyGoing": "{count} dabei",
+    "tallyMaybe": "{count} vielleicht",
+    "tallyOut": "{count} abgesagt",
+    "tallyNone": "{count} ohne Antwort",
+    "noRoster": "Noch keine Spieler im Kader.",
+    "noReply": "Keine Antwort",
+    "result": "Ergebnis",
+    "notRecorded": "Noch nicht erfasst.",
+    "nothingTitle": "Nichts geplant",
+    "nothingHint": "Keine Termine in diesem Zeitraum.",
+    "clash": "Überschneidung in {venue}",
+    "clashWith": "Überschneidung in {venue} mit {names}",
+    "conflictsThisPeriod": "{count, plural, one {# Buchungskonflikt} other {# Buchungskonflikte}} in diesem Zeitraum",
+    "inviteTitle": "Spieler einladen",
+    "inviteHint": "Schicke diesen Link an Familien. Ihr Kind kommt sofort ins Team {team} und du erhältst eine Meldung „Neuer Spieler“.",
+    "inviteCopy": "Link kopieren",
+    "inviteCopied": "Link kopiert",
+    "inviteShare": "Teilen",
+    "inviteAlreadyOn": "Bereits im Team {team}: {names}. Sonst ist nichts zu tun."
+  },
+  "attendanceSheet": {
+    "unmarkedConfirm": "{count, plural, one {# Spieler ist noch nicht erfasst. Trotzdem absenden?} other {# Spieler sind noch nicht erfasst. Trotzdem absenden?}}",
+    "marked": "{marked} von {total} erfasst",
+    "locked": "Diese Anwesenheitsliste ist gesperrt.",
+    "medical": "Medizinisch",
+    "note": "Notiz",
+    "addNote": "Notiz hinzufügen",
+    "submit": "Liste absenden",
+    "allergies": "Allergien: {value}",
+    "conditions": "Erkrankungen: {value}",
+    "emergency": "Notfall: {name} {phone}",
+    "privateNote": "Private Trainernotiz",
+    "privateNoteHint": "Nur das Staff sieht diese Notiz.",
+    "flagInjury": "Verletzung melden",
+    "saveNote": "Notiz speichern"
+  },
+  "smallForms": {
+    "attendance": {
+      "title": "Anwesenheit",
+      "loadError": "Einheiten konnten nicht geladen werden",
+      "description": "Wähle eine Einheit, um die Anwesenheit zu erfassen.",
+      "empty": "Keine Einheiten zugewiesen",
+      "status": {
+        "not_started": "Anwesenheit erfassen",
+        "open": "In Bearbeitung",
+        "submitted": "Abgeschickt",
+        "locked": "Gesperrt"
+      }
+    },
+    "season": {
+      "name": "Name",
+      "starts": "Beginn",
+      "ends": "Ende",
+      "current": "Aktuelle Saison",
+      "add": "Saison hinzufügen"
+    },
+    "medical": {
+      "saved": "Gespeichert. Änderungen werden protokolliert.",
+      "allergies": "Allergien",
+      "conditions": "Erkrankungen",
+      "medications": "Medikamente",
+      "notes": "Notizen",
+      "emergencyName": "Notfallkontakt",
+      "emergencyPhone": "Notfalltelefon",
+      "update": "Medizinische Angaben aktualisieren",
+      "logged": "Zur Sicherheit deines Kindes wird jede medizinische Änderung mit Zeitstempel protokolliert."
+    }
   }
 }

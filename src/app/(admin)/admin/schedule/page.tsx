@@ -86,11 +86,11 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       {conflicts.length > 0 && (
         <Card className="border-warning">
           <CardBody className="space-y-1 py-4 text-sm">
-            <div className="flex items-center gap-2 font-medium text-warning"><AlertTriangle className="h-4 w-4" /> {conflicts.length} booking conflict{conflicts.length === 1 ? "" : "s"} this period</div>
+            <div className="flex items-center gap-2 font-medium text-warning"><AlertTriangle className="h-4 w-4" /> {ts("coachTeam.conflictsThisPeriod", { count: conflicts.length })}</div>
             <ul className="text-ink-2">
               {conflicts.slice(0, 6).map((e) => (
                 <li key={e.id}>
-                  <Link href={href(e.id)} className="hover:text-ink">{fmtDayKey(dayKey(e.startsAt))} {fmtTime(e.startsAt)} · {eventTitle({ ...e, home_away: e.homeAway })} at {e.venueName}{e.spaceName ? ` (${e.spaceName})` : ""}</Link>
+                  <Link href={href(e.id)} className="hover:text-ink">{fmtDayKey(dayKey(e.startsAt), ts.locale)} {fmtTime(e.startsAt, undefined, ts.locale)} · {eventTitle({ ...e, home_away: e.homeAway }, ts)} · {e.venueName}{e.spaceName ? ` (${e.spaceName})` : ""}</Link>
                 </li>
               ))}
             </ul>

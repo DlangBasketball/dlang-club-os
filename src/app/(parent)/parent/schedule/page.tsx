@@ -55,7 +55,7 @@ export default async function ParentSchedulePage({ searchParams }: { searchParam
                     <div>
                       <div className="text-xs font-medium uppercase tracking-wide text-ink-3">{fmtDayKey(dayKey(e.startsAt), loc)} · {fmtTime(e.startsAt, undefined, loc)}–{fmtTime(e.endsAt, undefined, loc)}</div>
                       {e.teamName && <div className="mt-0.5 text-xs font-medium text-ink-2">{e.teamName}</div>}
-                      <div className="mt-0.5 font-semibold text-ink">{eventTitle({ ...e, home_away: e.homeAway })}</div>
+                      <div className="mt-0.5 font-semibold text-ink">{eventTitle({ ...e, home_away: e.homeAway }, t)}</div>
                       <div className="mt-0.5 text-xs text-ink-3"><EventPlaceView e={e} withMap /></div>
                     </div>
                     <div className="flex gap-1.5">

@@ -4,6 +4,8 @@ import { CalendarPlus, CalendarRange, Pencil } from "lucide-react";
 import { PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, ErrorState, Avatar, Input, EmptyState } from "@/components/ui";
 import { getI18n } from "@/lib/i18n/server";
 import { RosterManager } from "@/components/teams/roster-manager";
+import { InviteLinkCard } from "@/components/teams/invite-link-card";
+import { teamInviteUrl } from "@/lib/teams/invite-link";
 import { getTeam, listAthleteOptions, listSeasons, listTeams } from "@/lib/sportsops/data";
 import { labelsFor } from "@/lib/sportsops/labels";
 import { getTenant } from "@/lib/tenant/server";
@@ -156,6 +158,8 @@ export default async function TeamDetailPage({ params, searchParams }: { params:
           )}
         </CardBody>
       </Card>
+
+      <InviteLinkCard url={await teamInviteUrl(t.id, tenant.slug ?? null)} teamName={t.name} />
 
       {isAdmin && (
         <details className="rounded-md border border-border-soft bg-surface px-4 py-3">
