@@ -14817,5 +14817,91 @@
       "noSeries": "Este entrenamiento no forma parte de una serie semanal.",
       "noTeam": "Este evento no tiene equipo."
     }
+  },
+  "teamRequests": {
+    "errors": {
+      "alreadyDecided": "Esta solicitud ya se ha decidido.",
+      "alreadyOnTeam": "Este niño ya está en ese equipo.",
+      "failed": "Algo salió mal. Inténtalo de nuevo.",
+      "notAuthorized": "No tienes permiso para hacer esto.",
+      "notFound": "Esta solicitud ya no existe.",
+      "paused": "El club ha pausado las nuevas inscripciones por ahora. Inténtalo más tarde.",
+      "selectionTeam": "Este equipo lo gestiona su programa de selección.",
+      "teamNotFound": "Este equipo no está disponible."
+    },
+    "notify": {
+      "newTitle": "Solicitud de equipo: {child} para {team}",
+      "note": "Mensaje del club: {note}",
+      "approvedTitle": "{child} está en {team}",
+      "approvedBody": "{child} ha sido aceptado en {team}. Los entrenamientos del equipo ya aparecen en tu calendario.",
+      "movedTitle": "{child} está en {team}",
+      "movedBody": "El club ha colocado a {child} en {team}, el equipo que mejor le encaja. Los entrenamientos del equipo ya aparecen en tu calendario.",
+      "declinedTitle": "Solicitud de equipo para {child}",
+      "declinedBody": "Por ahora el club no puede aceptar a {child} en {team}."
+    },
+    "parent": {
+      "afterSent": "El club lo confirmará. Recibirás un aviso y luego los entrenamientos aparecerán en tu calendario.",
+      "approved": "En {team}",
+      "cancel": "Cancelar solicitud",
+      "cancelled": "Solicitud cancelada.",
+      "change": "Cambiar de equipo",
+      "choose": "Elegir un equipo",
+      "declined": "No aceptado en {team}",
+      "intro": "Elige el equipo que prefieras. Los equipos que encajan por edad y género aparecen primero. El club confirma la plaza.",
+      "legend": "Equipos",
+      "loading": "Cargando equipos…",
+      "none": "Ahora mismo ningún equipo acepta solicitudes.",
+      "send": "Enviar solicitud",
+      "sent": "Solicitud enviada: pendiente de aprobación.",
+      "showAll": "Ver todos los equipos ({count})",
+      "suggested": "Recomendado",
+      "title": "Equipo para {child}",
+      "waiting": "Pendiente de aprobación: {team}",
+      "waitingShort": "Esperando equipo",
+      "waitingHelp": "La plaza está confirmada. El club aún tiene que asignar a tu hijo a un equipo; recibirás un aviso."
+    },
+    "pause": {
+      "title": "Nuevas inscripciones de padres",
+      "stateOn": "Pausadas: las familias no pueden añadir un hijo, pedir un equipo ni inscribirse en un programa del club.",
+      "stateOff": "Abiertas: las familias pueden añadir un hijo, pedir un equipo e inscribirse.",
+      "hint": "El personal puede seguir inscribiendo y asignando niños mientras estén pausadas. Los campus no se ven afectados.",
+      "pause": "Pausar inscripciones",
+      "resume": "Reabrir inscripciones",
+      "pausedNow": "Las nuevas inscripciones de padres están pausadas.",
+      "resumedNow": "Las nuevas inscripciones de padres vuelven a estar abiertas."
+    },
+    "place": {
+      "title": "Añadir jugadores a este equipo",
+      "intro": "Marca uno o varios niños del club y asígnalos directamente. Se avisa a sus familias. No se factura nada.",
+      "search": "Buscar por nombre o año de nacimiento",
+      "none": "No hay niños para añadir.",
+      "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",
+      "button": "{count, plural, =0 {Asignar al equipo} one {Asignar # niño} other {Asignar # niños}}",
+      "done": "{placed, plural, one {# niño asignado} other {# niños asignados}}{already, plural, =0 {} other {, # ya en el equipo}}."
+    },
+    "staff": {
+      "title": "Pendiente",
+      "count": "{count, plural, one {# solicitud de equipo} other {# solicitudes de equipo}}",
+      "introAdmin": "Todas las solicitudes de equipo del club. Aprueba, mueve a otro equipo o rechaza. Aprobar nunca crea una factura.",
+      "introCoach": "Solicitudes para tus equipos. Aprueba, mueve a otro equipo o rechaza. Aprobar nunca crea una factura.",
+      "empty": "No hay solicitudes de equipo pendientes.",
+      "asks": "Pide {team}",
+      "fits": "Edad y género encajan",
+      "noFit": "Fuera de la edad o el género del equipo",
+      "movedFrom": "Movido desde {team}",
+      "approve": "Aprobar",
+      "move": "Mover",
+      "decline": "Rechazar",
+      "moveTo": "Mover al equipo…",
+      "confirmMove": "Mover aquí",
+      "note": "Mensaje para la familia (opcional)",
+      "confirmDecline": "Rechazar solicitud",
+      "done": {
+        "approved": "Aprobado: el niño está en el equipo.",
+        "moved": "Movido: el niño está en el nuevo equipo.",
+        "declined": "Rechazado: se ha avisado a la familia.",
+        "forwarded": "Enviado al entrenador del otro equipo para su aprobación."
+      }
+    }
   }
 }

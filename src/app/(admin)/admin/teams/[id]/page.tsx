@@ -21,6 +21,8 @@ import { getAttendanceStats } from "@/lib/attendance/data";
 import { getSessionAttendance, getTeamRosterView, getTeamSchedule } from "@/lib/data/team-attendance-admin";
 import { AddPlayerForm, RosterRowActions } from "@/components/attendance/admin/roster-actions";
 import { SessionHistoryList, SheetStateBadge, TotalsSummary } from "@/components/attendance/admin/views";
+import { PlacePlayersPanel } from "@/components/teams/place-players";
+import { getPlaceableAthletes } from "@/lib/data/team-requests";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -69,6 +71,7 @@ export default async function TeamDetailPage({ params, searchParams }: { params:
   const [sports, sportId] = me?.orgId && isAdmin ? await Promise.all([sportOptions(me.orgId), currentSportId("teams", t.id)]) : [[], null];
 
   const managedBySelection = t.isSelectionProgram;
+  const placeable = isAdmin && t.isActive && !managedBySelection ? await getPlaceableAthletes(t.id) : [];
   const otherTeams = (allTeams.data ?? []).filter((x) => x.id !== t.id && x.isActive && !x.isSelectionProgram).map((x) => ({ id: x.id, name: x.name }));
   const rv = rosterView.data;
   const rosterIds = rv?.roster.map((r) => r.athleteId) ?? [];
@@ -76,6 +79,7 @@ export default async function TeamDetailPage({ params, searchParams }: { params:
   // ---- Roster tab -----------------------------------------------------------
   const rosterTab = (
     <div className="space-y-6">
+      {isAdmin && t.isActive && !managedBySelection && <PlacePlayersPanel teamId={t.id} athletes={placeable} />}
       <Card>
         <CardHeader>
           <CardTitle>

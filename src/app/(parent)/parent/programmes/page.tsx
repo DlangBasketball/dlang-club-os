@@ -38,7 +38,7 @@ export default async function ParentProgrammesPage() {
                       <span className="block font-medium text-text">{p.name}</span>
                       {mine.length > 0 ? (
                         <span className="mt-1 flex flex-wrap gap-2 text-xs text-text-muted">
-                          {mine.map((a) => <span key={a.id} className="inline-flex items-center gap-1">{a.athleteName} <ApplicationStatusBadge status={a.status} /></span>)}
+                          {mine.map((a) => <span key={a.id} className="inline-flex items-center gap-1">{a.athleteName} <ApplicationStatusBadge status={a.status} onTeam={a.onTeam} /></span>)}
                         </span>
                       ) : <span className="block text-xs text-text-muted">{p.open ? t("selection.family.applyNow") : t("selection.admin.closed")}</span>}
                     </span>

@@ -11,8 +11,10 @@ const TONE: Record<ApplicationStatus, "neutral" | "info" | "success" | "warning"
   applied: "info", under_review: "warning", accepted: "brand", waitlisted: "warning", declined: "danger", enrolled: "success", withdrawn: "neutral",
 };
 
-export function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
+export function ApplicationStatusBadge({ status, onTeam }: { status: ApplicationStatus; onTeam?: boolean }) {
   const t = useT();
+  // Families never see "Enrolled" before the child is on a team.
+  if (status === "enrolled" && onTeam === false) return <Badge tone="warning" dot>{t("teamRequests.parent.waitingShort")}</Badge>;
   return <Badge tone={TONE[status] ?? "neutral"} dot>{t(`selection.statuses.${status}`)}</Badge>;
 }
 

@@ -20,6 +20,7 @@ import { SelectionRevenueCard } from "@/components/selection/revenue-card";
 import { PlacementsDashboardCard } from "@/components/alumni/placements-card";
 import { TeamAttendanceDashboard } from "@/components/attendance/admin/dashboard-cards";
 import { BookingDashboardCard } from "@/components/booking/admin/dashboard-card";
+import { NeedsYouCard } from "@/components/teams/needs-you-card";
 
 export default async function DashboardPage() {
   const [user, t] = await Promise.all([getSessionUser(), getTranslations()]);
@@ -38,6 +39,8 @@ export default async function DashboardPage() {
       >
         <Link href="/admin/families"><Button><Plus className="h-4 w-4" /> {t("media.dashboard.addFamily")}</Button></Link>
       </CoverImage>
+
+      {isAdmin && <Suspense fallback={null}><NeedsYouCard href="/admin/approvals#needs-you" /></Suspense>}
 
       {/* Shortcuts: everyday jumps, filtered by role and plan */}
       <Suspense fallback={null}>

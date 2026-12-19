@@ -1,5 +1,6 @@
 "use server";
 
+import { parentSignupsPaused } from "@/lib/teams/pause";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -332,6 +333,7 @@ const parentApplySchema = z.object({
 export async function applyAsParent(input: z.input<typeof parentApplySchema>): Promise<SelectionResult<{ applicationId: string }>> {
   const { me, t } = await session(["parent", "admin"]);
   if (!me) return { ok: false, error: t("selection.errors.NOT_AUTHORIZED") };
+  if (!me.roles.includes("admin") && await parentSignupsPaused(me.orgId)) return { ok: false, error: t("teamRequests.errors.paused") };
   const p = parentApplySchema.safeParse(input);
   if (!p.success) return issues(t, p.error);
   const v = p.data;

@@ -1,5 +1,6 @@
 "use server";
 
+import { parentSignupsPaused } from "@/lib/teams/pause";
 import { z } from "zod";
 import { getLocaleContext, getTranslations } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
@@ -91,6 +92,9 @@ export async function submitRegistration(input: RegistrationInput): Promise<Subm
     .maybeSingle();
   if (!program || !program.is_public || !program.is_active) {
     return { ok: false, formError: "This program is no longer open for registration." };
+  }
+  if (await parentSignupsPaused(program.org_id)) {
+    return { ok: false, formError: (await getTranslations(program.org_id))("teamRequests.errors.paused") };
   }
 
   // Enforce required consents (authoritative — from the DB, not the client).

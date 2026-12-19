@@ -1,5 +1,6 @@
 "use server";
 
+import { parentSignupsPaused } from "@/lib/teams/pause";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Json } from "@/types/database";
@@ -129,6 +130,7 @@ export async function submitClubRequest(input: SubmitClubRequestInput): Promise<
       : issue?.path[0] === "profile" ? issue.message : "approvals.errors.invalid", me.orgId);
   }
   const v = p.data;
+  if (await parentSignupsPaused(me.orgId)) return failWith("teamRequests.errors.paused", me.orgId);
   if (!v.familyId && !v.athleteId) return failWith("approvals.errors.FAMILY_NOT_FOUND", me.orgId);
   if (v.kind === "membership") await assertFeature("memberships");
   const proposal = v.profile ? profileToRpc(v.profile) : null;

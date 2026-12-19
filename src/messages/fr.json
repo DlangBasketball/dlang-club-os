@@ -14817,5 +14817,91 @@
       "noSeries": "Cet entraînement ne fait pas partie d’une série hebdomadaire.",
       "noTeam": "Cet événement n’a pas d’équipe."
     }
+  },
+  "teamRequests": {
+    "errors": {
+      "alreadyDecided": "Cette demande a déjà été traitée.",
+      "alreadyOnTeam": "Cet enfant est déjà dans cette équipe.",
+      "failed": "Un problème est survenu. Veuillez réessayer.",
+      "notAuthorized": "Vous n'êtes pas autorisé à faire cela.",
+      "notFound": "Cette demande n'existe plus.",
+      "paused": "Le club a suspendu les nouvelles inscriptions pour le moment. Veuillez réessayer plus tard.",
+      "selectionTeam": "Cette équipe est gérée par son programme de sélection.",
+      "teamNotFound": "Cette équipe n'est pas disponible."
+    },
+    "notify": {
+      "newTitle": "Demande d'équipe : {child} pour {team}",
+      "note": "Message du club : {note}",
+      "approvedTitle": "{child} est dans l'équipe {team}",
+      "approvedBody": "{child} a été accepté·e dans l'équipe {team}. Les séances de l'équipe apparaissent maintenant dans votre calendrier.",
+      "movedTitle": "{child} est dans l'équipe {team}",
+      "movedBody": "Le club a placé {child} dans l'équipe {team}, qui lui convient le mieux. Les séances de l'équipe apparaissent maintenant dans votre calendrier.",
+      "declinedTitle": "Demande d'équipe pour {child}",
+      "declinedBody": "Le club ne peut pas accepter {child} dans l'équipe {team} pour le moment."
+    },
+    "parent": {
+      "afterSent": "Le club va confirmer. Vous serez averti·e, puis les séances de l'équipe apparaîtront dans votre calendrier.",
+      "approved": "Dans l'équipe {team}",
+      "cancel": "Annuler la demande",
+      "cancelled": "Demande annulée.",
+      "change": "Changer d'équipe",
+      "choose": "Choisir une équipe",
+      "declined": "Non accepté·e dans l'équipe {team}",
+      "intro": "Choisissez l'équipe souhaitée. Les équipes qui correspondent à l'âge et au genre sont en tête. Le club confirme la place.",
+      "legend": "Équipes",
+      "loading": "Chargement des équipes…",
+      "none": "Aucune équipe n'accepte de demandes pour le moment.",
+      "send": "Envoyer la demande",
+      "sent": "Demande envoyée : en attente d'approbation.",
+      "showAll": "Voir toutes les équipes ({count})",
+      "suggested": "Suggérée",
+      "title": "Équipe pour {child}",
+      "waiting": "En attente d'approbation : {team}",
+      "waitingShort": "En attente d'une équipe",
+      "waitingHelp": "La place est confirmée. Le club doit encore placer votre enfant dans une équipe ; vous serez averti·e."
+    },
+    "pause": {
+      "title": "Nouvelles inscriptions des parents",
+      "stateOn": "Suspendues : les familles ne peuvent pas ajouter d'enfant, demander une équipe ni s'inscrire à un programme du club.",
+      "stateOff": "Ouvertes : les familles peuvent ajouter un enfant, demander une équipe et s'inscrire.",
+      "hint": "Le staff peut toujours inscrire et placer des enfants pendant la suspension. Les camps ne sont pas concernés.",
+      "pause": "Suspendre les inscriptions",
+      "resume": "Rouvrir les inscriptions",
+      "pausedNow": "Les nouvelles inscriptions des parents sont suspendues.",
+      "resumedNow": "Les nouvelles inscriptions des parents sont rouvertes."
+    },
+    "place": {
+      "title": "Ajouter des joueurs à cette équipe",
+      "intro": "Cochez un ou plusieurs enfants du club et placez-les directement. Leurs familles sont averties. Rien n'est facturé.",
+      "search": "Rechercher par nom ou année de naissance",
+      "none": "Aucun enfant à ajouter.",
+      "selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+      "button": "{count, plural, =0 {Placer dans l'équipe} one {Placer # enfant} other {Placer # enfants}}",
+      "done": "{placed, plural, one {# enfant placé} other {# enfants placés}}{already, plural, =0 {} other {, # déjà dans l'équipe}}."
+    },
+    "staff": {
+      "title": "À traiter",
+      "count": "{count, plural, one {# demande d'équipe} other {# demandes d'équipe}}",
+      "introAdmin": "Toutes les demandes d'équipe du club. Approuvez, déplacez vers une autre équipe ou refusez. L'approbation ne crée jamais de facture.",
+      "introCoach": "Les demandes pour vos équipes. Approuvez, déplacez vers une autre équipe ou refusez. L'approbation ne crée jamais de facture.",
+      "empty": "Aucune demande d'équipe en attente.",
+      "asks": "Demande l'équipe {team}",
+      "fits": "Âge et genre correspondent",
+      "noFit": "Hors de l'âge ou du genre de l'équipe",
+      "movedFrom": "Déplacé·e depuis {team}",
+      "approve": "Approuver",
+      "move": "Déplacer",
+      "decline": "Refuser",
+      "moveTo": "Déplacer vers l'équipe…",
+      "confirmMove": "Déplacer ici",
+      "note": "Message à la famille (facultatif)",
+      "confirmDecline": "Refuser la demande",
+      "done": {
+        "approved": "Approuvé : l'enfant est dans l'équipe.",
+        "moved": "Déplacé : l'enfant est dans la nouvelle équipe.",
+        "declined": "Refusé : la famille a été avertie.",
+        "forwarded": "Envoyé à l'entraîneur de l'autre équipe pour approbation."
+      }
+    }
   }
 }

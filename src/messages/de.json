@@ -14817,5 +14817,91 @@
       "noSeries": "Dieses Training gehört zu keiner wöchentlichen Serie.",
       "noTeam": "Dieser Termin hat kein Team."
     }
+  },
+  "teamRequests": {
+    "errors": {
+      "alreadyDecided": "Über diese Anfrage wurde bereits entschieden.",
+      "alreadyOnTeam": "Dieses Kind ist bereits in diesem Team.",
+      "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "notAuthorized": "Sie dürfen das nicht tun.",
+      "notFound": "Diese Anfrage gibt es nicht mehr.",
+      "paused": "Der Verein hat neue Anmeldungen vorübergehend pausiert. Bitte versuchen Sie es später erneut.",
+      "selectionTeam": "Dieses Team wird über sein Auswahlprogramm verwaltet.",
+      "teamNotFound": "Dieses Team ist nicht verfügbar."
+    },
+    "notify": {
+      "newTitle": "Teamanfrage: {child} für {team}",
+      "note": "Nachricht des Vereins: {note}",
+      "approvedTitle": "{child} ist im Team {team}",
+      "approvedBody": "{child} wurde ins Team {team} aufgenommen. Die Trainings des Teams erscheinen jetzt in Ihrem Kalender.",
+      "movedTitle": "{child} ist im Team {team}",
+      "movedBody": "Der Verein hat {child} dem Team {team} zugeteilt, das am besten passt. Die Trainings des Teams erscheinen jetzt in Ihrem Kalender.",
+      "declinedTitle": "Teamanfrage für {child}",
+      "declinedBody": "Der Verein kann {child} im Moment nicht ins Team {team} aufnehmen."
+    },
+    "parent": {
+      "afterSent": "Der Verein bestätigt den Platz. Sie werden benachrichtigt, danach erscheinen die Trainings im Kalender.",
+      "approved": "Im Team {team}",
+      "cancel": "Anfrage zurückziehen",
+      "cancelled": "Anfrage zurückgezogen.",
+      "change": "Team ändern",
+      "choose": "Team wählen",
+      "declined": "Nicht aufgenommen in {team}",
+      "intro": "Wählen Sie das gewünschte Team. Teams, die zu Alter und Geschlecht passen, stehen oben. Der Verein bestätigt den Platz.",
+      "legend": "Teams",
+      "loading": "Teams werden geladen…",
+      "none": "Derzeit nimmt kein Team Anfragen an.",
+      "send": "Anfrage senden",
+      "sent": "Anfrage gesendet: wartet auf Bestätigung.",
+      "showAll": "Alle Teams anzeigen ({count})",
+      "suggested": "Empfohlen",
+      "title": "Team für {child}",
+      "waiting": "Wartet auf Bestätigung: {team}",
+      "waitingShort": "Wartet auf ein Team",
+      "waitingHelp": "Der Platz ist bestätigt. Der Verein muss Ihr Kind noch einem Team zuteilen; Sie werden benachrichtigt."
+    },
+    "pause": {
+      "title": "Neue Anmeldungen von Eltern",
+      "stateOn": "Pausiert: Familien können kein Kind hinzufügen, kein Team anfragen und sich nicht für ein Vereinsprogramm anmelden.",
+      "stateOff": "Offen: Familien können ein Kind hinzufügen, ein Team anfragen und sich anmelden.",
+      "hint": "Das Team kann während der Pause weiterhin Kinder einschreiben und zuteilen. Camps sind nicht betroffen.",
+      "pause": "Anmeldungen pausieren",
+      "resume": "Anmeldungen öffnen",
+      "pausedNow": "Neue Anmeldungen von Eltern sind pausiert.",
+      "resumedNow": "Neue Anmeldungen von Eltern sind wieder offen."
+    },
+    "place": {
+      "title": "Spieler zu diesem Team hinzufügen",
+      "intro": "Wählen Sie ein oder mehrere Kinder des Vereins und teilen Sie sie direkt zu. Die Familien werden informiert. Es wird nichts verrechnet.",
+      "search": "Nach Name oder Jahrgang suchen",
+      "none": "Kein Kind zum Hinzufügen.",
+      "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+      "button": "{count, plural, =0 {Ins Team aufnehmen} one {# Kind aufnehmen} other {# Kinder aufnehmen}}",
+      "done": "{placed, plural, one {# Kind aufgenommen} other {# Kinder aufgenommen}}{already, plural, =0 {} other {, # bereits im Team}}."
+    },
+    "staff": {
+      "title": "Zu erledigen",
+      "count": "{count, plural, one {# Teamanfrage} other {# Teamanfragen}}",
+      "introAdmin": "Alle Teamanfragen des Vereins. Bestätigen, in ein anderes Team verschieben oder ablehnen. Eine Bestätigung erstellt nie eine Rechnung.",
+      "introCoach": "Anfragen für Ihre Teams. Bestätigen, in ein anderes Team verschieben oder ablehnen. Eine Bestätigung erstellt nie eine Rechnung.",
+      "empty": "Keine offene Teamanfrage.",
+      "asks": "Fragt für {team} an",
+      "fits": "Alter und Geschlecht passen",
+      "noFit": "Ausserhalb von Alter oder Geschlecht des Teams",
+      "movedFrom": "Verschoben von {team}",
+      "approve": "Bestätigen",
+      "move": "Verschieben",
+      "decline": "Ablehnen",
+      "moveTo": "In Team verschieben…",
+      "confirmMove": "Hierhin verschieben",
+      "note": "Nachricht an die Familie (optional)",
+      "confirmDecline": "Anfrage ablehnen",
+      "done": {
+        "approved": "Bestätigt: das Kind ist im Team.",
+        "moved": "Verschoben: das Kind ist im neuen Team.",
+        "declined": "Abgelehnt: die Familie wurde informiert.",
+        "forwarded": "Zur Bestätigung an den Trainer des anderen Teams gesendet."
+      }
+    }
   }
 }

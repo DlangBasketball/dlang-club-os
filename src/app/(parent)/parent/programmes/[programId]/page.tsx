@@ -52,7 +52,7 @@ export default async function ParentProgrammePage({ params }: { params: Promise<
                 id: a.id, status: a.status, athleteName: a.athleteName, divisionName: a.divisionId ? divName.get(a.divisionId) ?? null : null,
                 packageId: a.packageId, packageName: a.packageId ? pkgName.get(a.packageId) ?? null : null, decisionNote: a.decisionNote,
                 invoiceId: a.invoiceId, invoiceStatus: a.invoiceStatus, currency: a.currency ?? currency, amountDue: a.amountDue, paid: a.paid,
-                hasPlan: a.hasPlan, installmentCount: a.installmentCount,
+                hasPlan: a.hasPlan, installmentCount: a.installmentCount, onTeam: a.onTeam,
               }} />
           ))}
         </section>

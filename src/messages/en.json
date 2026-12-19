@@ -14817,5 +14817,91 @@
       "noSeries": "This training is not part of a weekly series.",
       "noTeam": "This event has no team."
     }
+  },
+  "teamRequests": {
+    "errors": {
+      "alreadyDecided": "This request has already been decided.",
+      "alreadyOnTeam": "This child is already on that team.",
+      "failed": "Something went wrong. Please try again.",
+      "notAuthorized": "You are not allowed to do this.",
+      "notFound": "This request no longer exists.",
+      "paused": "New sign-ups are paused by the club for now. Please try again later.",
+      "selectionTeam": "This team is managed by its selection programme.",
+      "teamNotFound": "This team is not available."
+    },
+    "notify": {
+      "newTitle": "Team request: {child} for {team}",
+      "note": "Message from the club: {note}",
+      "approvedTitle": "{child} is on {team}",
+      "approvedBody": "{child} has been accepted on {team}. The team's sessions now appear in your calendar.",
+      "movedTitle": "{child} is on {team}",
+      "movedBody": "The club placed {child} on {team}, which suits them best. The team's sessions now appear in your calendar.",
+      "declinedTitle": "Team request for {child}",
+      "declinedBody": "The club could not accept {child} on {team} for now."
+    },
+    "parent": {
+      "afterSent": "The club will confirm. You will be notified, and the team's sessions will then appear in your calendar.",
+      "approved": "On {team}",
+      "cancel": "Cancel request",
+      "cancelled": "Request cancelled.",
+      "change": "Change team",
+      "choose": "Choose a team",
+      "declined": "Not accepted on {team}",
+      "intro": "Pick the team you would like. Teams that match the age and gender come first. The club confirms the place.",
+      "legend": "Teams",
+      "loading": "Loading teams…",
+      "none": "No team is open for requests right now.",
+      "send": "Send request",
+      "sent": "Request sent: waiting for approval.",
+      "showAll": "Show all teams ({count})",
+      "suggested": "Suggested",
+      "title": "Team for {child}",
+      "waiting": "Waiting for approval: {team}",
+      "waitingShort": "Waiting for a team",
+      "waitingHelp": "The place is confirmed. The club still has to put your child on a team; you will be notified."
+    },
+    "pause": {
+      "title": "New parent sign-ups",
+      "stateOn": "Paused: families cannot add a child, ask for a team or register for a club programme.",
+      "stateOff": "Open: families can add a child, ask for a team and register.",
+      "hint": "Staff can still enrol and place children while sign-ups are paused. Camps are not affected.",
+      "pause": "Pause sign-ups",
+      "resume": "Resume sign-ups",
+      "pausedNow": "New parent sign-ups are paused.",
+      "resumedNow": "New parent sign-ups are open again."
+    },
+    "place": {
+      "title": "Add players to this team",
+      "intro": "Tick one or several children of the club and place them directly. Their families are told. Nothing is invoiced.",
+      "search": "Search by name or year of birth",
+      "none": "No child to add.",
+      "selected": "{count, plural, one {# selected} other {# selected}}",
+      "button": "{count, plural, =0 {Place on team} one {Place # child} other {Place # children}}",
+      "done": "{placed, plural, one {# child placed} other {# children placed}}{already, plural, =0 {} other {, # already on the team}}."
+    },
+    "staff": {
+      "title": "Needs you",
+      "count": "{count, plural, one {# team request} other {# team requests}}",
+      "introAdmin": "Every team request in the club. Approve, move to another team, or decline. Approval never creates an invoice.",
+      "introCoach": "Requests for your teams. Approve, move to another team, or decline. Approval never creates an invoice.",
+      "empty": "No team request is waiting.",
+      "asks": "Asks for {team}",
+      "fits": "Fits age and gender",
+      "noFit": "Outside the team's age or gender",
+      "movedFrom": "Moved from {team}",
+      "approve": "Approve",
+      "move": "Move",
+      "decline": "Decline",
+      "moveTo": "Move to team…",
+      "confirmMove": "Move here",
+      "note": "Message to the family (optional)",
+      "confirmDecline": "Decline request",
+      "done": {
+        "approved": "Approved: the child is on the team.",
+        "moved": "Moved: the child is on the new team.",
+        "declined": "Declined: the family has been told.",
+        "forwarded": "Sent to the other team's coach for approval."
+      }
+    }
   }
 }

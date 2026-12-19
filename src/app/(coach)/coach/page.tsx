@@ -12,6 +12,8 @@ import { addDayKey, zonedDayKey } from "@/lib/staff/hours";
 import { loadCalendarItems, resolveScope } from "@/lib/calendar/data";
 import { groupByDay, type CalendarItem } from "@/lib/calendar/aggregate";
 import { COACH_EVALUATIONS_HREF } from "@/lib/staff/features";
+import { Suspense } from "react";
+import { NeedsYouCard } from "@/components/teams/needs-you-card";
 
 /**
  * Employee dashboard (coach app home): clock-in, today's classes with the
@@ -58,6 +60,7 @@ export default async function CoachHomePage() {
   return (
     <div className="animate-fade-up space-y-5">
       <PageHeader title={first ? t("staff.dashboard.greeting", { name: first }) : t("staff.dashboard.greetingAnon")} description={t("staff.dashboard.description")} />
+      <Suspense fallback={null}><NeedsYouCard href="/coach/approvals#needs-you" /></Suspense>
 
       <Card>
         <CardHeader>

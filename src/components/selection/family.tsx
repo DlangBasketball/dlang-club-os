@@ -128,7 +128,7 @@ export function ParentApplyForm({ programId, kids, divisions, packages, currency
 export type FamilyApplicationView = {
   id: string; status: ApplicationStatus; athleteName: string; divisionName: string | null; packageId: string | null; packageName: string | null;
   decisionNote: string | null; invoiceId: string | null; invoiceStatus: string | null; currency: string; amountDue: number; paid: number;
-  hasPlan: boolean; installmentCount: number | null;
+  hasPlan: boolean; installmentCount: number | null; onTeam?: boolean;
 };
 
 /** One application in the parent app: status, message, package change, pay in full or instalments, withdraw. */
@@ -161,10 +161,10 @@ export function FamilyApplicationCard({ app, packages, today }: { app: FamilyApp
       <CardBody className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-medium text-text">{app.athleteName}</span>
-          <ApplicationStatusBadge status={app.status} />
+          <ApplicationStatusBadge status={app.status} onTeam={app.onTeam} />
         </div>
         <p className="text-xs text-text-muted">{[app.divisionName, app.packageName].filter(Boolean).join(" · ")}</p>
-        <p className="text-text-muted">{t(`selection.family.statusHelp.${app.status}`)}</p>
+        <p className="text-text-muted">{app.status === "enrolled" && app.onTeam === false ? t("teamRequests.parent.waitingHelp") : t(`selection.family.statusHelp.${app.status}`)}</p>
         {app.decisionNote && <blockquote className="whitespace-pre-wrap border-l-2 border-brand-primary pl-3 text-text">{app.decisionNote}</blockquote>}
 
         {canChange && (

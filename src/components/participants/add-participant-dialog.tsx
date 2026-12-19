@@ -130,8 +130,10 @@ export function AddParticipantDialog({ open, onClose, onCreated, title }: {
 }
 
 /** Button + dialog; after a child is added the page data refreshes (client state is kept). */
-export function AddParticipantButton({ label, variant = "secondary", onCreated }: {
+export function AddParticipantButton({ label, variant = "secondary", onCreated, pickTeamAfter = false }: {
   label?: string; variant?: "primary" | "secondary" | "outline" | "ghost"; onCreated?: (p: ParticipantOption) => void;
+  /** My athletes: open the team picker for the new child right away. */
+  pickTeamAfter?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -142,7 +144,11 @@ export function AddParticipantButton({ label, variant = "secondary", onCreated }
         <UserPlus className="h-4 w-4" aria-hidden /> {label ?? t("participants.add.child")}
       </Button>
       <AddParticipantDialog open={open} onClose={() => setOpen(false)}
-        onCreated={(p) => { onCreated?.(p); router.refresh(); }} />
+        onCreated={(p) => {
+          onCreated?.(p);
+          if (pickTeamAfter && p.kind === "child") { setOpen(false); router.push(`/parent/athletes?pickTeam=${p.id}`); router.refresh(); }
+          else router.refresh();
+        }} />
     </>
   );
 }

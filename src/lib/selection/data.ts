@@ -200,6 +200,8 @@ export type FamilyApplication = {
   id: string; programId: string; status: ApplicationStatus; divisionId: string | null; packageId: string | null; athleteId: string;
   athleteName: string; decisionNote: string | null; invoiceId: string | null; invoiceStatus: string | null; currency: string | null;
   amountDue: number; paid: number; hasPlan: boolean; installmentCount: number | null; appliedAt: string;
+  /** On a team now (active membership). */
+  onTeam?: boolean;
 };
 export type ParentChild = { id: string; name: string; dob: string | null; familyId: string };
 
@@ -226,11 +228,15 @@ export async function getFamilyApplications(orgId: string, familyIds: string[], 
   if (!rows.length) return [];
   const athIds = Array.from(new Set(rows.map((a) => a.athlete_id)));
   const invIds = rows.map((a) => a.invoice_id).filter((x): x is string => !!x);
-  const [{ data: aths }, { data: invs }, { data: plans }] = await Promise.all([
+  const [{ data: aths }, { data: invs }, { data: plans }, { data: memberships }] = await Promise.all([
     db.from("athletes").select("id,first_name,last_name").in("id", athIds),
     invIds.length ? db.from("invoices").select("id,status,currency,total_chf,adjustments_total").in("id", invIds) : Promise.resolve({ data: [] }),
     invIds.length ? db.from("payment_plans").select("invoice_id,status").in("invoice_id", invIds).eq("kind", "installments") : Promise.resolve({ data: [] }),
+    db.from("team_memberships").select("athlete_id,status,left_on").in("athlete_id", athIds),
   ]);
+  // "Enrolled" is only shown once the child is on a team; before that the family sees "Waiting for a team".
+  const onTeam = new Set(((memberships ?? []) as { athlete_id: string; status: string; left_on: string | null }[])
+    .filter((m) => m.status !== "inactive" && !m.left_on).map((m) => m.athlete_id));
   const paidRes = invIds.length ? await db.from("payments").select("invoice_id,amount_chf,status").in("invoice_id", invIds) : { data: [] };
   const names = new Map((aths ?? []).map((a) => [a.id, `${a.first_name} ${a.last_name}`.trim()]));
   type Inv = { id: string; status: string; currency: string; total_chf: number | string; adjustments_total?: number | string | null };
@@ -249,7 +255,7 @@ export async function getFamilyApplications(orgId: string, familyIds: string[], 
       invoiceStatus: i?.status ?? null, currency: i?.currency ?? null,
       amountDue: i ? Number(i.total_chf) + Number(i.adjustments_total ?? 0) : 0,
       paid: a.invoice_id ? paid.get(a.invoice_id) ?? 0 : 0, hasPlan: a.invoice_id ? planned.has(a.invoice_id) : false,
-      installmentCount: a.installment_count, appliedAt: a.created_at,
+      installmentCount: a.installment_count, appliedAt: a.created_at, onTeam: onTeam.has(a.athlete_id),
     };
   });
 }

@@ -14,6 +14,8 @@ import { getActiveAthleteState, type MyAthlete } from "@/lib/participants/my-ath
 import { athleteNextSteps } from "@/lib/participants/next-steps";
 import { isAdultOn } from "@/lib/participants/validation";
 import { todayIn } from "@/lib/payments/plans";
+import { TeamRequestButton } from "@/components/teams/team-request-dialog";
+import { getMyTeamRequests, getSignupsPaused, type MyTeamRequest } from "@/lib/data/team-requests";
 
 export async function generateMetadata() {
   const [{ t }, tenant] = await Promise.all([getI18n(), getTenant()]);
@@ -26,8 +28,10 @@ export async function generateMetadata() {
  * step of anything pending, and "Add athlete" (a child, or "Myself" for an
  * adult). Data: my_athletes() — the caller's own athletes only.
  */
-export default async function MyAthletesPage() {
-  const [me, { t, f }, tenant, state] = await Promise.all([getSessionUser(), getI18n(), getTenant(), getActiveAthleteState()]);
+export default async function MyAthletesPage({ searchParams }: { searchParams: Promise<{ pickTeam?: string }> }) {
+  const [me, { t, f }, tenant, state, sp, requests, paused] = await Promise.all([
+    getSessionUser(), getI18n(), getTenant(), getActiveAthleteState(), searchParams, getMyTeamRequests(), getSignupsPaused(),
+  ]);
   const title = myAthletesLabel(tenant.terminology, t("myAthletes.title"), (term) => t("myAthletes.titleTerm", { term }));
   const athletes = state.athletes;
   const today = todayIn(f.timeZone);
@@ -44,28 +48,36 @@ export default async function MyAthletesPage() {
       <PageHeader title={title} description={t("myAthletes.description")}
         actions={
           <div className="flex flex-wrap gap-2">
-            <AddParticipantButton variant="primary" label={isCustomTerm(tenant.terminology, "athlete") ? t("myAthletes.addChildTerm", { term: term(tenant.terminology, "athlete") }) : t("myAthletes.addChild")} />
+            <AddParticipantButton variant="primary" pickTeamAfter={!paused} label={isCustomTerm(tenant.terminology, "athlete") ? t("myAthletes.addChildTerm", { term: term(tenant.terminology, "athlete") }) : t("myAthletes.addChild")} />
             {canAddSelf && choices && <AddMyselfButton self={choices.self} today={today} />}
           </div>
         } />
+      {paused && <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text">{t("teamRequests.errors.paused")}</p>}
       {athletes.length === 0 ? (
         <EmptyState icon={<UserCircle className="h-5 w-5" />} title={t("myAthletes.emptyTitle")} description={t("myAthletes.emptyHint")} />
       ) : (
         <ul className="space-y-2">
-          {athletes.map((a) => <AthleteRow key={a.id} a={a} photo={photos[a.id] ?? null} active={state.active === a.id} t={t} f={f} />)}
+          {athletes.map((a) => (
+            <AthleteRow key={a.id} a={a} photo={photos[a.id] ?? null} active={state.active === a.id} t={t} f={f}
+              requests={requests.filter((r) => r.athleteId === a.id)} paused={paused} autoOpen={sp.pickTeam === a.id} />
+          ))}
         </ul>
       )}
     </div>
   );
 }
 
-function AthleteRow({ a, photo, active, t, f }: {
-  a: MyAthlete; photo: string | null; active: boolean;
+function AthleteRow({ a, photo, active, t, f, requests, paused, autoOpen }: {
+  a: MyAthlete; photo: string | null; active: boolean; requests: MyTeamRequest[]; paused: boolean; autoOpen: boolean;
   t: Awaited<ReturnType<typeof getI18n>>["t"]; f: Awaited<ReturnType<typeof getI18n>>["f"];
 }) {
   const steps = athleteNextSteps(a);
+  const pending = requests.find((r) => r.status === "pending") ?? null;
+  const latest = requests.find((r) => r.status !== "pending" && r.status !== "cancelled") ?? null;
+  // Linked children (another family's) are managed by their own guardians.
+  const canRequest = a.kind !== "linked" && a.status !== "inactive";
   return (
-    <li>
+    <li className="space-y-1.5">
       <Link href={`/parent/children/${a.id}`} aria-current={active ? "true" : undefined}>
         <Card className={active ? "border-brand-primary/50 transition hover:border-maroon/40" : "transition active:scale-[0.99] hover:border-maroon/40"}>
           <CardBody className="flex items-start gap-3">
@@ -101,6 +113,18 @@ function AthleteRow({ a, photo, active, t, f }: {
           </CardBody>
         </Card>
       </Link>
+      {canRequest && (
+        <div className="flex flex-wrap items-center gap-2 px-1">
+          {latest && !pending && latest.status === "declined" && (
+            <Badge tone="neutral">{t("teamRequests.parent.declined", { team: latest.teamName })}</Badge>
+          )}
+          {latest && !pending && latest.status === "approved" && a.teams.some((tm) => tm.name === latest.teamName) && (
+            <Badge tone="success">{t("teamRequests.parent.approved", { team: latest.teamName })}</Badge>
+          )}
+          <TeamRequestButton athleteId={a.id} childName={a.name} paused={paused} autoOpen={autoOpen}
+            pending={pending ? { id: pending.id, teamName: pending.teamName } : null} />
+        </div>
+      )}
     </li>
   );
 }

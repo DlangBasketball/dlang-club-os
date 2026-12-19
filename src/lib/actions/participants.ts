@@ -6,6 +6,7 @@ import { getSessionUser, type SessionUser } from "@/lib/auth/get-user";
 import type { AppRole } from "@/lib/auth/roles";
 import { getTranslations } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/translator";
+import { parentSignupsPaused } from "@/lib/teams/pause";
 import { logError } from "@/lib/log";
 import { revalidatePersonEverywhere } from "@/lib/people/revalidate";
 import type { Json } from "@/types/database";
@@ -73,6 +74,7 @@ export async function createParticipant(input: ParticipantCreateInput, requestId
   const { me, t } = await session();
   if (!me) return denied(t);
   if (!uuid.safeParse(requestId).success) return fail(t, "REQUEST_ID_REQUIRED");
+  if (!me.roles.includes("admin") && await parentSignupsPaused(me.orgId)) return { ok: false, code: "SIGNUPS_PAUSED", error: t("teamRequests.errors.paused") };
   const p = participantCreateSchema.safeParse(input);
   if (!p.success) return invalid(t, firstIssue(p.error));
   const d = p.data;

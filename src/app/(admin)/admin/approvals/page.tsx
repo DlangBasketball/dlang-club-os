@@ -8,6 +8,9 @@ import { getApprovalCounts, listClubRequestQueue } from "@/lib/approvals/data";
 import { getI18n } from "@/lib/i18n/server";
 import { NeedsTeamPanel } from "@/components/teams/needs-team-panel";
 import { getPlacementQueue } from "@/lib/data/team-placement";
+import { NeedsYouPanel } from "@/components/teams/needs-you-panel";
+import { SignupPauseSetting } from "@/components/teams/signup-pause-setting";
+import { getSignupsPaused, getTeamRequestQueue } from "@/lib/data/team-requests";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata() {
@@ -24,7 +27,7 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
   const [me, { t, f }, sp] = await Promise.all([getSessionUser(), getI18n(), searchParams]);
   if (!me?.orgId || !me.roles.includes("admin")) redirect("/admin/dashboard");
   const view = sp.view === "decided" ? "decided" : "open";
-  const [rows, counts, placement] = await Promise.all([listClubRequestQueue(view), getApprovalCounts(), getPlacementQueue()]);
+  const [rows, counts, placement, requests, paused] = await Promise.all([listClubRequestQueue(view), getApprovalCounts(), getPlacementQueue(), getTeamRequestQueue(), getSignupsPaused()]);
   const tab = (key: "open" | "decided", label: string) => (
     <Link href={key === "open" ? "/admin/approvals" : "/admin/approvals?view=decided"} aria-current={view === key ? "page" : undefined}
       className={cn("rounded-md px-3 py-1.5 text-sm transition-colors", view === key ? "bg-brand-primary-soft text-text" : "text-text-muted hover:text-text")}>
@@ -36,7 +39,9 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
     <div className="animate-fade-up max-w-4xl space-y-5">
       <PageHeader title={t("approvals.admin.title")} description={t("approvals.admin.description")}
         actions={<Badge tone="info">{t("approvals.admin.count", { count: counts.clubOpen + counts.clubInfoRequested })}</Badge>} />
+      <NeedsYouPanel items={requests.items} teams={requests.teams} isAdmin />
       <NeedsTeamPanel items={placement.items} teams={placement.teams} canLink={placement.canLink} />
+      <SignupPauseSetting paused={paused} />
 
       <Card>
         <CardBody className="flex flex-wrap items-center justify-between gap-3">
