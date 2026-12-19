@@ -1951,7 +1951,18 @@
       "selectCoach": "Trainer wählen…",
       "hint": "Der Trainereintrag wird mit diesem Konto verknüpft, sobald die Einladung angenommen ist."
     },
-    "you": "Sie"
+    "you": "Sie",
+    "clubView": {
+      "label": "Sieht alle Teams des Clubs",
+      "hint": "Ausschalten, damit dieser Assistenztrainer nur die Pläne seiner eigenen Teams sieht.",
+      "headAlways": "Cheftrainer sehen immer den Plan aller Teams des Clubs.",
+      "assistantHint": "Um diesen Trainer als Assistent in einem anderen Team einzusetzen, öffnen Sie das Team und fügen Sie ihn mit der Rolle Assistent hinzu.",
+      "statusOn": "Sieht alle Teams des Clubs",
+      "statusOff": "Sieht nur die eigenen Teams",
+      "turnedOn": "Dieser Trainer sieht jetzt alle Teams des Clubs.",
+      "turnedOff": "Dieser Trainer sieht jetzt nur seine eigenen Teams.",
+      "failed": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+    }
   },
   "pwa": {
     "manifest": {
@@ -15013,7 +15024,20 @@
     "inviteCopy": "Link kopieren",
     "inviteCopied": "Link kopiert",
     "inviteShare": "Teilen",
-    "inviteAlreadyOn": "Bereits im Team {team}: {names}. Sonst ist nichts zu tun."
+    "inviteAlreadyOn": "Bereits im Team {team}: {names}. Sonst ist nichts zu tun.",
+    "otherTeams": "Weitere Teams des Clubs",
+    "headCoach": "Cheftrainer: {name}",
+    "viewOnly": "Nur ansehen",
+    "coverHint": "Öffnen Sie einen Termin, um eine Vertretung anzubieten",
+    "cover": {
+      "title": "Diesen Termin vertreten",
+      "body": "Können Sie dieses Training oder Spiel übernehmen, zum Beispiel wenn der Cheftrainer abwesend ist? Bieten Sie eine Vertretung an. Ein Administrator bestätigt, dann leiten Sie den Termin.",
+      "note": "Nachricht an den Administrator (optional)",
+      "offer": "Vertretung anbieten",
+      "pending": "Angebot gesendet. Wartet auf einen Administrator.",
+      "approved": "Sie sind als Vertretung bestätigt.",
+      "run": "Einheit öffnen und Anwesenheit erfassen"
+    }
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# Spieler ist noch nicht erfasst. Trotzdem absenden?} other {# Spieler sind noch nicht erfasst. Trotzdem absenden?}}",

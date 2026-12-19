@@ -41,6 +41,12 @@ export async function resolveScope(db: StaffClient, orgId: string, profileId: st
     if (audience === "coach" && scope.coachId) {
       const { data: links } = await db.from("team_coaches").select("team_id").eq("org_id", orgId).eq("coach_id", scope.coachId);
       scope.teamIds = (links ?? []).map((l) => l.team_id);
+      // Head coaches (and coaches the admin has not restricted) see every club team's schedule.
+      const { data: seesAll } = await db.rpc("coach_sees_club_teams");
+      if (seesAll) {
+        const { data: all } = await db.from("teams").select("id").eq("org_id", orgId).eq("is_active", true);
+        scope.teamIds = Array.from(new Set([...scope.teamIds, ...(all ?? []).map((t) => t.id)]));
+      }
     }
   }
   if (audience === "parent") {

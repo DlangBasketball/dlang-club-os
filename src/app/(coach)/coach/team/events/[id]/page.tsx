@@ -8,6 +8,8 @@ import { EventStatusControl, ResultForm, RsvpButtons } from "@/components/schedu
 import { getEvent, getMyCoachTeams } from "@/lib/sportsops/data";
 import { eventTitle, eventTone, eventTypeLabel, rsvpLabel } from "@/lib/sportsops/labels";
 import { fmtRange } from "@/lib/sportsops/time";
+import { RequestAccessPanel } from "@/components/attendance/coach/request-access";
+import { getMySessionAccess } from "@/lib/attendance/coach-data";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -23,12 +25,14 @@ export default async function CoachEventPage({ params }: { params: Promise<{ id:
   const manages = !!e.teamId && (mine.data ?? []).some((t) => t.id === e.teamId);
   const isGame = e.type === "game" || e.type === "tournament";
   const open = e.status !== "cancelled" && e.status !== "completed" && Date.parse(e.endsAt) > Date.now();
+  // Another team's event: the coach may offer to stand in (admin confirms).
+  const access = !manages && open && e.teamId ? await getMySessionAccess(e.id) : null;
   const tally = { going: 0, maybe: 0, not_going: 0, none: 0 };
   for (const r of e.rsvps) tally[r.status ?? "none"] += 1;
 
   return (
     <div className="animate-fade-up space-y-5">
-      <Link href="/coach/team" className="inline-flex items-center gap-1 text-xs text-ink-3 hover:text-ink"><ChevronLeft className="h-3.5 w-3.5" /> {t("nav.myTeam")}</Link>
+      <Link href={e.teamId ? `/coach/team?team=${e.teamId}` : "/coach/team"} className="inline-flex items-center gap-1 text-xs text-ink-3 hover:text-ink"><ChevronLeft className="h-3.5 w-3.5" /> {t("nav.myTeam")}</Link>
       <PageHeader title={eventTitle({ ...e, home_away: e.homeAway }, t)} description={fmtRange(e.startsAt, e.endsAt, undefined, ctx.intlLocale)} />
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={eventTone(e.type)}>{eventTypeLabel(e.type, t)}</Badge>
@@ -44,6 +48,9 @@ export default async function CoachEventPage({ params }: { params: Promise<{ id:
             <Pencil className="h-4 w-4" aria-hidden /> {t("weeklySchedule.editEvent")}
           </Link>
         </div>
+      )}
+      {!manages && e.teamId && open && (
+        <RequestAccessPanel eventId={e.id} access={access} cancelled={false} variant="cover" runHref={`/coach/trainings/${e.id}`} />
       )}
       {e.status === "cancelled" && <EventCancelNote reason={e.cancelReason} />}
       {e.notes && <p className="whitespace-pre-wrap text-sm text-ink-2">{e.notes}</p>}

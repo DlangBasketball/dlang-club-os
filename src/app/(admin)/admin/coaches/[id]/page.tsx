@@ -5,6 +5,7 @@ import { PageHeader, Card, CardHeader, CardTitle, CardBody, Badge, ErrorState, A
 import { PersonPhotoManager } from "@/components/people/person-photo-manager";
 import { CoachForm } from "@/components/coaches/coach-form";
 import { CoachStatusActions } from "@/components/coaches/coach-status-actions";
+import { CoachClubViewSwitch } from "@/components/coaches/coach-club-view-switch";
 import { getI18n } from "@/lib/i18n/server";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getCoach, listServiceOptions } from "@/lib/data/coaches";
@@ -76,6 +77,12 @@ export default async function CoachDetailPage({ params }: { params: Promise<{ id
               ))}
             </ul>
           ) : <p className="text-sm text-ink-3">{t("coaches.detail.noTeams")}</p>}
+          <p className="mt-3 text-xs text-ink-3">{t("coaches.clubView.assistantHint")}</p>
+          <div className="mt-4 border-t border-line-soft pt-4">
+            {isAdmin
+              ? <CoachClubViewSwitch coachId={c.id} on={c.seesAllTeams} isHead={c.isHead} />
+              : <p className="text-sm text-ink-2">{c.isHead || c.seesAllTeams ? t("coaches.clubView.statusOn") : t("coaches.clubView.statusOff")}</p>}
+          </div>
         </CardBody>
       </Card>
 

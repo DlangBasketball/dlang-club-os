@@ -1951,7 +1951,18 @@
       "selectCoach": "Scegli allenatore…",
       "hint": "La scheda allenatore viene collegata a questo account quando l'invito è accettato."
     },
-    "you": "Voi"
+    "you": "Voi",
+    "clubView": {
+      "label": "Vede tutte le squadre del club",
+      "hint": "Disattiva perché questo assistente veda solo i programmi delle proprie squadre.",
+      "headAlways": "Gli allenatori capo vedono sempre il programma di tutte le squadre del club.",
+      "assistantHint": "Per rendere questo allenatore assistente in un'altra squadra, apri quella squadra e aggiungilo con il ruolo Assistente.",
+      "statusOn": "Vede tutte le squadre del club",
+      "statusOff": "Vede solo le proprie squadre",
+      "turnedOn": "Questo allenatore ora vede tutte le squadre del club.",
+      "turnedOff": "Questo allenatore ora vede solo le proprie squadre.",
+      "failed": "Salvataggio non riuscito. Riprova."
+    }
   },
   "pwa": {
     "manifest": {
@@ -15013,7 +15024,20 @@
     "inviteCopy": "Copia link",
     "inviteCopied": "Link copiato",
     "inviteShare": "Condividi",
-    "inviteAlreadyOn": "Già in {team}: {names}. Non serve altro."
+    "inviteAlreadyOn": "Già in {team}: {names}. Non serve altro.",
+    "otherTeams": "Altre squadre del club",
+    "headCoach": "Allenatore capo: {name}",
+    "viewOnly": "Sola lettura",
+    "coverHint": "Apri un evento per offrirti come sostituto",
+    "cover": {
+      "title": "Sostituisci per questo evento",
+      "body": "Puoi coprire questo allenamento o questa partita, per esempio se l'allenatore capo è assente? Offriti come sostituto. Un amministratore conferma, poi gestisci tu l'evento.",
+      "note": "Messaggio all'amministratore (facoltativo)",
+      "offer": "Offriti come sostituto",
+      "pending": "Offerta inviata. In attesa di un amministratore.",
+      "approved": "Sei confermato come allenatore sostituto.",
+      "run": "Apri la sessione per registrare le presenze"
+    }
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# giocatore non è ancora segnato. Inviare comunque?} other {# giocatori non sono ancora segnati. Inviare comunque?}}",

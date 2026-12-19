@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Lock } from "lucide-react";
+import Link from "next/link";
+import { Lock, UserPlus } from "lucide-react";
 import { Badge, Button, Card, CardBody } from "@/components/ui";
 import { Label, Textarea } from "@/components/ui/input";
 import { requestSessionAccess } from "@/lib/actions/team-attendance";
@@ -14,7 +15,14 @@ type AccessState = { status: "pending" | "approved" | "rejected"; decisionNote: 
  * Shown when a coach opens a session they cannot run (shared link, team
  * list): request access, then the pending / approved / rejected state.
  */
-export function RequestAccessPanel({ eventId, access, cancelled }: { eventId: string; access: AccessState; cancelled: boolean }) {
+export function RequestAccessPanel({ eventId, access, cancelled, variant = "access", runHref }: {
+  eventId: string; access: AccessState; cancelled: boolean;
+  /** "cover": a coach offers to stand in for another team's training or game. */
+  variant?: "access" | "cover";
+  /** cover variant: where an approved stand-in runs the event. */
+  runHref?: string;
+}) {
+  const cover = variant === "cover";
   const t = useT();
   const router = useRouter();
   const [note, setNote] = React.useState("");
@@ -41,16 +49,19 @@ export function RequestAccessPanel({ eventId, access, cancelled }: { eventId: st
       <CardBody className="space-y-4">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brand-primary/25 bg-brand-primary-soft text-brand-primary" aria-hidden>
-            <Lock className="h-5 w-5" />
+            {cover ? <UserPlus className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
           </span>
           <div>
-            <h2 className="font-display text-lg text-text">{t("coachTrainings.access.title")}</h2>
-            <p className="text-sm text-text-secondary">{t("coachTrainings.access.body")}</p>
+            <h2 className="font-display text-lg text-text">{cover ? t("coachTeam.cover.title") : t("coachTrainings.access.title")}</h2>
+            <p className="text-sm text-text-secondary">{cover ? t("coachTeam.cover.body") : t("coachTrainings.access.body")}</p>
           </div>
         </div>
         <div aria-live="polite">
-          {status === "pending" && <Badge tone="warning" dot>{t("coachTrainings.access.pending")}</Badge>}
-          {status === "approved" && <p className="text-sm text-text-secondary">{t("coachTrainings.access.approvedEnded")}</p>}
+          {status === "pending" && <Badge tone="warning" dot>{cover ? t("coachTeam.cover.pending") : t("coachTrainings.access.pending")}</Badge>}
+          {status === "approved" && (cover
+            ? <div className="space-y-2"><Badge tone="success" dot>{t("coachTeam.cover.approved")}</Badge>
+                {runHref && <p><Link href={runHref} className="text-sm text-brand-primary hover:underline">{t("coachTeam.cover.run")}</Link></p>}</div>
+            : <p className="text-sm text-text-secondary">{t("coachTrainings.access.approvedEnded")}</p>)}
           {status === "rejected" && (
             <div className="space-y-1">
               <Badge tone="danger" dot>{t("coachTrainings.access.rejected")}</Badge>
@@ -62,12 +73,12 @@ export function RequestAccessPanel({ eventId, access, cancelled }: { eventId: st
         {canAsk && (
           <form onSubmit={submit} className="space-y-3">
             <div>
-              <Label htmlFor="access-note">{t("coachTrainings.access.note")}</Label>
+              <Label htmlFor="access-note">{cover ? t("coachTeam.cover.note") : t("coachTrainings.access.note")}</Label>
               <Textarea id="access-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <Button type="submit" size="lg" loading={busy}>
-              {status === "rejected" ? t("coachTrainings.access.requestAgain") : t("coachTrainings.access.request")}
+              {cover ? t("coachTeam.cover.offer") : status === "rejected" ? t("coachTrainings.access.requestAgain") : t("coachTrainings.access.request")}
             </Button>
           </form>
         )}

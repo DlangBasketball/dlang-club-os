@@ -305,6 +305,31 @@ export async function getMyCoachTeams(): Promise<Result<TeamDetail[]>> {
   return ok(out.sort((a, b) => a.name.localeCompare(b.name)));
 }
 
+/** Other active teams of the club a coach may follow (schedule only), when the club view is on for them. */
+export type ClubTeamLite = { id: string; name: string; ageGroup: string | null; level: string | null; headCoach: string | null };
+export async function getOtherClubTeams(mine: string[]): Promise<Result<{ seesAll: boolean; teams: ClubTeamLite[] }>> {
+  const db = await sportsDb();
+  const { data: seesAll, error: e1 } = await db.rpc("coach_sees_club_teams");
+  if (e1) return fail(e1.message);
+  if (!seesAll) return ok({ seesAll: false, teams: [] });
+  const { data, error } = await db.from("teams").select("id,name,age_group,level").eq("is_active", true).order("name");
+  if (error) return fail(error.message);
+  const rows = (data ?? []).filter((t) => !mine.includes(t.id));
+  const heads = rows.length
+    ? await db.from("team_coaches").select("team_id,coach_id,role").in("team_id", rows.map((t) => t.id)).eq("role", "head")
+    : { data: [] as { team_id: string; coach_id: string }[] };
+  const coachIds = Array.from(new Set((heads.data ?? []).map((h) => h.coach_id)));
+  const names = coachIds.length ? await db.from("coaches").select("id,display_name").in("id", coachIds) : { data: [] as { id: string; display_name: string }[] };
+  const nameById = new Map((names.data ?? []).map((c) => [c.id, c.display_name]));
+  return ok({
+    seesAll: true,
+    teams: rows.map((t) => {
+      const h = (heads.data ?? []).find((x) => x.team_id === t.id);
+      return { id: t.id, name: t.name, ageGroup: t.age_group ?? null, level: t.level ?? null, headCoach: h ? nameById.get(h.coach_id) ?? null : null };
+    }),
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Parent: children's schedule
 // ---------------------------------------------------------------------------

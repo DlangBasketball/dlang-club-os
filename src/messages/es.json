@@ -1951,7 +1951,18 @@
       "selectCoach": "Elegir entrenador…",
       "hint": "La ficha de entrenador se vincula a esta cuenta cuando se acepta la invitación."
     },
-    "you": "Usted"
+    "you": "Usted",
+    "clubView": {
+      "label": "Ve todos los equipos del club",
+      "hint": "Desactívalo para que este entrenador asistente solo vea los horarios de sus propios equipos.",
+      "headAlways": "Los entrenadores principales siempre ven el horario de todos los equipos del club.",
+      "assistantHint": "Para que este entrenador sea asistente en otro equipo, abre ese equipo y añádelo con el rol Asistente.",
+      "statusOn": "Ve todos los equipos del club",
+      "statusOff": "Solo ve sus propios equipos",
+      "turnedOn": "Este entrenador ahora ve todos los equipos del club.",
+      "turnedOff": "Este entrenador ahora solo ve sus propios equipos.",
+      "failed": "No se pudo guardar. Inténtalo de nuevo."
+    }
   },
   "pwa": {
     "manifest": {
@@ -15013,7 +15024,20 @@
     "inviteCopy": "Copiar enlace",
     "inviteCopied": "Enlace copiado",
     "inviteShare": "Compartir",
-    "inviteAlreadyOn": "Ya en {team}: {names}. No hace falta nada más."
+    "inviteAlreadyOn": "Ya en {team}: {names}. No hace falta nada más.",
+    "otherTeams": "Otros equipos del club",
+    "headCoach": "Entrenador principal: {name}",
+    "viewOnly": "Solo lectura",
+    "coverHint": "Abre un evento para ofrecerte como sustituto",
+    "cover": {
+      "title": "Sustituir en este evento",
+      "body": "¿Puedes cubrir este entrenamiento o partido, por ejemplo si el entrenador principal no está? Ofrécete como sustituto. Un administrador lo confirma y luego diriges el evento.",
+      "note": "Mensaje al administrador (opcional)",
+      "offer": "Ofrecerme como sustituto",
+      "pending": "Oferta enviada. Esperando a un administrador.",
+      "approved": "Estás confirmado como entrenador sustituto.",
+      "run": "Abrir la sesión para pasar lista"
+    }
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# jugador aún no está marcado. ¿Enviar de todos modos?} other {# jugadores aún no están marcados. ¿Enviar de todos modos?}}",

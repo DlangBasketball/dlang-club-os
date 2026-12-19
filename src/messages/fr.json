@@ -1951,7 +1951,18 @@
       "selectCoach": "Choisir un entraîneur…",
       "hint": "La fiche entraîneur est liée à ce compte lorsque l'invitation est acceptée."
     },
-    "you": "Vous"
+    "you": "Vous",
+    "clubView": {
+      "label": "Voit toutes les équipes du club",
+      "hint": "Désactivez pour que cet entraîneur assistant ne voie que les plannings de ses propres équipes.",
+      "headAlways": "Les entraîneurs principaux voient toujours le planning de toutes les équipes du club.",
+      "assistantHint": "Pour faire de cet entraîneur un assistant dans une autre équipe, ouvrez cette équipe et ajoutez-le avec le rôle Assistant.",
+      "statusOn": "Voit toutes les équipes du club",
+      "statusOff": "Voit seulement ses propres équipes",
+      "turnedOn": "Cet entraîneur voit désormais toutes les équipes du club.",
+      "turnedOff": "Cet entraîneur ne voit plus que ses propres équipes.",
+      "failed": "Enregistrement impossible. Réessayez."
+    }
   },
   "pwa": {
     "manifest": {
@@ -15013,7 +15024,20 @@
     "inviteCopy": "Copier le lien",
     "inviteCopied": "Lien copié",
     "inviteShare": "Partager",
-    "inviteAlreadyOn": "Déjà dans {team} : {names}. Rien d’autre à faire."
+    "inviteAlreadyOn": "Déjà dans {team} : {names}. Rien d’autre à faire.",
+    "otherTeams": "Autres équipes du club",
+    "headCoach": "Entraîneur principal : {name}",
+    "viewOnly": "Lecture seule",
+    "coverHint": "Ouvrez un événement pour proposer un remplacement",
+    "cover": {
+      "title": "Remplacer pour cet événement",
+      "body": "Pouvez-vous assurer cet entraînement ou ce match, par exemple si l'entraîneur principal est absent ? Proposez-vous comme remplaçant. Un administrateur confirme, puis vous dirigez l'événement.",
+      "note": "Message à l'administrateur (facultatif)",
+      "offer": "Proposer un remplacement",
+      "pending": "Proposition envoyée. En attente d'un administrateur.",
+      "approved": "Vous êtes confirmé comme entraîneur remplaçant.",
+      "run": "Ouvrir la séance pour faire l'appel"
+    }
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# joueur n’est pas encore pointé. Envoyer quand même ?} other {# joueurs ne sont pas encore pointés. Envoyer quand même ?}}",

@@ -280,6 +280,8 @@ export type Database = {
           is_active: boolean;
           photo_path: string | null;
           photo_updated_at: string | null;
+          /** Admin switch for non-head coaches: see every team's schedule. */
+          sees_all_teams: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -1372,6 +1374,8 @@ export type Database = {
       selection_delete_division: { Args: { p_division: string; p_move_to?: string | null; p_team_mode?: string }; Returns: Json };
       set_coach_photo: { Args: { p_coach: string; p_path: string | null }; Returns: string | null };
       coach_usage: { Args: { p_coach: string }; Returns: Json };
+      coach_sees_club_teams: { Args: Record<string, never>; Returns: boolean };
+      coach_set_club_visibility: { Args: { p_coach: string; p_on: boolean }; Returns: Json };
       delete_coach_if_unused: { Args: { p_coach: string }; Returns: Json };
       withdraw_consent: { Args: { p_id: string }; Returns: Json };
       withdraw_consent_with_reason: { Args: { p_id: string; p_reason: string }; Returns: Json };

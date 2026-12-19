@@ -169,3 +169,24 @@ export async function deleteCoach(id: string): Promise<ActionResult> {
   revalidateCoaches();
   return { ok: true, message: t("coaches.messages.deleted") };
 }
+
+/**
+ * Admin switch: may this coach see every club team's schedule? Head coaches
+ * always can; the switch matters for assistant coaches. The database function
+ * checks the admin's org and writes the audit entry itself.
+ */
+export async function setCoachClubVisibility(id: string, on: boolean): Promise<ActionResult> {
+  const { me, t } = await requireRole(["admin"]);
+  if (!me) return { ok: false, error: t("coaches.errors.forbidden") };
+  if (!coachIdSchema.safeParse(id).success || typeof on !== "boolean") return { ok: false, error: t("coaches.errors.notFound") };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("coach_set_club_visibility", { p_coach: id, p_on: on });
+  if (error) {
+    if (error.message.includes("NOT_AUTHORIZED")) return { ok: false, error: t("coaches.errors.forbidden") };
+    if (error.message.includes("COACH_NOT_FOUND")) return { ok: false, error: t("coaches.errors.notFound") };
+    logError("setCoachClubVisibility", error);
+    return { ok: false, error: t.dynamic(coachDbErrorKey(error.message)) };
+  }
+  revalidateCoaches(id);
+  return { ok: true, message: on ? t("coaches.clubView.turnedOn") : t("coaches.clubView.turnedOff") };
+}

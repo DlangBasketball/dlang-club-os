@@ -23,6 +23,10 @@ export type CoachListItem = {
   bio: string | null;
   serves: string[];
   isActive: boolean;
+  /** Admin switch: may see every team's schedule (head coaches always can). */
+  seesAllTeams: boolean;
+  /** Head coach of at least one team. */
+  isHead: boolean;
   /** A login is linked to this coach row (profiles.id). */
   linked: boolean;
   /** An open invitation exists for this coach (not yet accepted). */
@@ -34,7 +38,7 @@ export type CoachListItem = {
 
 type CoachRow = {
   id: string; org_id: string; profile_id: string | null; display_name: string; role_title: string | null;
-  bio: string | null; serves: string[] | null; is_active: boolean; photo_path: string | null;
+  bio: string | null; serves: string[] | null; is_active: boolean; photo_path: string | null; sees_all_teams?: boolean | null;
 };
 
 async function hydrate(rows: CoachRow[]): Promise<CoachListItem[]> {
@@ -60,6 +64,8 @@ async function hydrate(rows: CoachRow[]): Promise<CoachListItem[]> {
     bio: r.bio,
     serves: r.serves ?? [],
     isActive: r.is_active,
+    seesAllTeams: r.sees_all_teams !== false,
+    isHead: (links.data ?? []).some((l) => l.coach_id === r.id && l.role === "head"),
     linked: !!r.profile_id,
     invitePending: !r.profile_id && pending.has(r.id),
     teams: (links.data ?? [])
@@ -74,7 +80,7 @@ async function hydrate(rows: CoachRow[]): Promise<CoachListItem[]> {
   }));
 }
 
-const COLS = "id,org_id,profile_id,display_name,role_title,bio,serves,is_active,photo_path";
+const COLS = "id,org_id,profile_id,display_name,role_title,bio,serves,is_active,photo_path,sees_all_teams";
 
 export async function listCoaches(): Promise<Result<CoachListItem[]>> {
   const db = await sportsDb();

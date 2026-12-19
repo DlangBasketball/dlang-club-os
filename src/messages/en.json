@@ -1951,7 +1951,18 @@
       "selectCoach": "Select coach…",
       "hint": "The coach record is linked to this account when the invitation is accepted."
     },
-    "you": "You"
+    "you": "You",
+    "clubView": {
+      "label": "Can see all club teams",
+      "hint": "Turn off to show this assistant coach only their own teams' schedules.",
+      "headAlways": "Head coaches always see every club team's schedule.",
+      "assistantHint": "To make this coach an assistant on another team, open that team and add them with the Assistant role.",
+      "statusOn": "Sees all club teams",
+      "statusOff": "Sees only their own teams",
+      "turnedOn": "This coach now sees all club teams.",
+      "turnedOff": "This coach now sees only their own teams.",
+      "failed": "Could not save. Try again."
+    }
   },
   "pwa": {
     "manifest": {
@@ -15013,7 +15024,20 @@
     "inviteCopy": "Copy link",
     "inviteCopied": "Link copied",
     "inviteShare": "Share",
-    "inviteAlreadyOn": "Already on {team}: {names}. Nothing else to do."
+    "inviteAlreadyOn": "Already on {team}: {names}. Nothing else to do.",
+    "otherTeams": "Other club teams",
+    "headCoach": "Head coach: {name}",
+    "viewOnly": "View only",
+    "coverHint": "Open an event to offer to stand in",
+    "cover": {
+      "title": "Stand in for this event",
+      "body": "Can you cover this training or game, for example if the head coach is away? Offer to stand in. An administrator confirms, then you run the event.",
+      "note": "Message to the administrator (optional)",
+      "offer": "Offer to stand in",
+      "pending": "Offer sent. Waiting for an administrator.",
+      "approved": "You are confirmed as stand-in coach.",
+      "run": "Open the session to take attendance"
+    }
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# player is not marked yet. Submit anyway?} other {# players are not marked yet. Submit anyway?}}",
