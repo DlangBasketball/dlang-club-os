@@ -6,6 +6,8 @@ import { EventList } from "@/components/schedule/event-views";
 import { getMyCoachTeams, listUpcomingEvents, rsvpCounts } from "@/lib/sportsops/data";
 import { labelsFor } from "@/lib/sportsops/labels";
 import { getTenant } from "@/lib/tenant/server";
+import { NeedsTeamPanel } from "@/components/teams/needs-team-panel";
+import { getPlacementQueue } from "@/lib/data/team-placement";
 
 export const metadata = { title: "My team" };
 
@@ -23,7 +25,10 @@ export default async function CoachTeamPage({ searchParams }: { searchParams: Pr
     );
   }
   const team = teams.data.find((t) => t.id === sp.team) ?? teams.data[0];
-  const upcoming = await listUpcomingEvents({ teamIds: [team.id], limit: 12 });
+  const [upcoming, placement] = await Promise.all([
+    listUpcomingEvents({ teamIds: [team.id], limit: 12 }),
+    getPlacementQueue({ teamIds: teams.data.map((x) => x.id) }),
+  ]);
   const counts = await rsvpCounts((upcoming.data ?? []).map((e) => e.id));
   const active = team.roster.filter((r) => r.status !== "inactive");
 
@@ -31,6 +36,8 @@ export default async function CoachTeamPage({ searchParams }: { searchParams: Pr
     <div className="animate-fade-up space-y-6">
       <PageHeader title={team.name} description={[team.sport, team.ageGroup, team.level, team.seasonName].filter(Boolean).join(" · ") || undefined}
         actions={<Link href={`/coach/team/events/new?team=${team.id}`}><Button size="sm"><CalendarPlus className="h-4 w-4" /> Add event</Button></Link>} />
+
+      <NeedsTeamPanel items={placement.items} teams={placement.teams} canLink={placement.canLink} compact />
 
       {teams.data.length > 1 && (
         <div className="flex flex-wrap gap-2">

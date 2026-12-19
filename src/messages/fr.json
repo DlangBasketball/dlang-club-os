@@ -14738,5 +14738,35 @@
       "notAvailable": "Ce mode n'est plus disponible sur votre compte.",
       "generic": "Le mode n'a pas pu être changé. Réessayez."
     }
+  },
+  "teamPlacement": {
+    "title": "Sans équipe",
+    "count": "{count} à placer",
+    "intro": "Ces joueurs se sont inscrits ou ont été admis, mais ne sont dans aucune équipe. Choisissez l’équipe et touchez Placer : ils apparaissent alors dans l’effectif, les présences et le calendrier de l’équipe.",
+    "team": "Équipe",
+    "chooseTeam": "Choisir une équipe…",
+    "programmeTeams": "Équipes de ce programme",
+    "otherTeams": "Autres équipes",
+    "place": "Placer",
+    "placed": "Placé dans l’équipe.",
+    "placedLinked": "Placé dans l’équipe. Les prochaines inscriptions à ce programme rejoindront automatiquement cette équipe.",
+    "linkTeam": "Placer aussi automatiquement les prochaines inscriptions à {programme} dans cette équipe",
+    "noTeams": "Aucune équipe disponible. Créez une équipe (Équipes → Nouvelle équipe) ou attribuez une équipe à la catégorie dans la configuration du programme.",
+    "status": {
+      "pending": "Inscrit · paiement en attente",
+      "confirmed": "Inscrit",
+      "enrolled": "Admis"
+    },
+    "errors": {
+      "teamNotFound": "Cette équipe est introuvable ou archivée.",
+      "programNotFound": "Le programme est introuvable.",
+      "athleteNotFound": "Le joueur est introuvable.",
+      "notAuthorized": "Vous ne pouvez placer des joueurs que dans les équipes que vous entraînez.",
+      "notEnrolled": "Le joueur n’est pas encore admis dans ce programme.",
+      "notRegistered": "Le joueur n’est pas inscrit à ce programme.",
+      "otherProgramme": "Cette équipe appartient à un autre programme de sélection.",
+      "alreadyOnTeam": "Le joueur est déjà dans cette équipe.",
+      "failed": "Le joueur n’a pas pu être placé. Réessayez."
+    }
   }
 }

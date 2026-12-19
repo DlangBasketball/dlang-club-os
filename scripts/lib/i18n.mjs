@@ -167,6 +167,8 @@ export function placeholderDiff(source, target) {
 export const SAME_AS_EN_OK = new Set([
   // Role switcher: "Admin" is the label in every language, "Coach" in French.
   "roleMode.modes.admin", "fr:roleMode.modes.coach", "fr:roleMode.modes.parent",
+  // "Team" is German too.
+  "de:teamPlacement.team",
   "camps.approval.admin.forChild",
   "meta.direction",
   // Participant profiles: words spelled like English in German / French / Italian.

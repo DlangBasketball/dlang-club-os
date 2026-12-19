@@ -5,6 +5,8 @@ import { ReviewerRequestCard } from "@/components/approvals/reviewer-request-car
 import { getSessionUser } from "@/lib/auth/get-user";
 import { listClubRequestQueue } from "@/lib/approvals/data";
 import { getI18n } from "@/lib/i18n/server";
+import { NeedsTeamPanel } from "@/components/teams/needs-team-panel";
+import { getPlacementQueue } from "@/lib/data/team-placement";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -19,12 +21,13 @@ export async function generateMetadata() {
 export default async function CoachApprovalsPage() {
   const [me, { t, f }] = await Promise.all([getSessionUser(), getI18n()]);
   if (!me?.orgId || !me.roles.includes("coach")) redirect("/coach");
-  const rows = await listClubRequestQueue("all");
+  const [rows, placement] = await Promise.all([listClubRequestQueue("all"), getPlacementQueue()]);
   const open = rows.filter((r) => r.status === "pending" || r.status === "info_requested");
   const decided = rows.filter((r) => !open.includes(r)).slice(0, 20);
   return (
     <div className="animate-fade-up space-y-5">
       <PageHeader title={t("approvals.coach.title")} description={t("approvals.coach.description")} />
+      <NeedsTeamPanel items={placement.items} teams={placement.teams} canLink={placement.canLink} />
       {open.length === 0
         ? <EmptyState icon={<ShieldCheck className="h-5 w-5" />} title={t("approvals.coach.empty")} />
         : <div className="space-y-4">{open.map((r) => <ReviewerRequestCard key={r.id} r={r} t={t} f={f} admin={false} />)}</div>}

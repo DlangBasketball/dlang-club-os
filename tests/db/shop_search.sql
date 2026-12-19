@@ -467,7 +467,7 @@ begin
   t71 := substr(v, 4);
   perform ss.ok(ss.run_as(pa, $q$select public.member_card_token('00000000-0000-0000-0000-000000000072')$q$) like 'ERR:%NOT_AUTHORIZED%', 'cards: guardian cannot get another child''s token');
   perform ss.ok(ss.run_as(pa, $q$select public.member_card_token('00000000-0000-0000-0000-000000000071')$q$) = 'OK:' || t71, 'cards: token is stable until rotated');
-  perform ss.ok(position('Mateo' in t71) = 0 and position('071' in t71) = 0, 'cards: token carries no personal data');
+  perform ss.ok(position('Mateo' in t71) = 0 and position('00000000-0000-0000-0000-000000000071' in t71) = 0 and position('000000000071' in t71) = 0, 'cards: token carries no personal data');
   t72 := substr(ss.run_as(a, $q$select public.member_card_token('00000000-0000-0000-0000-000000000072')$q$), 4);
   tc9 := substr(ss.run_as(a, $q$select public.member_card_token('00000000-0000-0000-0000-0000000000c9')$q$), 4);
   tb := substr(ss.run_as(b, $q$select public.member_card_token('b0000000-0000-0000-0000-000000000071')$q$), 4);

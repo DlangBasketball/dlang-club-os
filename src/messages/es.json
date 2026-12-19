@@ -14738,5 +14738,35 @@
       "notAvailable": "Este modo ya no está disponible en tu cuenta.",
       "generic": "No se pudo cambiar el modo. Inténtalo de nuevo."
     }
+  },
+  "teamPlacement": {
+    "title": "Sin equipo",
+    "count": "{count} por asignar",
+    "intro": "Estos jugadores se inscribieron o fueron admitidos, pero aún no están en ningún equipo. Elige el equipo y toca Asignar: aparecerán en la plantilla, la asistencia y el calendario del equipo.",
+    "team": "Equipo",
+    "chooseTeam": "Elegir un equipo…",
+    "programmeTeams": "Equipos de este programa",
+    "otherTeams": "Otros equipos",
+    "place": "Asignar",
+    "placed": "Asignado al equipo.",
+    "placedLinked": "Asignado al equipo. Las nuevas inscripciones a este programa entrarán automáticamente en este equipo.",
+    "linkTeam": "Asignar también automáticamente a este equipo las futuras inscripciones a {programme}",
+    "noTeams": "No hay equipos disponibles. Crea un equipo (Equipos → Nuevo equipo) o asigna un equipo a la categoría en la configuración del programa.",
+    "status": {
+      "pending": "Inscrito · pago pendiente",
+      "confirmed": "Inscrito",
+      "enrolled": "Admitido"
+    },
+    "errors": {
+      "teamNotFound": "No se encontró el equipo o está archivado.",
+      "programNotFound": "No se encontró el programa.",
+      "athleteNotFound": "No se encontró el jugador.",
+      "notAuthorized": "Solo puedes asignar jugadores a los equipos que entrenas.",
+      "notEnrolled": "El jugador aún no está admitido en este programa.",
+      "notRegistered": "El jugador no está inscrito en este programa.",
+      "otherProgramme": "Este equipo pertenece a otro programa de selección.",
+      "alreadyOnTeam": "El jugador ya está en este equipo.",
+      "failed": "No se pudo asignar al jugador. Inténtalo de nuevo."
+    }
   }
 }

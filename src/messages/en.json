@@ -14738,5 +14738,35 @@
       "notAvailable": "This mode is no longer available on your account.",
       "generic": "The mode could not be switched. Try again."
     }
+  },
+  "teamPlacement": {
+    "title": "Needs a team",
+    "count": "{count} to place",
+    "intro": "These players signed up or were enrolled, but are not on a team yet. Choose the team and tap Place: they then appear on the roster, in attendance and in the team schedule.",
+    "team": "Team",
+    "chooseTeam": "Choose a team…",
+    "programmeTeams": "Teams of this programme",
+    "otherTeams": "Other teams",
+    "place": "Place",
+    "placed": "Placed on the team.",
+    "placedLinked": "Placed on the team. New sign-ups for this programme will now join this team automatically.",
+    "linkTeam": "Also put future sign-ups for {programme} on this team automatically",
+    "noTeams": "No team available. Create a team (Teams → New team) or give the age group a team in the programme set-up.",
+    "status": {
+      "pending": "Signed up · awaiting payment",
+      "confirmed": "Registered",
+      "enrolled": "Enrolled"
+    },
+    "errors": {
+      "teamNotFound": "This team was not found or is archived.",
+      "programNotFound": "The programme was not found.",
+      "athleteNotFound": "The player was not found.",
+      "notAuthorized": "You can only place players on teams you coach.",
+      "notEnrolled": "The player is not enrolled in this programme yet.",
+      "notRegistered": "The player is not signed up for this programme.",
+      "otherProgramme": "This team belongs to another selection programme.",
+      "alreadyOnTeam": "The player is already on this team.",
+      "failed": "The player could not be placed. Try again."
+    }
   }
 }

@@ -14738,5 +14738,35 @@
       "notAvailable": "Dieser Modus ist auf Ihrem Konto nicht mehr verfügbar.",
       "generic": "Der Modus konnte nicht gewechselt werden. Bitte erneut versuchen."
     }
+  },
+  "teamPlacement": {
+    "title": "Ohne Team",
+    "count": "{count} zuzuteilen",
+    "intro": "Diese Spieler haben sich angemeldet oder wurden aufgenommen, sind aber noch in keinem Team. Wählen Sie das Team und tippen Sie auf Zuteilen: Danach erscheinen sie im Kader, in der Anwesenheit und im Teamkalender.",
+    "team": "Team",
+    "chooseTeam": "Team wählen…",
+    "programmeTeams": "Teams dieses Programms",
+    "otherTeams": "Andere Teams",
+    "place": "Zuteilen",
+    "placed": "Dem Team zugeteilt.",
+    "placedLinked": "Dem Team zugeteilt. Neue Anmeldungen für dieses Programm kommen ab jetzt automatisch in dieses Team.",
+    "linkTeam": "Künftige Anmeldungen für {programme} automatisch diesem Team zuteilen",
+    "noTeams": "Kein Team verfügbar. Erstellen Sie ein Team (Teams → Neues Team) oder weisen Sie der Altersgruppe in der Programmeinrichtung ein Team zu.",
+    "status": {
+      "pending": "Angemeldet · Zahlung ausstehend",
+      "confirmed": "Angemeldet",
+      "enrolled": "Aufgenommen"
+    },
+    "errors": {
+      "teamNotFound": "Dieses Team wurde nicht gefunden oder ist archiviert.",
+      "programNotFound": "Das Programm wurde nicht gefunden.",
+      "athleteNotFound": "Der Spieler wurde nicht gefunden.",
+      "notAuthorized": "Sie können Spieler nur Teams zuteilen, die Sie trainieren.",
+      "notEnrolled": "Der Spieler ist in diesem Programm noch nicht aufgenommen.",
+      "notRegistered": "Der Spieler ist für dieses Programm nicht angemeldet.",
+      "otherProgramme": "Dieses Team gehört zu einem anderen Selektionsprogramm.",
+      "alreadyOnTeam": "Der Spieler ist bereits in diesem Team.",
+      "failed": "Der Spieler konnte nicht zugeteilt werden. Bitte erneut versuchen."
+    }
   }
 }

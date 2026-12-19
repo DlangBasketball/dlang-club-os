@@ -13,6 +13,8 @@ import { splitTeamsBySeason } from "@/lib/teams/programme-teams";
 import { groupTeamsByCategory, type TeamGroup } from "@/lib/teams/categories";
 import { searchPlayersWithTeams } from "@/lib/data/team-attendance-admin";
 import { zonedDayKey } from "@/lib/staff/hours";
+import { NeedsTeamPanel } from "@/components/teams/needs-team-panel";
+import { getPlacementQueue } from "@/lib/data/team-placement";
 
 export async function generateMetadata() {
   const t = await getTranslations();
@@ -24,7 +26,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   const [{ t: tr, f }, me] = await Promise.all([getI18n(), getSessionUser()]);
   const isAdmin = !!me?.roles.includes("admin");
   const sp = await searchParams;
-  const seasons = await listSeasons();
+  const [seasons, placement] = await Promise.all([listSeasons(), getPlacementQueue()]);
   if (seasons.error !== null) return <div className="animate-fade-up"><PageHeader title={LABELS.teams} /><ErrorState message={seasons.error} /></div>;
   const current = seasons.data.find((s) => s.isCurrent);
   const seasonId = sp.season === "all" ? undefined : sp.season ?? current?.id;
@@ -77,6 +79,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="animate-fade-up space-y-6">
       <PageHeader title={LABELS.teams} description={tr("teamAdmin.list.description")} actions={newTeam} />
+      <NeedsTeamPanel items={placement.items} teams={placement.teams} canLink={placement.canLink} />
 
       <form className="flex flex-wrap items-center gap-2" method="get" role="search">
         <label className="relative w-full sm:w-80">

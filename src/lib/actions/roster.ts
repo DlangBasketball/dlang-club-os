@@ -64,7 +64,24 @@ export async function assignToTeam(input: AssignToTeamInput): Promise<ActionResu
   const { data: div } = await (db.from("program_divisions" as never) as unknown as {
     select: (c: string) => { eq: (k: string, v: string) => { eq: (k: string, v: string) => { limit: (n: number) => Promise<{ data: { program_id: string }[] | null }> } } };
   }).select("program_id").eq("team_id", p.data.teamId).eq("org_id", me.orgId).limit(1);
-  if (div?.length) return { ok: false, error: t("roster.team.useEnrollment") };
+  if (div?.length) {
+    // An enrolled player of that programme can be placed directly
+    // (team_place_player checks the enrolment); anyone else enrols first.
+    const rpcDb = db as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: { membership_id?: string } | null; error: { message: string } | null }>;
+    };
+    const { data: placed, error: placeErr } = await rpcDb.rpc("team_place_player", {
+      p_team: p.data.teamId, p_athlete: p.data.athleteId, p_program: div[0].program_id, p_link: false,
+    });
+    if (placeErr || !placed?.membership_id) {
+      const msg = placeErr?.message ?? "";
+      if (msg.includes("ALREADY_ON_TEAM")) return { ok: false, error: t("teamPlacement.errors.alreadyOnTeam") };
+      return { ok: false, error: t("roster.team.useEnrollment") };
+    }
+    await writeAudit(me, "roster.assign", "team_memberships", placed.membership_id, { team_id: p.data.teamId });
+    revalidateRoster(p.data.athleteId, [p.data.teamId]);
+    return { ok: true, message: t("media.roster.added", { team: team.name }), data: { membershipId: placed.membership_id } };
+  }
   const { data, error } = await db
     .from("team_memberships")
     .insert({

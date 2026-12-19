@@ -5,6 +5,8 @@ import Link from "next/link";
 import { getRoster, getRosterHealth, getSeasonPrograms, getTournaments, getUnenrolledTeamMembers, seasonsOf } from "@/lib/selection/roster";
 import { RosterTable } from "./roster-table";
 import { RosterHealthNotice } from "./tournaments-editor";
+import { NeedsTeamPanel } from "@/components/teams/needs-team-panel";
+import { getPlacementQueue } from "@/lib/data/team-placement";
 
 /**
  * Roster tab of a selection programme (server). `seasonHref` / `playerHrefBase`
@@ -20,11 +22,12 @@ export async function RosterSection({
   const { t, f } = await getI18n();
   const isAdmin = roles.includes("admin");
   const isFinance = isAdmin || roles.includes("finance");
-  const [roster, all, health, unenrolled] = await Promise.all([
+  const [roster, all, health, unenrolled, placement] = await Promise.all([
     getRoster(programId),
     getSeasonPrograms(orgId),
     isFinance ? getRosterHealth(programId) : Promise.resolve(null),
     getUnenrolledTeamMembers(programId),
+    getPlacementQueue({ programId }),
   ]);
   if (roster.error) return <ErrorState title={t("roster.loadFailedTitle")} message={t("roster.loadFailed")} />;
   const seasons = all.data.length ? seasonsOf(all.data, programId) : [];
@@ -34,6 +37,7 @@ export async function RosterSection({
   return (
     <div className="space-y-4">
       {health && <RosterHealthNotice missing={health.missing} recentFailures={health.recentFailures} canRepair={isAdmin} />}
+      <NeedsTeamPanel items={placement.items} teams={placement.teams} canLink={placement.canLink} compact />
       {all.error && <ErrorState compact title={t("roster.loadFailedTitle")} message={t("roster.seasonsFailed")} />}
       <RosterTable
         entries={roster.data}
