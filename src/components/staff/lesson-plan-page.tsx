@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { CalendarClock, MapPin } from "lucide-react";
 import { PageHeader, Card, CardBody } from "@/components/ui";
 import { LessonPlanForm, LessonPlanReadOnly } from "@/components/staff/lesson-plan";
+import { LessonPlanCopy } from "@/components/staff/lesson-plan-copy";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getI18n } from "@/lib/i18n/server";
 import { getLessonPlan, getPlanTarget, lessonPlanAttachmentUrls } from "@/lib/staff/data";
@@ -25,7 +26,10 @@ export async function LessonPlanPage({ kind, id, backHref }: { kind: string; id:
       <Card>
         <CardBody className="py-5">
           {target.canEdit ? (
-            <LessonPlanForm kind={kind} itemId={id} plan={plan} attachmentUrl={url} afterDeleteHref={backHref} />
+            <div className="space-y-5">
+              <LessonPlanForm kind={kind} itemId={id} plan={plan} attachmentUrl={url} afterDeleteHref={backHref} />
+              {kind === "event" && plan && <LessonPlanCopy eventId={id} hasSeries={!!target.seriesId} />}
+            </div>
           ) : plan ? (
             <div className="space-y-3">
               <p className="text-xs text-text-muted">{t("staff.lessonPlans.readOnly")}</p>

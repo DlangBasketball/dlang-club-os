@@ -82,7 +82,7 @@ function PlacementRow({ item, teams, canLink }: { item: PlacementItem; teams: Pl
         )}
       </div>
       <div className="flex flex-col gap-2 sm:w-80">
-        {teams.length === 0 ? (
+        {own.length === 0 && !(canLink && others.length > 0) ? (
           <p className="text-xs text-text-muted">{t("teamPlacement.noTeams")}</p>
         ) : (
           <div className="flex gap-2">
@@ -94,7 +94,7 @@ function PlacementRow({ item, teams, canLink }: { item: PlacementItem; teams: Pl
                   {own.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </optgroup>
               )}
-              {others.length > 0 && own.length === 0 && (
+              {others.length > 0 && own.length === 0 && canLink && (
                 <optgroup label={t("teamPlacement.otherTeams")}>
                   {others.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </optgroup>

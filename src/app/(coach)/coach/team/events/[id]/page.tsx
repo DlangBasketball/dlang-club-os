@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, NotebookPen } from "lucide-react";
+import { ChevronLeft, NotebookPen, Pencil } from "lucide-react";
 import { getTranslations } from "@/lib/i18n/server";
 import { EventCancelNote, EventPlaceView } from "@/components/schedule/event-place";
 import { PageHeader, Card, CardHeader, CardTitle, CardBody, Badge, ErrorState } from "@/components/ui";
@@ -33,9 +33,14 @@ export default async function CoachEventPage({ params }: { params: Promise<{ id:
         {manages && <span className="ml-auto"><EventStatusControl eventId={e.id} status={e.status} seriesId={e.seriesId} /></span>}
       </div>
       {manages && (
-        <Link href={`/coach/lesson-plans/event/${e.id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-primary hover:underline">
-          <NotebookPen className="h-4 w-4" /> {t("staff.dashboard.lessonPlan")}
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href={`/coach/lesson-plans/event/${e.id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-primary hover:underline">
+            <NotebookPen className="h-4 w-4" /> {t("staff.dashboard.lessonPlan")}
+          </Link>
+          <Link href={`/coach/team/events/${e.id}/edit`} className="inline-flex items-center gap-1.5 text-sm text-brand-primary hover:underline">
+            <Pencil className="h-4 w-4" aria-hidden /> {t("weeklySchedule.editEvent")}
+          </Link>
+        </div>
       )}
       {e.status === "cancelled" && <EventCancelNote reason={e.cancelReason} />}
       {e.notes && <p className="whitespace-pre-wrap text-sm text-ink-2">{e.notes}</p>}

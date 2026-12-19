@@ -216,6 +216,11 @@ begin
     $q$select public.team_place_player('00000000-0000-0000-0000-0000000b7e03', '00000000-0000-0000-0000-0000000b7a04',
                                        '00000000-0000-0000-0000-0000000b7b03')::text$q$);
   perform tp.ok(r like 'ERR:%NOT_AUTHORIZED%', 'coach cannot place on a team they do not coach');
+  r := tp.run_as('00000000-0000-0000-0000-0000000b7c01',
+    $q$select public.team_place_player('00000000-0000-0000-0000-0000000b7e01', '00000000-0000-0000-0000-0000000b7a05',
+                                       '00000000-0000-0000-0000-0000000b7b03')::text$q$);
+  perform tp.ok(r like 'ERR:%NOT_AUTHORIZED%' and not tp.on_team('00000000-0000-0000-0000-0000000b7e01', '00000000-0000-0000-0000-0000000b7a05'),
+                'coach cannot pull a child of another programme onto their own team (' || left(r, 60) || ')');
 
   r := tp.run_as(adm, $q$select count(*)::text from public.team_placement_queue() where last_name like 'Tpkid%'$q$);
   perform tp.ok(r = 'OK:0', 'queue empty once everyone is placed (' || r || ')');

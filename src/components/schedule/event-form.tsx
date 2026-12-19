@@ -37,8 +37,10 @@ function toIso(date: string, time: string) {
   return zonedWallTimeToUtc(date, time, CLUB_TZ)?.toISOString() ?? "";
 }
 
-export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo, lockTeam, canCreateVenue }: {
+export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo, lockTeam, canCreateVenue, allowClubWide = true }: {
   eventId?: string; seriesId?: string | null; initial?: Partial<EventFormValues>; teams: TeamOpt[]; venues: VenueOpt[]; returnTo: string; lockTeam?: boolean;
+  /** "Club-wide" (no team) is for admins; coaches always pick one of their teams. */
+  allowClubWide?: boolean;
   /** Admins can add a club venue from the form ("+ New venue"). */
   canCreateVenue?: boolean;
 }) {
@@ -113,7 +115,7 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
           </Select></div>
         <div><Label htmlFor="e-team">{t("editOps.events.team")}</Label>
           <Select id="e-team" value={f.teamId} disabled={lockTeam} onChange={(e) => set("teamId", e.target.value)}>
-            {!lockTeam && <option value="">{t("editOps.events.clubWide")}</option>}
+            {!lockTeam && allowClubWide && <option value="">{t("editOps.events.clubWide")}</option>}
             {teams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </Select></div>
         <div className="sm:col-span-2"><Label htmlFor="e-title">{t("editOps.events.titleOptional")}</Label><Input id="e-title" maxLength={200} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder={isGame ? t("editOps.events.titlePlaceholderGame") : t("editOps.events.titlePlaceholder")} /></div>

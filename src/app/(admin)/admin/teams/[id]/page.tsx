@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarPlus, Pencil } from "lucide-react";
+import { CalendarPlus, CalendarRange, Pencil } from "lucide-react";
 import { PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, ErrorState, Avatar, Input, EmptyState } from "@/components/ui";
 import { getI18n } from "@/lib/i18n/server";
 import { RosterManager } from "@/components/teams/roster-manager";
@@ -328,6 +328,7 @@ export default async function TeamDetailPage({ params, searchParams }: { params:
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/admin/schedule/new?team=${t.id}`}><Button size="sm" variant="secondary"><CalendarPlus className="h-4 w-4" /> {tr("media.team.addEvent")}</Button></Link>
+          {t.isActive && <Link href={`/admin/teams/${t.id}/weekly`}><Button size="sm" variant="secondary"><CalendarRange className="h-4 w-4" aria-hidden /> {tr("weeklySchedule.button")}</Button></Link>}
           <Link href={`/admin/teams/${t.id}/edit`}><Button size="sm" variant="secondary"><Pencil className="h-4 w-4" /> {tr("common.edit")}</Button></Link>
           {isAdmin && !t.isActive && <RestoreTeamButton teamId={t.id} name={t.name} />}
           {isAdmin && <DeleteTeamButton teamId={t.id} name={t.name} redirectTo="/admin/teams" />}

@@ -2,6 +2,7 @@
 
 import { assertFeature } from "@/lib/upgrades/server";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireRole, writeAudit, type ActionResult } from "@/lib/people/server";
 import { sniffImageType } from "@/lib/people/validation";
 import { staffDb } from "@/lib/staff/db";
@@ -150,4 +151,73 @@ export async function removeLessonPlanAttachment(planId: string): Promise<Action
   await writeAudit(me, "lesson_plan.attachment.remove", "lesson_plans", plan.id);
   revalidatePlan(plan.program_session_id ? "session" : "event", (plan.program_session_id ?? plan.event_id) as string);
   return { ok: true, message: t("staff.messages.attachmentRemoved") };
+}
+
+const copySchema = z.object({
+  eventId: z.string().uuid(),
+  scope: z.enum(["series", "team"]),
+  overwrite: z.boolean().default(false),
+});
+
+/**
+ * Copy a training plan to later trainings: the rest of its weekly series, or
+ * the team's upcoming trainings (next 8 weeks). Plans already written for a
+ * target are kept unless `overwrite`. Attachments are not copied. Every
+ * target goes through can_plan_lesson (coach of the team or admin).
+ */
+export async function copyLessonPlan(input: z.input<typeof copySchema>): Promise<ActionResult<{ copied: number; kept: number }>> {
+  await assertFeature("lesson_plans");
+  const { me, t } = await requireRole(["admin", "coach"]);
+  if (!me) return { ok: false, error: t("staff.errors.forbidden") };
+  const p = copySchema.safeParse(input);
+  if (!p.success) return { ok: false, error: t("staff.errors.invalid") };
+  const db = await staffDb();
+  const { data: can } = await db.rpc("can_plan_lesson", { p_session: null, p_event: p.data.eventId });
+  if (can !== true) return { ok: false, error: t("staff.errors.forbidden") };
+  const [{ data: src }, { data: ev }] = await Promise.all([
+    db.from("lesson_plans").select("title,objectives,drills,notes,shared_with_parents").eq("org_id", me.orgId).eq("event_id", p.data.eventId).maybeSingle(),
+    db.from("events").select("id,team_id,series_id,type,starts_at").eq("org_id", me.orgId).eq("id", p.data.eventId).maybeSingle(),
+  ]);
+  if (!src || !ev) return { ok: false, error: t("lessonPlanCopy.errors.saveFirst") };
+
+  let q = db.from("events").select("id").eq("org_id", me.orgId).neq("status", "cancelled").gt("starts_at", ev.starts_at).order("starts_at").limit(60);
+  if (p.data.scope === "series") {
+    if (!ev.series_id) return { ok: false, error: t("lessonPlanCopy.errors.noSeries") };
+    q = q.eq("series_id", ev.series_id);
+  } else {
+    if (!ev.team_id) return { ok: false, error: t("lessonPlanCopy.errors.noTeam") };
+    const horizon = new Date(Math.max(Date.now(), Date.parse(ev.starts_at)) + 56 * 864e5).toISOString();
+    q = q.eq("team_id", ev.team_id).eq("type", ev.type).lte("starts_at", horizon);
+  }
+  const { data: targets, error: tErr } = await q;
+  if (tErr) { logError("lessonPlans.copy.targets", tErr); return { ok: false, error: t("staff.errors.invalid") }; }
+  const ids = (targets ?? []).map((r: { id: string }) => r.id);
+  if (!ids.length) return { ok: true, message: t("lessonPlanCopy.nothing"), data: { copied: 0, kept: 0 } };
+
+  const { data: existing } = await db.from("lesson_plans").select("id,event_id").eq("org_id", me.orgId).in("event_id", ids);
+  const byEvent = new Map(((existing ?? []) as { id: string; event_id: string }[]).map((r) => [r.event_id, r.id]));
+  const { data: coach } = await db.from("coaches").select("id").eq("org_id", me.orgId).eq("profile_id", me.id).limit(1).maybeSingle();
+  const now = new Date().toISOString();
+  const fields = {
+    title: src.title, objectives: src.objectives, drills: src.drills, notes: src.notes,
+    shared_with_parents: src.shared_with_parents, shared_at: src.shared_with_parents ? now : null,
+  };
+  let copied = 0;
+  let kept = 0;
+  for (const id of ids) {
+    const { data: ok } = await db.rpc("can_plan_lesson", { p_session: null, p_event: id });
+    if (ok !== true) { kept++; continue; }
+    const planId = byEvent.get(id);
+    if (planId && !p.data.overwrite) { kept++; continue; }
+    const res = planId
+      ? await db.from("lesson_plans").update(fields).eq("id", planId).eq("org_id", me.orgId)
+      : await db.from("lesson_plans").insert({ ...fields, org_id: me.orgId, event_id: id, coach_id: coach?.id ?? null, author_id: me.id });
+    if (res.error) { logError("lessonPlans.copy", res.error); kept++; continue; }
+    copied++;
+    revalidatePath(`/coach/lesson-plans/event/${id}`);
+    revalidatePath(`/admin/lesson-plans/event/${id}`);
+  }
+  await writeAudit(me, "lesson_plan.copy", "events", p.data.eventId, { scope: p.data.scope, copied, kept, overwrite: p.data.overwrite });
+  revalidatePlan("event", p.data.eventId);
+  return { ok: true, message: t("lessonPlanCopy.done", { copied, kept }), data: { copied, kept } };
 }

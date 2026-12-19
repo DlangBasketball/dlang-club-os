@@ -369,7 +369,7 @@ export async function lessonPlanAttachmentUrls(paths: (string | null | undefined
   return out;
 }
 
-export type PlanTarget = { kind: "session" | "event"; id: string; title: string; startsAt: string; endsAt: string | null; location: string | null; canEdit: boolean; coachId: string | null };
+export type PlanTarget = { kind: "session" | "event"; id: string; title: string; startsAt: string; endsAt: string | null; location: string | null; canEdit: boolean; coachId: string | null; seriesId?: string | null };
 
 /** The session / event a plan belongs to, if the caller can read it. */
 export async function getPlanTarget(orgId: string, kind: "session" | "event", id: string): Promise<PlanTarget | null> {
@@ -383,7 +383,7 @@ export async function getPlanTarget(orgId: string, kind: "session" | "event", id
     ]);
     return { kind, id, title: prog?.name ?? "", startsAt: s.starts_at, endsAt: s.ends_at, location: s.location, canEdit: can === true, coachId: s.coach_id };
   }
-  const { data: e } = await db.from("events").select("id,team_id,title,type,starts_at,ends_at,location_text,venue_id").eq("org_id", orgId).eq("id", id).maybeSingle();
+  const { data: e } = await db.from("events").select("id,team_id,title,type,starts_at,ends_at,location_text,venue_id,series_id").eq("org_id", orgId).eq("id", id).maybeSingle();
   if (!e) return null;
   const [{ data: team }, { data: venue }, { data: can }] = await Promise.all([
     e.team_id ? db.from("teams").select("name").eq("id", e.team_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -391,5 +391,5 @@ export async function getPlanTarget(orgId: string, kind: "session" | "event", id
     db.rpc("can_plan_lesson", { p_session: null, p_event: id }),
   ]);
   const title = [team?.name, e.title].filter(Boolean).join(" · ");
-  return { kind, id, title, startsAt: e.starts_at, endsAt: e.ends_at, location: venue?.name ?? e.location_text, canEdit: can === true, coachId: null };
+  return { kind, id, title, startsAt: e.starts_at, endsAt: e.ends_at, location: venue?.name ?? e.location_text, canEdit: can === true, coachId: null, seriesId: (e as { series_id?: string | null }).series_id ?? null };
 }

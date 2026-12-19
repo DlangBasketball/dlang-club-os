@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotebookPen } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, CardHeader, CardTitle, ErrorState, buttonVariants } from "@/components/ui";
 import { AcknowledgeAbsenceButton } from "@/components/attendance/coach/acknowledge-absence";
@@ -101,6 +102,11 @@ export default async function TrainingDetailsPage({ params }: { params: Promise<
                        </Link>
                      )} />
       {cancelled && ev.cancel_reason && <p className="text-sm text-text-muted">{t("coachTrainings.card.cancelledReason", { reason: ev.cancel_reason })}</p>}
+      {!cancelled && !ev.training_session_id && (
+        <Link href={`/coach/lesson-plans/event/${eventId}`} className="inline-flex items-center gap-1.5 text-sm text-brand-primary hover:underline">
+          <NotebookPen className="h-4 w-4" aria-hidden /> {t("lessonPlanCopy.plan")}
+        </Link>
+      )}
 
       <Card>
         <CardHeader><CardTitle>{t("coachTrainings.details.roster")}</CardTitle></CardHeader>

@@ -54,9 +54,8 @@ export async function getPlacementQueue(opts: { programId?: string | null; teamI
   let teams = ((teamRows ?? []) as { id: string; name: string; program_id: string | null }[])
     .map((t) => ({ id: t.id, name: t.name, programId: t.program_id }));
   if (!isAdmin) {
-    // Coaches: their own teams plus the teams of programmes they coach.
-    const { data: own } = await db.from("team_coaches").select("team_id, coaches!inner(profile_id)").eq("coaches.profile_id", me.id);
-    const allowed = new Set<string>(((own ?? []) as { team_id: string }[]).map((r) => r.team_id));
+    // Coaches place players only on their programmes' own teams (team_place_player enforces it).
+    const allowed = new Set<string>();
     for (const r of rows) for (const id of r.program_team_ids ?? []) allowed.add(id);
     teams = teams.filter((t) => allowed.has(t.id));
   }

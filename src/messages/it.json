@@ -14768,5 +14768,54 @@
       "alreadyOnTeam": "Il giocatore è già in questa squadra.",
       "failed": "Impossibile assegnare il giocatore. Riprova."
     }
+  },
+  "weeklySchedule": {
+    "pageTitle": "Programma settimanale",
+    "button": "Programma settimanale",
+    "editEvent": "Modifica evento",
+    "noTeam": "Nessuna squadra assegnata",
+    "intro": "Imposta tutti gli allenamenti di {team} in una volta: una riga per giorno di allenamento. Ogni riga si ripete ogni settimana fino alla data di fine, saltando le pause del club e restando nella stagione.",
+    "from": "Prima settimana dal",
+    "until": "Fino al",
+    "title": "Titolo (facoltativo)",
+    "titlePlaceholder": "es. Allenamento",
+    "day": "Giorno",
+    "start": "Inizio",
+    "end": "Fine",
+    "place": "Luogo",
+    "address": "Indirizzo",
+    "anySpace": "Qualsiasi campo",
+    "addDay": "Aggiungi un giorno di allenamento",
+    "remove": "Rimuovi questo giorno",
+    "rowCount": "{count, plural, =0 {Nessuna data in questo periodo} one {# allenamento} other {# allenamenti}}",
+    "rowNoUntil": "Scegli una data di fine",
+    "rowCreated": "{count, plural, one {# allenamento creato} other {# allenamenti creati}}",
+    "rowSkipped": "{count, plural, one {# data saltata (pausa / fuori stagione)} other {# date saltate (pausa / fuori stagione)}}",
+    "conflicts": "{count, plural, one {Il luogo è già prenotato una volta in questo periodo} other {Il luogo è già prenotato # volte in questo periodo}}",
+    "create": "{count, plural, =0 {Crea allenamenti} one {Crea # allenamento} other {Crea # allenamenti}}",
+    "createAnyway": "Crea comunque (luogo condiviso)",
+    "done": "{count, plural, one {# allenamento è nel calendario della squadra.} other {# allenamenti sono nel calendario della squadra.}}",
+    "doneSkipped": "{count, plural, one {# data è stata saltata.} other {# date sono state saltate.}}",
+    "backToTeam": "Torna alla squadra",
+    "errors": {
+      "dates": "Scegli la prima settimana e la data di fine.",
+      "untilBeforeFrom": "La data di fine è prima dell’inizio.",
+      "times": "Ogni allenamento richiede un orario di inizio e di fine."
+    }
+  },
+  "lessonPlanCopy": {
+    "title": "Usa questo piano anche per i prossimi allenamenti",
+    "scopeSeries": "Il resto di questa serie settimanale",
+    "scopeTeam": "Gli allenamenti della squadra nelle prossime 8 settimane",
+    "copy": "Copia piano",
+    "overwrite": "Sostituisci i piani già scritti per quegli allenamenti",
+    "done": "Piano copiato su {copied, plural, one {# allenamento} other {# allenamenti}}; {kept, plural, =0 {nessuno mantenuto} one {# mantenuto invariato} other {# mantenuti invariati}}.",
+    "nothing": "Nessun allenamento successivo su cui copiare.",
+    "plan": "Piano di allenamento",
+    "errors": {
+      "saveFirst": "Salva prima il piano, poi copialo.",
+      "noSeries": "Questo allenamento non fa parte di una serie settimanale.",
+      "noTeam": "Questo evento non ha una squadra."
+    }
   }
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, Pencil } from "lucide-react";
+import { AlertTriangle, NotebookPen, Pencil } from "lucide-react";
 import { EventCancelNote, EventPlaceView } from "@/components/schedule/event-place";
 import { PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, ErrorState } from "@/components/ui";
 import { EventStatusControl, ResultForm, RsvpButtons } from "@/components/schedule/event-controls";
@@ -53,6 +53,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={eventTone(e.type)}>{eventTypeLabel(e.type)}</Badge>
         {e.teamName && e.teamId && <Link href={`/admin/teams/${e.teamId}`}><Badge tone="neutral">{e.teamName}</Badge></Link>}
+        {!bookingSession && e.status !== "cancelled" && (
+          <Link href={`/admin/lesson-plans/event/${e.id}`} className="inline-flex items-center gap-1 text-sm text-brand-primary hover:underline">
+            <NotebookPen className="h-4 w-4" aria-hidden /> {tr("lessonPlanCopy.plan")}
+          </Link>
+        )}
         {e.homeAway && <Badge>{e.homeAway}</Badge>}
         <EventPlaceView e={e} withMap className="text-sm text-ink-2" iconClassName="h-3.5 w-3.5" />
         <span className="ml-auto">{canEditEvent && <EventStatusControl eventId={e.id} status={e.status} seriesId={e.seriesId} canDelete />}</span>

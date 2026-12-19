@@ -14768,5 +14768,54 @@
       "alreadyOnTeam": "The player is already on this team.",
       "failed": "The player could not be placed. Try again."
     }
+  },
+  "weeklySchedule": {
+    "pageTitle": "Weekly schedule",
+    "button": "Weekly schedule",
+    "editEvent": "Edit event",
+    "noTeam": "No team assigned",
+    "intro": "Set every practice of {team} at once: add one line per practice day. Each line repeats weekly until the end date, skipping club breaks and staying inside the season.",
+    "from": "First week from",
+    "until": "Until",
+    "title": "Title (optional)",
+    "titlePlaceholder": "e.g. Practice",
+    "day": "Day",
+    "start": "Start",
+    "end": "End",
+    "place": "Place",
+    "address": "Address",
+    "anySpace": "Any court / field",
+    "addDay": "Add a practice day",
+    "remove": "Remove this day",
+    "rowCount": "{count, plural, =0 {No date in this period} one {# training} other {# trainings}}",
+    "rowNoUntil": "Choose an end date",
+    "rowCreated": "{count, plural, one {# training created} other {# trainings created}}",
+    "rowSkipped": "{count, plural, one {# date skipped (break / outside season)} other {# dates skipped (break / outside season)}}",
+    "conflicts": "{count, plural, one {The venue is already booked once in this period} other {The venue is already booked # times in this period}}",
+    "create": "{count, plural, =0 {Create trainings} one {Create # training} other {Create # trainings}}",
+    "createAnyway": "Create anyway (shared venue)",
+    "done": "{count, plural, one {# training is in the team schedule.} other {# trainings are in the team schedule.}}",
+    "doneSkipped": "{count, plural, one {# date was skipped.} other {# dates were skipped.}}",
+    "backToTeam": "Back to the team",
+    "errors": {
+      "dates": "Choose the first week and the end date.",
+      "untilBeforeFrom": "The end date is before the start.",
+      "times": "Each practice needs a start and an end time."
+    }
+  },
+  "lessonPlanCopy": {
+    "title": "Use this plan for later trainings too",
+    "scopeSeries": "The rest of this weekly series",
+    "scopeTeam": "The team's trainings in the next 8 weeks",
+    "copy": "Copy plan",
+    "overwrite": "Replace plans already written for those trainings",
+    "done": "Plan copied to {copied, plural, one {# training} other {# trainings}}; {kept, plural, =0 {none kept} one {# kept as it was} other {# kept as they were}}.",
+    "nothing": "No later trainings to copy to.",
+    "plan": "Training plan",
+    "errors": {
+      "saveFirst": "Save the plan first, then copy it.",
+      "noSeries": "This training is not part of a weekly series.",
+      "noTeam": "This event has no team."
+    }
   }
 }

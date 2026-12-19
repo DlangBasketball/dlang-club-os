@@ -288,10 +288,13 @@ begin
   if not exists (select 1 from public.athletes where id = p_athlete and org_id = v_org and archived_at is null) then
     raise exception 'ATHLETE_NOT_FOUND' using errcode = 'P0002';
   end if;
-  -- Who: admin, the team's coach, or a coach of the programme for one of its teams.
-  if not (public.is_admin() or public.coach_coaches_team(p_team)
+  -- Who: admin; or, for one of the programme's own teams, that team's coach
+  -- or a coach of the programme. (A coach can never pull a child of another
+  -- programme onto their team: that would open the child's record to them.)
+  if not (public.is_admin()
           or (public.tp_is_program_team(p_team, p_program)
-              and (public.selection_coach_reviews(p_program) or public.coach_coaches_program(p_program)))) then
+              and (public.coach_coaches_team(p_team) or public.selection_coach_reviews(p_program)
+                   or public.coach_coaches_program(p_program)))) then
     raise exception 'NOT_AUTHORIZED' using errcode = '42501';
   end if;
 
@@ -321,8 +324,7 @@ begin
   v_id := public.tp_place_internal(p_team, p_athlete, 'placed by staff');
 
   -- Link the team to the programme so the next sign-ups land there by themselves.
-  if p_link and tm.program_id is null and not v_sel
-     and (public.is_admin() or public.coach_coaches_team(p_team)) then
+  if p_link and tm.program_id is null and not v_sel and public.is_admin() then
     update public.teams set program_id = p_program where id = p_team and program_id is null;
     v_linked := found;
   end if;

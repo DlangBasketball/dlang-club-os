@@ -60,7 +60,13 @@ function revalidateAll(teamId?: string | null) {
   if (teamId) revalidatePath(`/admin/teams/${teamId}`);
   revalidatePath("/admin/schedule");
   revalidatePath("/coach/team");
+  revalidatePath("/coach/trainings");
+  revalidatePath("/coach/calendar");
+  revalidatePath("/coach/schedule");
+  revalidatePath("/coach", "layout");
+  revalidatePath("/admin/calendar");
   revalidatePath("/parent/schedule");
+  revalidatePath("/parent/calendar");
 }
 
 // ===========================================================================

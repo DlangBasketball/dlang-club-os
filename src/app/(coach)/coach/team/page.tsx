@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CalendarPlus, Shield } from "lucide-react";
+import { CalendarPlus, CalendarRange, Shield } from "lucide-react";
+import { getTranslations } from "@/lib/i18n/server";
 import { PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, EmptyState, ErrorState } from "@/components/ui";
 import { RosterManager } from "@/components/teams/roster-manager";
 import { EventList } from "@/components/schedule/event-views";
@@ -13,6 +14,7 @@ export const metadata = { title: "My team" };
 
 export default async function CoachTeamPage({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
   const LABELS = labelsFor((await getTenant()).terminology);
+  const tr = await getTranslations();
   const sp = await searchParams;
   const teams = await getMyCoachTeams();
   if (teams.error !== null) return <div className="animate-fade-up"><PageHeader title={`My ${LABELS.team.toLowerCase()}`} /><ErrorState message={teams.error} /></div>;
@@ -35,7 +37,10 @@ export default async function CoachTeamPage({ searchParams }: { searchParams: Pr
   return (
     <div className="animate-fade-up space-y-6">
       <PageHeader title={team.name} description={[team.sport, team.ageGroup, team.level, team.seasonName].filter(Boolean).join(" · ") || undefined}
-        actions={<Link href={`/coach/team/events/new?team=${team.id}`}><Button size="sm"><CalendarPlus className="h-4 w-4" /> Add event</Button></Link>} />
+        actions={<div className="flex flex-wrap gap-2">
+          <Link href={`/coach/team/weekly?team=${team.id}`}><Button size="sm" variant="secondary"><CalendarRange className="h-4 w-4" aria-hidden /> {tr("weeklySchedule.button")}</Button></Link>
+          <Link href={`/coach/team/events/new?team=${team.id}`}><Button size="sm"><CalendarPlus className="h-4 w-4" /> {tr("media.team.addEvent")}</Button></Link>
+        </div>} />
 
       <NeedsTeamPanel items={placement.items} teams={placement.teams} canLink={placement.canLink} compact />
 
