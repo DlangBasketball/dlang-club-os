@@ -10,18 +10,18 @@ import { decideTeamRequest } from "@/lib/actions/team-requests";
 import type { QueueRequest, SimpleTeam } from "@/lib/data/team-requests";
 
 /**
- * "Needs you": team requests waiting for a decision. Admins see all of them,
- * coaches those for their own teams. One tap: Approve, Move to another team,
- * or Decline. Approval adds the child to the roster (and so to the team's
- * calendar for the family, the player and the coach). It never creates an
- * invoice.
+ * "New players": children a family put on a club team themselves. They are
+ * already on the roster and see the team calendar. Admins see all of them,
+ * coaches those of their own teams. One tap: Confirm (the family then sees
+ * team messages and other players), Move to another team, or Remove. Coaches
+ * never see amounts here; nothing is charged.
  */
 export function NeedsYouPanel({ items, teams, isAdmin }: { items: QueueRequest[]; teams: SimpleTeam[]; isAdmin: boolean }) {
   const t = useT();
   return (
     <Card id="needs-you" className="border-brand-primary/40">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Inbox className="h-4 w-4 text-brand-primary" aria-hidden /> {t("teamRequests.staff.title")}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Inbox className="h-4 w-4 text-brand-primary" aria-hidden /> {t("teamRequests.staff.newPlayers")}</CardTitle>
         <Badge tone={items.length ? "warning" : "neutral"}>{t("teamRequests.staff.count", { count: items.length })}</Badge>
       </CardHeader>
       <CardBody className="space-y-3">
@@ -42,14 +42,14 @@ function RequestRow({ item, teams }: { item: QueueRequest; teams: SimpleTeam[] }
   const t = useT();
   const f = useFormat();
   const router = useRouter();
-  const [mode, setMode] = React.useState<"idle" | "move" | "decline">("idle");
+  const [mode, setMode] = React.useState<"idle" | "move" | "remove">("idle");
   const [teamId, setTeamId] = React.useState("");
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState<string | null>(null);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const others = teams.filter((x) => x.id !== item.teamId);
 
-  async function act(action: "approve" | "move" | "decline") {
+  async function act(action: "confirm" | "move" | "remove") {
     setBusy(action); setMsg(null);
     const res = await decideTeamRequest({ requestId: item.id, action, teamId: action === "move" ? teamId : undefined, note: note || undefined });
     setBusy(null);
@@ -65,7 +65,7 @@ function RequestRow({ item, teams }: { item: QueueRequest; teams: SimpleTeam[] }
             {item.name}{item.birthYear ? <span className="ms-1 text-xs text-text-muted">({item.birthYear})</span> : null}
           </p>
           <p className="text-xs text-text-muted">
-            {t("teamRequests.staff.asks", { team: item.teamName })}
+            {t("teamRequests.staff.joined", { team: item.teamName })}
             {item.familyName ? <> · {item.familyName}</> : null}
             {" · "}{f.date(item.createdAt)}
           </p>
@@ -77,14 +77,14 @@ function RequestRow({ item, teams }: { item: QueueRequest; teams: SimpleTeam[] }
         </div>
         {mode === "idle" && (
           <div className="grid grid-cols-3 gap-2 sm:flex">
-            <Button size="sm" onClick={() => void act("approve")} loading={busy === "approve"} disabled={!!busy}>
-              <Check className="h-4 w-4" aria-hidden /> {t("teamRequests.staff.approve")}
+            <Button size="sm" onClick={() => void act("confirm")} loading={busy === "confirm"} disabled={!!busy}>
+              <Check className="h-4 w-4" aria-hidden /> {t("teamRequests.staff.confirm")}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setMode("move")} disabled={!!busy || others.length === 0}>
               <ArrowRightLeft className="h-4 w-4" aria-hidden /> {t("teamRequests.staff.move")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setMode("decline")} disabled={!!busy}>
-              <X className="h-4 w-4" aria-hidden /> {t("teamRequests.staff.decline")}
+            <Button size="sm" variant="ghost" onClick={() => setMode("remove")} disabled={!!busy}>
+              <X className="h-4 w-4" aria-hidden /> {t("teamRequests.staff.remove")}
             </Button>
           </div>
         )}
@@ -100,11 +100,11 @@ function RequestRow({ item, teams }: { item: QueueRequest; teams: SimpleTeam[] }
           <Button size="sm" variant="ghost" onClick={() => setMode("idle")}>{t("common.cancel")}</Button>
         </div>
       )}
-      {mode === "decline" && (
+      {mode === "remove" && (
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="sr-only" htmlFor={`dn-${item.id}`}>{t("teamRequests.staff.note")}</label>
           <input id={`dn-${item.id}`} className={selectClass} maxLength={500} placeholder={t("teamRequests.staff.note")} value={note} onChange={(e) => setNote(e.target.value)} />
-          <Button size="sm" variant="danger" onClick={() => void act("decline")} loading={busy === "decline"} disabled={!!busy}>{t("teamRequests.staff.confirmDecline")}</Button>
+          <Button size="sm" variant="danger" onClick={() => void act("remove")} loading={busy === "remove"} disabled={!!busy}>{t("teamRequests.staff.confirmRemove")}</Button>
           <Button size="sm" variant="ghost" onClick={() => setMode("idle")}>{t("common.cancel")}</Button>
         </div>
       )}

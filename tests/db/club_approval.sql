@@ -479,7 +479,8 @@ end $$;
 do $$
 declare v text;
 begin
-  -- Not-yet-confirmed participants of Big Ballers (staff writes).
+  -- Participants of Big Ballers (staff writes). Big Ballers is a club team:
+  -- a 'pending' sign-up is enrolled at once (payment is a separate status).
   insert into public.registrations (org_id, athlete_id, program_id, status) values
     (cl.uid('org'), cl.uid('a74'), cl.uid('pBig'), 'pending'),
     (cl.uid('org'), cl.uid('a76'), cl.uid('pBig'), 'waitlist');
@@ -490,16 +491,18 @@ begin
 
   v := cl.run_as(cl.uid('coach'), format('select string_agg(athlete_id::text, '','' order by athlete_id) from public.session_roster(%L)', cl.get('attBig')));
   perform cl.ok(v like '%' || cl.get('a72') || '%' and v like '%' || cl.get('a73') || '%'
-            and v not like '%' || cl.get('a74') || '%' and v not like '%' || cl.get('a75') || '%' and v not like '%' || cl.get('a76') || '%',
-                'session_roster: confirmed only (pending, pending_approval and waitlist excluded) [' || v || ']');
+            and v like '%' || cl.get('a74') || '%' and v not like '%' || cl.get('a75') || '%' and v not like '%' || cl.get('a76') || '%',
+                'session_roster: club-team sign-up enrolled without payment; pending_approval and waitlist excluded [' || v || ']');
+  perform cl.ok((select status::text from public.registrations where athlete_id = cl.uid('a74') and program_id = cl.uid('pBig')) = 'confirmed',
+                'club team: a pending sign-up is stored as confirmed');
   v := cl.run_as(cl.uid('coach'), format('select string_agg(athlete_id::text || ''='' || reason, '','' order by athlete_id) from public.session_roster_unconfirmed(%L)', cl.get('attBig')));
-  perform cl.ok(v = 'OK:' || cl.get('a74') || '=pending,' || cl.get('a75') || '=pending_camp_approval',
-                'not-yet-confirmed list: pending + pending approval, never the waitlist [' || v || ']');
+  perform cl.ok(v = 'OK:' || cl.get('a75') || '=pending_camp_approval',
+                'not-yet-confirmed list: pending approval only, never the waitlist [' || v || ']');
   perform cl.ok(cl.run_as(cl.uid('coach2'), format('select count(*)::text from public.session_roster_unconfirmed(%L)', cl.get('attBig'))) like 'ERR:%',
                 'not-yet-confirmed list: only the session''s coach / admins');
 
-  perform cl.ok(cl.run_as(cl.uid('coach'), format('select public.coach_can_access_athlete(%L)::text', cl.get('a74'))) = 'OK:false',
-                'coach access: a pending registration grants no access to the child''s data');
+  perform cl.ok(cl.run_as(cl.uid('coach'), format('select public.coach_can_access_athlete(%L)::text', cl.get('a75'))) = 'OK:false',
+                'coach access: a pending-approval registration grants no access to the child''s data');
   perform cl.ok(cl.run_as(cl.uid('coach'), format('select public.coach_can_access_athlete(%L)::text', cl.get('a72'))) = 'OK:true',
                 'coach access: a confirmed registration still grants access');
   update public.registrations set status = 'confirmed' where athlete_id = cl.uid('a74') and program_id = cl.uid('pBig');

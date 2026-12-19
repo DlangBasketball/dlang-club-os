@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyNewPlayers } from "@/lib/teams/notify";
 import { parentSignupsPaused } from "@/lib/teams/pause";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -31,7 +32,7 @@ type RpcResult = {
   membership_type_id: string | null; family_id: string; athlete_id: string | null; membership_id: string | null;
   registration_id: string | null; invoice_id: string | null; invoice_number: string | null; registration_status: string | null;
   membership_status: string | null; notify_profile_ids: string[]; replayed?: boolean; decided?: boolean; reason?: string;
-  taken?: number; capacity?: number;
+  taken?: number; capacity?: number; enrolled?: boolean;
   profile?: ClubRequestProfile["outcome"] | null;
 };
 
@@ -150,13 +151,17 @@ export async function submitClubRequest(input: SubmitClubRequestInput): Promise<
     return failWith(approvalErrorKey(error.message), me.orgId);
   }
   const r = data as unknown as RpcResult;
-  if (!r.replayed) {
+  if (!r.replayed && r.enrolled && r.athlete_id) {
+    // Club team: enrolled and on the team at once; staff get a "New player" notice to confirm.
+    await notifyNewPlayers({ orgId: me.orgId, athleteId: r.athlete_id });
+  } else if (!r.replayed) {
     const c = await noticeContext(me.orgId, r);
     await notifyReviewers({ orgId: me.orgId, profileIds: r.notify_profile_ids ?? [], event: "submitted", childName: c.child, subjectName: c.subject, kind: r.subject_kind });
   }
   revalidateApprovals();
+  revalidatePath("/", "layout");
   const t = await getTranslations(me.orgId);
-  return { ok: true, message: t("approvals.family.submitted"), data: { id: r.id }, replayed: !!r.replayed };
+  return { ok: true, message: t(r.enrolled ? "approvals.family.enrolled" : "approvals.family.submitted"), data: { id: r.id }, replayed: !!r.replayed };
 }
 
 const replyInput = z.object({ id: uuid, message: message.min(1), requestId: uuid });

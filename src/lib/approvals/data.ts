@@ -43,13 +43,15 @@ export async function listFamilyClubRequests(): Promise<ClubRequest[]> {
 export type ClubProgramOption = {
   id: string; name: string; kind: string; description: string | null; price: number; currency: string | null;
   minAge: number | null; maxAge: number | null; startsOn: string | null; endsOn: string | null;
+  /** Club season team: enrolled on sign-up, payment is a separate status. */
+  instant: boolean;
 };
 
 /** Published club programmes a family may request (club approval required). */
 export async function listRequestableClubPrograms(orgId: string): Promise<ClubProgramOption[]> {
   const db = await approvalsDb();
   const { data, error } = await db.from("programs")
-    .select("id,name,kind,description,price_chf,currency,min_age,max_age,starts_on,ends_on,registration_opens_at,registration_closes_at,status,requires_club_approval")
+    .select("id,name,kind,description,price_chf,currency,min_age,max_age,starts_on,ends_on,registration_opens_at,registration_closes_at,status,requires_club_approval,selection_enabled")
     .eq("org_id", orgId).eq("status", "published").eq("requires_club_approval" as never, true as never).in("kind", ["recurring_team", "clinic"])
     .order("name");
   if (error) {
@@ -60,7 +62,7 @@ export async function listRequestableClubPrograms(orgId: string): Promise<ClubPr
   type Row = {
     id: string; name: string; kind: string; description: string | null; price_chf: number | string; currency: string | null;
     min_age: number | null; max_age: number | null; starts_on: string | null; ends_on: string | null;
-    registration_opens_at: string | null; registration_closes_at: string | null;
+    registration_opens_at: string | null; registration_closes_at: string | null; selection_enabled: boolean | null;
   };
   return ((data ?? []) as unknown as Row[])
     .filter((p) => (!p.registration_opens_at || Date.parse(p.registration_opens_at) <= now)
@@ -68,6 +70,7 @@ export async function listRequestableClubPrograms(orgId: string): Promise<ClubPr
     .map((p) => ({
       id: p.id, name: p.name, kind: p.kind, description: p.description, price: Number(p.price_chf ?? 0), currency: p.currency,
       minAge: p.min_age, maxAge: p.max_age, startsOn: p.starts_on, endsOn: p.ends_on,
+      instant: p.kind === "recurring_team" && !p.selection_enabled,
     }));
 }
 

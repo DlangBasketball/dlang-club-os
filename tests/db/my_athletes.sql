@@ -139,8 +139,10 @@ insert into public.athlete_medical (org_id, athlete_id, allergies) values
 -- a free and a paid club team (club approval on by default).
 insert into public.programs (id, org_id, slug, name, kind, price_chf, capacity, is_public, is_active, status, currency) values
   ('00000000-0000-0000-0000-0000000ab043', '00000000-0000-0000-0000-000000000001', 'ma-clinic', 'Synthetic MA Clinic', 'clinic', 0, null, false, true, 'published', 'CHF'),
-  ('00000000-0000-0000-0000-0000000ab041', '00000000-0000-0000-0000-000000000001', 'ma-free', 'Synthetic MA Free Team', 'recurring_team', 0, null, false, true, 'published', 'CHF'),
-  ('00000000-0000-0000-0000-0000000ab042', '00000000-0000-0000-0000-000000000001', 'ma-paid', 'Synthetic MA Paid Team', 'recurring_team', 100, null, false, true, 'published', 'CHF');
+  -- Clinics with a squad: they still go through the club review (club season
+  -- teams enrol at once; tests/db/team_enrolment.sql covers that path).
+  ('00000000-0000-0000-0000-0000000ab041', '00000000-0000-0000-0000-000000000001', 'ma-free', 'Synthetic MA Free Team', 'clinic', 0, null, false, true, 'published', 'CHF'),
+  ('00000000-0000-0000-0000-0000000ab042', '00000000-0000-0000-0000-000000000001', 'ma-paid', 'Synthetic MA Paid Team', 'clinic', 100, null, false, true, 'published', 'CHF');
 insert into public.program_sessions (id, org_id, program_id, coach_id, starts_at, location) values
   ('00000000-0000-0000-0000-0000000ab0d1', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000ab043',
    '00000000-0000-0000-0000-000000000011', now() + interval '10 days', 'Synthetic Hall');

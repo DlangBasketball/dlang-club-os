@@ -87,3 +87,16 @@ export async function notifyTeamRequestStaff(n: { orgId: string; teamId: string;
     logError("teams.notifyTeamRequestStaff", e);
   }
 }
+
+/** After a family enrolled a child on a club team by itself: a "New player" notice per team still to confirm. */
+export async function notifyNewPlayers(n: { orgId: string; athleteId: string }): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin.from("team_join_requests").select("team_id")
+      .eq("org_id", n.orgId).eq("athlete_id", n.athleteId).eq("status", "pending");
+    const teams = Array.from(new Set(((data ?? []) as { team_id: string }[]).map((r) => r.team_id)));
+    for (const teamId of teams) await notifyTeamRequestStaff({ orgId: n.orgId, teamId, athleteId: n.athleteId });
+  } catch (e) {
+    logError("teams.notifyNewPlayers", e);
+  }
+}

@@ -69,7 +69,8 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
   const filtered = !!(status || programId || familyId || q || page > 1);
   return (
     <div className="animate-fade-up">
-      <PageHeader title={title} description={t("editPeople.registrationList.description")} />
+      <PageHeader title={title} description={t("editPeople.registrationList.description")}
+        actions={<Link href="/admin/registrations/unpaid" className="text-sm text-brand-primary hover:underline">{t("enrolmentPayments.unpaid.link")}</Link>} />
       <form method="get" className="mb-4 flex flex-wrap items-center gap-2" role="search">
         <select name="status" defaultValue={status ?? ""} aria-label={t("editPeople.registrationList.colStatus")} className={selectCls}>
           <option value="">{t("editPeople.registrationList.allStatuses")}</option>

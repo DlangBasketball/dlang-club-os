@@ -59,7 +59,7 @@ export default async function ParentClubProgrammesPage() {
               </CardHeader>
               <CardBody className="space-y-3">
                 {p.description && <p className="whitespace-pre-wrap text-sm text-text-muted">{p.description}</p>}
-                <p className="text-xs text-text-muted">{t("approvals.programs.approvalNote")}</p>
+                <p className="text-xs text-text-muted">{t(p.instant ? "approvals.programs.instantNote" : "approvals.programs.approvalNote")}</p>
                 <ClubProgramRequestForm programId={p.id} choices={choices} active={active}
                   activityDate={p.startsOn && p.startsOn > today ? p.startsOn : today} allowSelf={acceptsAdults(p.maxAge)} />
               </CardBody>

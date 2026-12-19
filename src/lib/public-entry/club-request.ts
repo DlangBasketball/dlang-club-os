@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyNewPlayers } from "@/lib/teams/notify";
 import { randomUUID } from "node:crypto";
 import type { Json } from "@/types/database";
 import { logError } from "@/lib/log";
@@ -16,7 +17,8 @@ import { entryAdminDb, entryDb } from "./db";
 export async function submitClubRequestsForPublicForm(x: {
   profileId: string; currentOrgId: string | null; orgId: string; programId: string;
   parent: Record<string, string>; children: Record<string, string>[];
-}): Promise<{ ok: true } | { ok: false; key: string }> {
+}): Promise<{ ok: true; enrolled: boolean } | { ok: false; key: string }> {
+  let enrolled = false;
   const { data, error } = await entryAdminDb().rpc("public_entry_resolve_children", {
     p_payload: { profile_id: x.profileId, program_id: x.programId, parent: x.parent, children: x.children } as Json,
   });
@@ -32,7 +34,7 @@ export async function submitClubRequestsForPublicForm(x: {
     if (sw) return { ok: false, key: "entry.errors.generic" };
   }
   for (const athleteId of r.athlete_ids ?? []) {
-    const { error: e } = await db.rpc("club_request_submit", {
+    const { data: res, error: e } = await db.rpc("club_request_submit", {
       p_payload: { kind: "program_registration", family_id: r.family_id, athlete_id: athleteId, program_id: x.programId } as Json,
       p_request_id: randomUUID(),
     });
@@ -41,6 +43,11 @@ export async function submitClubRequestsForPublicForm(x: {
       if (code === "ALREADY_REQUESTED" || code === "ALREADY_REGISTERED") continue;
       return { ok: false, key: code ? `approvals.errors.${code}` : "entry.errors.generic" };
     }
+    // Club team: enrolled at once; staff get a "New player" notice to confirm.
+    if ((res as { enrolled?: boolean } | null)?.enrolled) {
+      enrolled = true;
+      await notifyNewPlayers({ orgId: x.orgId, athleteId });
+    }
   }
-  return { ok: true };
+  return { ok: true, enrolled };
 }

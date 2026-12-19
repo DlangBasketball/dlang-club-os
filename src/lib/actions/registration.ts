@@ -151,7 +151,7 @@ export async function submitRegistration(input: RegistrationInput): Promise<Subm
     });
     if (!sent.ok) return { ok: false, formError: tEntry.dynamic(sent.key, undefined, tEntry("entry.errors.generic")) };
     revalidatePersonEverywhere(program.org_id);
-    redirect("/parent/club-programmes?requested=1");
+    redirect(sent.enrolled ? "/parent/athletes?enrolled=1" : "/parent/club-programmes?requested=1");
   }
 
   const payload = {

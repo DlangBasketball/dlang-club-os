@@ -2,17 +2,19 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { Clock3, Star, Users, X } from "lucide-react";
+import { Check, Star, Users } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { PortalDialog } from "@/components/participants/portal-dialog";
 import { useT } from "@/lib/i18n/client";
-import { cancelTeamRequest, loadTeamOptions, requestTeam } from "@/lib/actions/team-requests";
+import { loadTeamOptions, requestTeam } from "@/lib/actions/team-requests";
 import type { TeamOption } from "@/lib/data/team-requests";
 
 /**
  * Parent: pick a team for a child. Teams that fit the child's age and gender
- * come first ("Suggested"). The request waits for the club: the child shows
- * "Waiting for approval" and sees nothing of the team until it is approved.
+ * come first ("Suggested"). The child is enrolled and on the team at once
+ * and sees the team calendar; payment is a separate status. The club still
+ * confirms the new family (privacy only): until then the family does not see
+ * other children's details or the team messages.
  */
 export function TeamRequestButton({ athleteId, childName, pending, paused, autoOpen = false }: {
   athleteId: string;
@@ -26,8 +28,6 @@ export function TeamRequestButton({ athleteId, childName, pending, paused, autoO
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
-  const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
 
   React.useEffect(() => {
     if (autoOpen && !pending && !paused) {
@@ -40,25 +40,12 @@ export function TeamRequestButton({ athleteId, childName, pending, paused, autoO
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpen]);
 
-  async function cancel() {
-    if (!pending) return;
-    setBusy(true);
-    const res = await cancelTeamRequest(pending.id);
-    setBusy(false);
-    setMsg(res.ok ? null : { ok: false, text: res.error });
-    if (res.ok) router.refresh();
-  }
-
   if (pending) {
+    // On the team already; only the club's welcome check is outstanding.
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Badge tone="warning"><Clock3 className="h-3 w-3" aria-hidden /> {t("teamRequests.parent.waiting", { team: pending.teamName })}</Badge>
-        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(true)} disabled={busy || paused}>{t("teamRequests.parent.change")}</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => void cancel()} loading={busy} disabled={busy}>
-          <X className="h-3.5 w-3.5" aria-hidden /> {t("teamRequests.parent.cancel")}
-        </Button>
-        {msg && <span role="alert" className="text-danger">{msg.text}</span>}
-        {open && <TeamPickerDialog athleteId={athleteId} childName={childName} onClose={() => setOpen(false)} />}
+        <Badge tone="success"><Check className="h-3 w-3" aria-hidden /> {t("teamRequests.parent.onTeam", { team: pending.teamName })}</Badge>
+        <span className="text-text-muted">{t("teamRequests.parent.onTeamHelp")}</span>
       </div>
     );
   }

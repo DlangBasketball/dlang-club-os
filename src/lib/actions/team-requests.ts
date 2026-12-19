@@ -12,11 +12,11 @@ import { getTeamOptions, type TeamOption } from "@/lib/data/team-requests";
 import { notifyTeamDecision, notifyTeamRequestStaff } from "@/lib/teams/notify";
 
 /**
- * Team requests: a family asks for a team, staff approve / move / decline in
- * one tap, admins can place children directly. Who may do what is decided
- * by the SQL functions (guardian, admin, coach of the team); the org comes
- * from the session. Approval only writes the team membership: no invoice, no
- * charge.
+ * Club teams: a family picks a team and the child is enrolled and on the
+ * team at once (payment is a separate status; nothing is charged). Staff get
+ * a "New player" notice and Confirm / Move / Remove it in one tap. Admins can
+ * place children directly. Who may do what is decided by the SQL functions
+ * (guardian, admin, coach of the team); the org comes from the session.
  */
 
 type Rpc = { rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
@@ -70,20 +70,9 @@ export async function requestTeam(input: { athleteId: string; teamId: string }):
   return { ok: true, message: t("teamRequests.parent.sent") };
 }
 
-export async function cancelTeamRequest(requestId: string): Promise<ActionResult> {
-  const t = await getTranslations();
-  const me = await getSessionUser();
-  if (!me?.orgId || !uuid.safeParse(requestId).success) return { ok: false, error: t("teamRequests.errors.notAuthorized") };
-  const db = (await createClient()) as unknown as Rpc;
-  const { error } = await db.rpc("team_join_cancel", { p_request: requestId });
-  if (error) return { ok: false, error: t.dynamic(errorKey(error.message)) };
-  refresh();
-  return { ok: true, message: t("teamRequests.parent.cancelled") };
-}
-
 const decideSchema = z.object({
   requestId: uuid,
-  action: z.enum(["approve", "move", "decline"]),
+  action: z.enum(["confirm", "move", "remove"]),
   teamId: uuid.optional(),
   note: z.string().max(500).optional(),
 });
@@ -154,4 +143,23 @@ export async function setParentSignupsPaused(paused: boolean): Promise<ActionRes
   await admin.from("audit_logs").insert({ org_id: me.orgId, actor_id: me.id, action: "settings.parent_signups_paused", target_table: "app_settings", target_id: me.orgId, new_data: { paused: paused === true } });
   refresh();
   return { ok: true, message: t(paused ? "teamRequests.pause.pausedNow" : "teamRequests.pause.resumedNow") };
+}
+
+/** Admin: put children who were waiting under the old "pay first" rule on their team. No new invoice, no charge. */
+export async function releaseStuckEnrolments(registrationIds: string[]): Promise<ActionResult<{ released: number }>> {
+  const t = await getTranslations();
+  const me = await getSessionUser();
+  const p = z.array(uuid).min(1).max(500).safeParse(registrationIds);
+  if (!me?.orgId || !me.roles.includes("admin")) return { ok: false, error: t("teamRequests.errors.notAuthorized") };
+  if (!p.success) return { ok: false, error: t("teamRequests.errors.failed") };
+  const db = (await createClient()) as unknown as Rpc;
+  const { data, error } = await db.rpc("enrolment_release", { p_registrations: p.data });
+  if (error) {
+    const key = errorKey(error.message);
+    if (key === "teamRequests.errors.failed") logError("enrolment_release", error);
+    return { ok: false, error: t.dynamic(key) };
+  }
+  const released = ((data as { released?: string[] } | null)?.released ?? []).length;
+  refresh();
+  return { ok: true, data: { released }, message: t("enrolmentPayments.stuck.done", { count: released }) };
 }

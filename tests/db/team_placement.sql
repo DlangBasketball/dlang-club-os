@@ -103,12 +103,12 @@ begin
                 'confirmed on sign-up (free / staff): player joins the programme team');
   insert into public.registrations (org_id, athlete_id, program_id, status) values
     ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000b7a02', '00000000-0000-0000-0000-0000000b7b01', 'pending');
-  perform tp.ok(not tp.on_team('00000000-0000-0000-0000-0000000b7e01', '00000000-0000-0000-0000-0000000b7a02'),
-                'pending registration: not on the team yet');
+  perform tp.ok(tp.on_team('00000000-0000-0000-0000-0000000b7e01', '00000000-0000-0000-0000-0000000b7a02'),
+                'club team: a pending (unpaid) sign-up is enrolled and on the team at once');
   update public.registrations set status = 'confirmed'
    where athlete_id = '00000000-0000-0000-0000-0000000b7a02' and program_id = '00000000-0000-0000-0000-0000000b7b01';
   perform tp.ok(tp.on_team('00000000-0000-0000-0000-0000000b7e01', '00000000-0000-0000-0000-0000000b7a02'),
-                'confirmed later (payment): player joins the team');
+                'confirming again changes nothing: still on the team');
   insert into public.registrations (org_id, athlete_id, program_id, status) values
     ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000b7a04', '00000000-0000-0000-0000-0000000b7b03', 'confirmed');
   perform tp.ok(not exists (select 1 from public.team_memberships where athlete_id = '00000000-0000-0000-0000-0000000b7a04'),
@@ -155,8 +155,12 @@ begin
   r := tp.run_as('00000000-0000-0000-0000-0000000b7c01',
     $q$select count(*)::text from public.team_placement_queue() where last_name like 'Tpkid%'$q$);
   perform tp.ok(r = 'OK:0', 'coach of T1: no gaps in their programme, others hidden (' || r || ')');
+  -- A sign-up left pending before club teams stopped waiting for payment
+  -- (legacy row: the enrol-now trigger did not exist yet).
+  alter table public.registrations disable trigger trg_registrations_zz_team_enrol_now;
   insert into public.registrations (org_id, athlete_id, program_id, status) values
     ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000b7a06', '00000000-0000-0000-0000-0000000b7b01', 'pending');
+  alter table public.registrations enable trigger trg_registrations_zz_team_enrol_now;
   r := tp.run_as('00000000-0000-0000-0000-0000000b7c01',
     $q$select string_agg(last_name || ':' || status || ':' || coalesce(suggested_team_id::text, '-'), ',') from public.team_placement_queue()
         where last_name like 'Tpkid%'$q$);

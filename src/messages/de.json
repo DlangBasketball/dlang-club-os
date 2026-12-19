@@ -14263,7 +14263,8 @@
       "replyLabel": "Deine Antwort",
       "sendReply": "Antwort senden",
       "withdraw": "Anfrage zurückziehen",
-      "withdrawConfirm": "Diese Anfrage zurückziehen?"
+      "withdrawConfirm": "Diese Anfrage zurückziehen?",
+      "enrolled": "Erledigt: Ihr Kind ist angemeldet und im Team. Die Zahlung wird separat angezeigt."
     },
     "reviewer": {
       "message": "Nachricht an die Familie",
@@ -14324,13 +14325,14 @@
     },
     "programs": {
       "title": "Vereinsprogramme",
-      "description": "Teams und Kurse des Vereins. Sende eine Anfrage: Trainer oder Verein bestätigen sie, bevor dein Kind angemeldet und verrechnet wird.",
+      "description": "Teams und Kurse des Vereins. Bei einem Team ist Ihr Kind sofort angemeldet, die Rechnung folgt. Kurse bestätigt zuerst der Verein.",
       "myRequests": "Anfragen für Vereinsprogramme",
       "empty": "Zurzeit nehmen keine Vereinsprogramme Anfragen an.",
       "ages": "{min}–{max} Jahre",
       "approvalNote": "Wartet bis zur Bestätigung auf die Freigabe des Vereins. Vorher keine Rechnung.",
-      "submit": "Anfrage senden",
-      "noChildren": "Füge zuerst ein Kind zu deiner Familie hinzu."
+      "submit": "Anmelden",
+      "noChildren": "Füge zuerst ein Kind zu deiner Familie hinzu.",
+      "instantNote": "Ihr Kind ist mit der Anmeldung sofort angemeldet und im Team. Die Rechnung folgt; die Zahlung wird separat angezeigt."
     },
     "join": {
       "intro": "Deine Anfrage geht an den Verein. Sobald sie bestätigt ist, werden die Mitgliedschaft und ihre Rechnung erstellt.",
@@ -14864,35 +14866,37 @@
       "teamNotFound": "Dieses Team ist nicht verfügbar."
     },
     "notify": {
-      "newTitle": "Teamanfrage: {child} für {team}",
+      "newTitle": "Neuer Spieler: {child} im Team {team}",
       "note": "Nachricht des Vereins: {note}",
-      "approvedTitle": "{child} ist im Team {team}",
-      "approvedBody": "{child} wurde ins Team {team} aufgenommen. Die Trainings des Teams erscheinen jetzt in Ihrem Kalender.",
+      "approvedTitle": "{child} ist im Team {team} bestätigt",
+      "approvedBody": "Willkommen! Der Verein hat {child} im Team {team} bestätigt. Die Team-Nachrichten sind jetzt für Sie offen.",
       "movedTitle": "{child} ist im Team {team}",
       "movedBody": "Der Verein hat {child} dem Team {team} zugeteilt, das am besten passt. Die Trainings des Teams erscheinen jetzt in Ihrem Kalender.",
-      "declinedTitle": "Teamanfrage für {child}",
-      "declinedBody": "Der Verein kann {child} im Moment nicht ins Team {team} aufnehmen."
+      "declinedTitle": "Team-Neuigkeit zu {child}",
+      "declinedBody": "Der Verein hat {child} aus dem Team {team} genommen."
     },
     "parent": {
-      "afterSent": "Der Verein bestätigt den Platz. Sie werden benachrichtigt, danach erscheinen die Trainings im Kalender.",
+      "afterSent": "Die Rechnung finden Sie unter Rechnungen. Der Verein heisst Ihre Familie in Kürze willkommen; danach öffnen sich die Team-Nachrichten.",
       "approved": "Im Team {team}",
       "cancel": "Anfrage zurückziehen",
       "cancelled": "Anfrage zurückgezogen.",
       "change": "Team ändern",
       "choose": "Team wählen",
       "declined": "Nicht aufgenommen in {team}",
-      "intro": "Wählen Sie das gewünschte Team. Teams, die zu Alter und Geschlecht passen, stehen oben. Der Verein bestätigt den Platz.",
+      "intro": "Wählen Sie das Team. Teams, die zu Alter und Geschlecht passen, stehen zuerst. Ihr Kind ist sofort im Team; die Zahlung wird separat angezeigt.",
       "legend": "Teams",
       "loading": "Teams werden geladen…",
       "none": "Derzeit nimmt kein Team Anfragen an.",
-      "send": "Anfrage senden",
-      "sent": "Anfrage gesendet: wartet auf Bestätigung.",
+      "send": "Team beitreten",
+      "sent": "Erledigt: Ihr Kind ist im Team. Die Trainings des Teams stehen in Ihrem Kalender.",
       "showAll": "Alle Teams anzeigen ({count})",
       "suggested": "Empfohlen",
       "title": "Team für {child}",
       "waiting": "Wartet auf Bestätigung: {team}",
       "waitingShort": "Wartet auf ein Team",
-      "waitingHelp": "Der Platz ist bestätigt. Der Verein muss Ihr Kind noch einem Team zuteilen; Sie werden benachrichtigt."
+      "waitingHelp": "Der Platz ist bestätigt. Der Verein muss Ihr Kind noch einem Team zuteilen; Sie werden benachrichtigt.",
+      "onTeam": "Im Team {team}",
+      "onTeamHelp": "Angemeldet. Der Verein heisst Ihre Familie in Kürze willkommen."
     },
     "pause": {
       "title": "Neue Anmeldungen von Eltern",
@@ -14915,10 +14919,10 @@
     },
     "staff": {
       "title": "Zu erledigen",
-      "count": "{count, plural, one {# Teamanfrage} other {# Teamanfragen}}",
-      "introAdmin": "Alle Teamanfragen des Vereins. Bestätigen, in ein anderes Team verschieben oder ablehnen. Eine Bestätigung erstellt nie eine Rechnung.",
-      "introCoach": "Anfragen für Ihre Teams. Bestätigen, in ein anderes Team verschieben oder ablehnen. Eine Bestätigung erstellt nie eine Rechnung.",
-      "empty": "Keine offene Teamanfrage.",
+      "count": "{count, plural, one {# neuer Spieler} other {# neue Spieler}}",
+      "introAdmin": "Kinder, die einem Vereinsteam beigetreten sind. Sie stehen bereits im Kader. Bestätigen, in ein anderes Team verschieben oder entfernen. Bis jemand bestätigt, sieht die Familie weder andere Spieler noch Team-Nachrichten.",
+      "introCoach": "Kinder, die Ihren Teams beigetreten sind. Sie stehen bereits im Kader. Bestätigen, in ein anderes Team verschieben oder entfernen. Bis jemand bestätigt, sieht die Familie weder andere Spieler noch Team-Nachrichten.",
+      "empty": "Kein neuer Spieler zu bestätigen.",
       "asks": "Fragt für {team} an",
       "fits": "Alter und Geschlecht passen",
       "noFit": "Ausserhalb von Alter oder Geschlecht des Teams",
@@ -14931,11 +14935,16 @@
       "note": "Nachricht an die Familie (optional)",
       "confirmDecline": "Anfrage ablehnen",
       "done": {
-        "approved": "Bestätigt: das Kind ist im Team.",
+        "approved": "Bestätigt: Die Familie sieht jetzt das Team.",
         "moved": "Verschoben: das Kind ist im neuen Team.",
-        "declined": "Abgelehnt: die Familie wurde informiert.",
+        "declined": "Entfernt: Die Familie wurde informiert.",
         "forwarded": "Zur Bestätigung an den Trainer des anderen Teams gesendet."
-      }
+      },
+      "newPlayers": "Neue Spieler",
+      "joined": "Beigetreten: {team}",
+      "confirm": "Bestätigen",
+      "remove": "Entfernen",
+      "confirmRemove": "Aus dem Team entfernen"
     }
   },
   "rsvpButtons": {
@@ -14946,6 +14955,36 @@
     "groupFor": "Verfügbarkeit von {name}",
     "status": {
       "completed": "Abgeschlossen"
+    }
+  },
+  "enrolmentPayments": {
+    "status": {
+      "due": "Zahlung fällig",
+      "partly_paid": "Teilweise bezahlt",
+      "paid": "Bezahlt",
+      "overdue": "Überfällig"
+    },
+    "owed": "{amount} offen",
+    "due": "fällig am {date}",
+    "unpaid": {
+      "title": "Angemeldet, nicht bezahlt",
+      "description": "Spieler eines Vereinsteams, deren Rechnung nicht vollständig bezahlt ist. Sie bleiben im Team: Eine verspätete Zahlung entfernt nie jemanden. Nur ein Admin kann einen Spieler pausieren oder entfernen.",
+      "count": "{count, plural, one {# Spieler} other {# Spieler}}",
+      "listTitle": "Offene Zahlungen",
+      "empty": "Alle angemeldeten Spieler haben bezahlt.",
+      "invoice": "Rechnung",
+      "link": "Angemeldet, nicht bezahlt"
+    },
+    "stuck": {
+      "title": "Wartend nach der alten Zahlungsregel",
+      "count": "{count, plural, one {# Kind} other {# Kinder}}",
+      "intro": "Diese Kinder haben sich für ein Vereinsteam angemeldet, als die Zahlung die Anmeldung noch blockierte, und warten noch. Wählen Sie die aus, die Sie einteilen möchten: Sie kommen ins gewählte Team. Keine neue Rechnung, keine Abbuchung.",
+      "team": "hat {team} gewählt",
+      "noTeam": "kein Team gewählt",
+      "place": "{count, plural, =0 {Ins Team einteilen} one {# Kind einteilen} other {# Kinder einteilen}}",
+      "confirm": "{count, plural, one {# Kind} other {# Kinder}} ins gewählte Team einteilen?",
+      "yes": "Ja, einteilen",
+      "done": "{count, plural, one {# Kind eingeteilt} other {# Kinder eingeteilt}}."
     }
   }
 }

@@ -40,6 +40,7 @@ export default async function AdminApprovalsPage({ searchParams }: { searchParam
       <PageHeader title={t("approvals.admin.title")} description={t("approvals.admin.description")}
         actions={<Badge tone="info">{t("approvals.admin.count", { count: counts.clubOpen + counts.clubInfoRequested })}</Badge>} />
       <NeedsYouPanel items={requests.items} teams={requests.teams} isAdmin />
+      <Link href="/admin/registrations/unpaid" className="inline-block text-sm text-brand-primary hover:underline">{t("enrolmentPayments.unpaid.link")}</Link>
       <NeedsTeamPanel items={placement.items} teams={placement.teams} canLink={placement.canLink} />
       <SignupPauseSetting paused={paused} />
 

@@ -3,11 +3,10 @@
 --
 --   O. Options: suggestions by age and gender; selection teams excluded;
 --      only the child's guardians (or admins) get them.
---   R. Request: parent asks; child stays a club member; no team row, no team
---      data (team, events) visible to the parent before approval.
---   Q. Queue: admin sees all; coach only their teams; other parents nothing.
---   D. Decide: approve (membership, events visible, no invoice), decline,
---      move (admin places; coach of another team forwards).
+--   R. Sign-up (20250420107500): the child is on the team at once; twice is
+--      a no-op; families cannot remove; selection teams refused.
+--   Q. New-player queue: admin sees all; coach only their teams.
+--   D. Confirm, remove, move (admin; coach of another team forwards).
 --   P. Direct placement by admin, several at once; coaches refused.
 --   S. Paused sign-ups refuse new requests.
 --   T. Templates: staff only, own club only.
@@ -108,94 +107,96 @@ begin
 end $$;
 
 -- ===========================================================================
--- R. Request
+-- R. Sign-up: the child is on the team at once (new player, not yet confirmed)
 -- ===========================================================================
 do $$
-declare r text; inv_before int;
+declare r text;
 begin
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a1', '00000000-0000-0000-0000-0000000c80e1')::text$q$);
-  perform tj.ok(r like 'OK:%', 'parent asks for U12 Boys (' || left(r, 40) || ')');
-  perform tj.ok(not tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a1'), 'no team membership before approval');
-  perform tj.ok((select status = 'active' from public.athletes where id = '00000000-0000-0000-0000-0000000c80a1'), 'child is a club member at once');
+  perform tj.ok(r like 'OK:%' and r <> 'OK:<null>', 'parent signs up for U12 Boys (' || left(r, 40) || ')');
+  perform tj.ok(tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a1'), 'child is on the team at once');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select status || ':' || team_name from public.my_team_requests() where athlete_id = '00000000-0000-0000-0000-0000000c80a1'$q$);
-  perform tj.ok(r = 'OK:pending:TJ U12 Boys', 'family sees "waiting for approval" with the team name (' || r || ')');
+  perform tj.ok(r = 'OK:pending:TJ U12 Boys', 'family sees the team; club confirmation still open (' || r || ')');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select count(*)::text from public.events where id = '00000000-0000-0000-0000-0000000c80c1'$q$);
-  perform tj.ok(r = 'OK:0', 'no team schedule visible before approval (' || r || ')');
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select count(*)::text from public.teams where id = '00000000-0000-0000-0000-0000000c80e1'$q$);
-  perform tj.ok(r = 'OK:0', 'no team record visible before approval');
+  perform tj.ok(r = 'OK:1', 'team calendar visible at once (' || r || ')');
+  r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a1', '00000000-0000-0000-0000-0000000c80e1')::text$q$);
+  perform tj.ok((select count(*) = 1 from public.team_join_requests where athlete_id = '00000000-0000-0000-0000-0000000c80a1')
+                and (select count(*) = 1 from public.team_memberships where athlete_id = '00000000-0000-0000-0000-0000000c80a1'),
+                'signing up twice changes nothing (one place, one row)');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8002', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a1', '00000000-0000-0000-0000-0000000c80e1')::text$q$);
-  perform tj.ok(r like 'ERR:%NOT_AUTHORIZED%', 'another parent cannot ask for my child');
+  perform tj.ok(r like 'ERR:%NOT_AUTHORIZED%', 'another parent cannot sign up my child');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a1', '00000000-0000-0000-0000-0000000c80e5')::text$q$);
-  perform tj.ok(r like 'ERR:%TEAM_NOT_FOUND%', 'selection team refused');
+  perform tj.ok(r like 'ERR:%TEAM_NOT_FOUND%', 'selection team refused (coach decides there)');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$insert into public.team_join_requests (org_id, athlete_id, team_id) values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000c80a2', '00000000-0000-0000-0000-0000000c80e2') returning 1$q$);
   perform tj.ok(r like 'ERR:%', 'no direct insert through the API');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a2', '00000000-0000-0000-0000-0000000c80e2')::text$q$);
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a3', '00000000-0000-0000-0000-0000000c80e1')::text$q$);
   r := tj.run_as('00000000-0000-0000-0000-0000000c8002', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a4', '00000000-0000-0000-0000-0000000c80e1')::text$q$);
   r := tj.run_as('00000000-0000-0000-0000-0000000c8002', $q$select count(*)::text from public.team_join_requests$q$);
-  perform tj.ok(r = 'OK:1', 'a parent reads only their own children''s requests (' || r || ')');
+  perform tj.ok(r = 'OK:1', 'a parent reads only their own children''s sign-ups (' || r || ')');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select public.team_join_request('00000000-0000-0000-0000-0000000c80a3', '00000000-0000-0000-0000-0000000c80e3')::text$q$);
-  perform tj.ok((select count(*) = 1 from public.team_join_requests where athlete_id = '00000000-0000-0000-0000-0000000c80a3' and status = 'pending' and team_id = '00000000-0000-0000-0000-0000000c80e3'),
-                'a new choice replaces the open request');
+  perform tj.ok(tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a3') and tj.on_team('00000000-0000-0000-0000-0000000c80e3', '00000000-0000-0000-0000-0000000c80a3'),
+                'a child may join a second team');
+  r := tj.run_as('00000000-0000-0000-0000-0000000c8001', format($q$select public.team_join_cancel('%s')::text$q$,
+       (select id from public.team_join_requests where athlete_id = '00000000-0000-0000-0000-0000000c80a3' and team_id = '00000000-0000-0000-0000-0000000c80e3')));
+  perform tj.ok(r like 'ERR:%NOT_AUTHORIZED%', 'families do not remove players; staff do');
 end $$;
 
 -- ===========================================================================
--- Q. Queue
+-- Q. "New player" notices: admin all; coach own teams; parents none
 -- ===========================================================================
 do $$
 declare r text;
 begin
   r := tj.run_as('00000000-0000-0000-0000-0000000000f1', $q$select count(*)::text from public.team_join_queue() where last_name like 'Tj%'$q$);
-  perform tj.ok(r = 'OK:4', 'admin sees every request (' || r || ')');
+  perform tj.ok(r = 'OK:5', 'admin sees every new player (' || r || ')');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8011', $q$select string_agg(last_name, ',' order by last_name) from public.team_join_queue()$q$);
-  perform tj.ok(r = 'OK:Tjboy,Tjother', 'coach of U12 Boys sees only requests for that team (' || r || ')');
+  perform tj.ok(r = 'OK:Tjboy,Tjolder,Tjother', 'coach of U12 Boys sees only that team (' || r || ')');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8013', $q$select string_agg(last_name, ',') from public.team_join_queue()$q$);
   perform tj.ok(r = 'OK:Tjolder', 'coach of U16 sees only U16 (' || r || ')');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select count(*)::text from public.team_join_queue()$q$);
   perform tj.ok(r = 'OK:0', 'parents get no staff queue');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8011', $q$select public.team_join_pending_count()::text$q$);
-  perform tj.ok(r = 'OK:2', 'coach badge counts own teams only (' || r || ')');
+  perform tj.ok(r = 'OK:3', 'coach badge counts own teams only (' || r || ')');
 end $$;
 
 -- ===========================================================================
--- D. Decide
+-- D. Confirm / Remove / Move
 -- ===========================================================================
 do $$
 declare r text; v_req uuid; inv_before int;
 begin
   inv_before := (select count(*) from public.invoices where org_id = '00000000-0000-0000-0000-000000000001');
   select id into v_req from public.team_join_requests where athlete_id = '00000000-0000-0000-0000-0000000c80a1' and status = 'pending';
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8013', format($q$select public.team_join_decide('%s', 'approve')::text$q$, v_req));
-  perform tj.ok(r like 'ERR:%NOT_AUTHORIZED%', 'coach of another team cannot approve');
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8011', format($q$select public.team_join_decide('%s', 'approve')::text$q$, v_req));
-  perform tj.ok(r like 'OK:%"state": "approved"%' and tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a1'), 'coach approves: child on the roster (' || left(r, 70) || ')');
-  perform tj.ok((select count(*) from public.invoices where org_id = '00000000-0000-0000-0000-000000000001') = inv_before, 'approval created no invoice');
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select count(*)::text from public.events where id = '00000000-0000-0000-0000-0000000c80c1'$q$);
-  perform tj.ok(r = 'OK:1', 'after approval the parent sees the team''s sessions (' || r || ')');
+  r := tj.run_as('00000000-0000-0000-0000-0000000c8013', format($q$select public.team_join_decide('%s', 'confirm')::text$q$, v_req));
+  perform tj.ok(r like 'ERR:%NOT_AUTHORIZED%', 'coach of another team cannot confirm');
+  r := tj.run_as('00000000-0000-0000-0000-0000000c8011', format($q$select public.team_join_decide('%s', 'confirm')::text$q$, v_req));
+  perform tj.ok(r like 'OK:%"state": "approved"%' and tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a1'), 'coach confirms: still on the roster (' || left(r, 70) || ')');
+  perform tj.ok((select count(*) from public.invoices where org_id = '00000000-0000-0000-0000-000000000001') = inv_before, 'confirming creates no invoice');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8001', $q$select status from public.my_team_requests() where athlete_id = '00000000-0000-0000-0000-0000000c80a1'$q$);
-  perform tj.ok(r = 'OK:approved', 'family view: approved');
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8011', format($q$select public.team_join_decide('%s', 'approve')::text$q$, v_req));
+  perform tj.ok(r = 'OK:approved', 'family view: confirmed');
+  r := tj.run_as('00000000-0000-0000-0000-0000000c8011', format($q$select public.team_join_decide('%s', 'confirm')::text$q$, v_req));
   perform tj.ok(r like 'ERR:%ALREADY_DECIDED%', 'cannot decide twice');
 
-  -- decline
+  -- remove
   select id into v_req from public.team_join_requests where athlete_id = '00000000-0000-0000-0000-0000000c80a4' and status = 'pending';
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8011', format($q$select public.team_join_decide('%s', 'decline', null, 'Team full')::text$q$, v_req));
-  perform tj.ok(r like 'OK:%"state": "declined"%' and not tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a4'), 'decline: no team row');
+  r := tj.run_as('00000000-0000-0000-0000-0000000c8011', format($q$select public.team_join_decide('%s', 'remove', null, 'Team full')::text$q$, v_req));
+  perform tj.ok(r like 'OK:%"state": "declined"%' and not tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a4'), 'remove: off the team');
   r := tj.run_as('00000000-0000-0000-0000-0000000c8002', $q$select status || ':' || coalesce(decision_note, '') from public.my_team_requests()$q$);
-  perform tj.ok(r = 'OK:declined:Team full', 'parent sees the decline and the note (' || r || ')');
+  perform tj.ok(r = 'OK:declined:Team full', 'parent sees the removal and the note (' || r || ')');
 
-  -- move by a coach to a team they do not coach: forwarded, still waiting
-  select id into v_req from public.team_join_requests where athlete_id = '00000000-0000-0000-0000-0000000c80a3' and status = 'pending';
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8013', format($q$select public.team_join_decide('%s', 'move', '00000000-0000-0000-0000-0000000c80e1')::text$q$, v_req));
-  perform tj.ok(r like 'OK:%"state": "forwarded"%' and not tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a3')
-                and (select team_id = '00000000-0000-0000-0000-0000000c80e1' and status = 'pending' from public.team_join_requests where id = v_req),
-                'coach moves to a team they do not coach: request forwarded, not placed (' || left(r, 60) || ')');
-  r := tj.run_as('00000000-0000-0000-0000-0000000c8011', $q$select string_agg(last_name || ':' || coalesce(moved_from_team, '-'), ',') from public.team_join_queue()$q$);
-  perform tj.ok(r = 'OK:Tjolder:TJ U16 Boys', 'the new team''s coach sees it, with where it came from (' || r || ')');
-  -- move by an admin: placed on the new team at once
+  -- move by a coach to a team they do not coach: placed there, confirmation left to that team
+  select id into v_req from public.team_join_requests where athlete_id = '00000000-0000-0000-0000-0000000c80a3' and team_id = '00000000-0000-0000-0000-0000000c80e3' and status = 'pending';
+  r := tj.run_as('00000000-0000-0000-0000-0000000c8013', format($q$select public.team_join_decide('%s', 'move', '00000000-0000-0000-0000-0000000c80e4')::text$q$, v_req));
+  perform tj.ok(r like 'OK:%"state": "forwarded"%' and tj.on_team('00000000-0000-0000-0000-0000000c80e4', '00000000-0000-0000-0000-0000000c80a3')
+                and not tj.on_team('00000000-0000-0000-0000-0000000c80e3', '00000000-0000-0000-0000-0000000c80a3')
+                and (select team_id = '00000000-0000-0000-0000-0000000c80e4' and status = 'pending' from public.team_join_requests where id = v_req),
+                'coach moves to a team they do not coach: moved, still to confirm (' || left(r, 60) || ')');
+  r := tj.run_as('00000000-0000-0000-0000-0000000000f1', $q$select string_agg(team_name || ':' || coalesce(moved_from_team, '-'), ',') from public.team_join_queue() where last_name = 'Tjolder' and team_name = 'TJ U10 Mixed'$q$);
+  perform tj.ok(r = 'OK:TJ U10 Mixed:TJ U16 Boys', 'admin sees it with where it came from (' || r || ')');
   r := tj.run_as('00000000-0000-0000-0000-0000000000f1', format($q$select public.team_join_decide('%s', 'move', '00000000-0000-0000-0000-0000000c80e3')::text$q$, v_req));
-  perform tj.ok(r like 'OK:%"state": "moved"%' and tj.on_team('00000000-0000-0000-0000-0000000c80e3', '00000000-0000-0000-0000-0000000c80a3') and not tj.on_team('00000000-0000-0000-0000-0000000c80e1', '00000000-0000-0000-0000-0000000c80a3'),
-                'admin moves: placed on the other team (' || left(r, 60) || ')');
+  perform tj.ok(r like 'OK:%"state": "moved"%' and tj.on_team('00000000-0000-0000-0000-0000000c80e3', '00000000-0000-0000-0000-0000000c80a3') and not tj.on_team('00000000-0000-0000-0000-0000000c80e4', '00000000-0000-0000-0000-0000000c80a3'),
+                'admin moves: on the other team, confirmed (' || left(r, 60) || ')');
 end $$;
 
 -- ===========================================================================
