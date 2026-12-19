@@ -49,20 +49,44 @@ $$;
 revoke all on function public.coach_has_event_assignment(uuid) from public, anon;
 grant execute on function public.coach_has_event_assignment(uuid) to authenticated;
 
--- Events: coaches see team events of their own teams, of every team when
--- allowed, and the events they cover. Everything else is unchanged.
+-- Coaches: own teams, club-wide events, events they stand in for, and every
+-- team when coach_sees_club_teams(). Guardian and finance branches unchanged.
+-- Some databases carry a faster form of this policy (array helpers
+-- my_guardian_team_ids / my_viewer_session_ids, init-plan wrappers); keep it.
 drop policy if exists events_select on public.events;
-create policy events_select on public.events for select
-  using (org_id = public.current_org_id()
-         and (public.is_finance()
-              or (public.has_role('coach'::public.app_role)
-                  and (team_id is null
-                       or public.coach_sees_club_teams()
-                       or public.coach_coaches_team(team_id)
-                       or public.coach_has_event_assignment(id)))
-              or (team_id is not null and public.guardian_has_athlete_on_team(team_id))
-              or (team_id is null and training_session_id is null and public.is_any_guardian())
-              or (training_session_id is not null and public.bk_viewer_sees_session(training_session_id))));
+do $$
+begin
+  if to_regprocedure('public.my_guardian_team_ids()') is not null
+     and to_regprocedure('public.my_viewer_session_ids()') is not null then
+    execute $p$
+      create policy events_select on public.events for select
+        using (org_id = (select public.current_org_id())
+               and ((select public.is_finance())
+                    or ((select public.has_role('coach'::public.app_role))
+                        and (team_id is null
+                             or (select public.coach_sees_club_teams())
+                             or public.coach_coaches_team(team_id)
+                             or public.coach_has_event_assignment(id)))
+                    or (team_id is not null and coalesce(team_id = any ((select public.my_guardian_team_ids())::uuid[]), false))
+                    or (team_id is null and training_session_id is null and (select public.is_any_guardian()))
+                    or (training_session_id is not null and coalesce(training_session_id = any ((select public.my_viewer_session_ids())::uuid[]), false))))
+    $p$;
+  else
+    execute $p$
+      create policy events_select on public.events for select
+        using (org_id = public.current_org_id()
+               and (public.is_finance()
+                    or (public.has_role('coach'::public.app_role)
+                        and (team_id is null
+                             or public.coach_sees_club_teams()
+                             or public.coach_coaches_team(team_id)
+                             or public.coach_has_event_assignment(id)))
+                    or (team_id is not null and public.guardian_has_athlete_on_team(team_id))
+                    or (team_id is null and training_session_id is null and public.is_any_guardian())
+                    or (training_session_id is not null and public.bk_viewer_sees_session(training_session_id))))
+    $p$;
+  end if;
+end $$;
 
 -- Admin turns a coach's club-wide view on / off (audited).
 create or replace function public.coach_set_club_visibility(p_coach uuid, p_on boolean)
