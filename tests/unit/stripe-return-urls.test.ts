@@ -64,7 +64,16 @@ vi.mock("next/headers", () => ({
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc: async () => ({ data: 0, error: null }),
-    from: () => ({
+    from: (table: string) => table === "invoice_checkout_sessions" ? (() => {
+      // PAY-10 session store: no open session yet; writes succeed.
+      const chain: Record<string, unknown> = {};
+      Object.assign(chain, {
+        select: () => chain, eq: () => chain, update: () => chain,
+        upsert: async () => ({ error: null }),
+        then: (res: (v: unknown) => unknown) => res({ data: [], error: null }),
+      });
+      return chain;
+    })() : ({
       select: () => ({
         eq: (_col: string, id: string) => ({
           maybeSingle: async () => {
@@ -82,7 +91,7 @@ vi.mock("@/lib/stripe", () => ({
       sessions: {
         create: async (params: Record<string, unknown>) => {
           state.sessions.push(params);
-          return { url: "https://checkout.stripe.test/s" };
+          return { id: `cs_test_${state.sessions.length}`, url: "https://checkout.stripe.test/s", expires_at: Math.floor(Date.now() / 1000) + 3600 };
         },
       },
     },

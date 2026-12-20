@@ -7,6 +7,7 @@ import { chargeOffSession } from "./autopay";
 import { notifyFamily, type PlanNoticeKind } from "./notify";
 import { orgTimeZone } from "./settings";
 import { hasFeature } from "@/lib/upgrades/server";
+import { autopayPlatformEnabled } from "./autopay-gate";
 
 /**
  * Daily billing job (GET /api/billing/cron, service role). Per club:
@@ -51,6 +52,8 @@ async function orgIds(only?: string): Promise<string[]> {
 }
 
 async function familiesWithAutopay(orgId: string): Promise<Set<string>> {
+  // Platform switch off (PAY-27): nobody is charged, so every family gets the invoice email.
+  if (!autopayPlatformEnabled()) return new Set();
   const { data } = await plansAdminDb().from("autopay_mandates").select("family_id").eq("org_id", orgId).eq("status", "active").eq("enabled", true);
   return new Set((data ?? []).map((m) => m.family_id));
 }
@@ -58,6 +61,8 @@ async function familiesWithAutopay(orgId: string): Promise<Set<string>> {
 type ChargeOutcome = "succeeded" | "processing" | "requires_action" | "failed" | "fallback" | "skipped";
 
 async function chargeOne(profile: OrgPaymentProfile, row: Pick<WorkRow, "installment_id" | "due_date">, today: string, sum: CronSummary): Promise<ChargeOutcome> {
+  // PAY-27: no off-session charge, not even claimed, while the platform switch is off.
+  if (!autopayPlatformEnabled()) return "skipped";
   const db = plansAdminDb();
   const { data: begun, error } = await db.rpc("autopay_begin_charge", { p_installment: row.installment_id, p_today: today });
   if (error) { sum.errors += 1; logError("billing.cron.begin", error); return "skipped"; }
@@ -150,7 +155,7 @@ export async function runOrgBilling(orgId: string, opts: { today?: string; gener
     sum.reminders += 1;
   }
 
-  if (plansOn && (work.charges ?? []).length) {
+  if (plansOn && autopayPlatformEnabled() && (work.charges ?? []).length) {
     const profile = await getOrgPaymentProfile(orgId);
     if (profile.stripeReady) {
       for (const r of work.charges ?? []) await chargeOne(profile, r, today, sum);

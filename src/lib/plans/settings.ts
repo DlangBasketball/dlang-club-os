@@ -1,6 +1,7 @@
 import "server-only";
 import { DEFAULT_PLAN_SETTINGS, PRODUCT_TYPES, type PlanSettings, type ProductType } from "@/lib/payments/plans";
 import { plansAdminDb, type PlanSettingsRow } from "./db";
+import { autopayAllowed } from "./autopay-gate";
 
 /** Row -> camelCase settings (defaults when the club never saved any). */
 export function toPlanSettings(row: Partial<PlanSettingsRow> | null | undefined): PlanSettings {
@@ -17,7 +18,8 @@ export function toPlanSettings(row: Partial<PlanSettingsRow> | null | undefined)
     dayOfMonth: Number(row.day_of_month ?? 1),
     customDates: row.custom_dates ?? [],
     campLastDaysBefore: row.camp_last_days_before ?? null,
-    autopayEnabled: Boolean(row.autopay_enabled),
+    // PAY-27: effective only with the platform switch (AUTOPAY_ENABLED=true) as well.
+    autopayEnabled: autopayAllowed(Boolean(row.autopay_enabled)),
     retryDays: (row.retry_days ?? DEFAULT_PLAN_SETTINGS.retryDays).map(Number),
     remindBeforeDays: Number(row.remind_before_days ?? 3),
     overdueRepeatDays: Number(row.overdue_repeat_days ?? 7),

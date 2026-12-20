@@ -9,12 +9,13 @@ import type { Translator } from "@/lib/i18n/translator";
 import type { Json } from "@/types/database";
 import { logError } from "@/lib/log";
 import { getStripe } from "@/lib/stripe";
-import { createInvoiceCheckout } from "@/lib/stripe-connect";
+import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
 import { ALLOWED_COUNTS, PRODUCT_TYPES } from "@/lib/payments/plans";
 import { plansDb } from "@/lib/plans/db";
 import { loadPlanSettings } from "@/lib/plans/settings";
 import { createAutopaySetupSession, detachPaymentMethod } from "@/lib/plans/autopay";
+import { autopayPlatformEnabled } from "@/lib/plans/autopay-gate";
 import { chargeInstalmentNow, runOrgBilling } from "@/lib/plans/cron";
 import { clubToday } from "@/lib/plans/data";
 
@@ -116,7 +117,7 @@ export async function savePlanSettings(input: PlanSettingsInput): Promise<PlanRe
     allowed_counts: Array.from(new Set(v.allowedCounts)).sort((a, b) => a - b), min_amount: v.minAmount, fee_kind: v.feeKind,
     fee_value: v.feeKind === "none" ? 0 : v.feeValue, first_at_signup: v.firstAtSignup, schedule_kind: v.scheduleKind,
     day_of_month: v.dayOfMonth, custom_dates: Array.from(new Set(v.customDates)).sort(), camp_last_days_before: v.campLastDaysBefore,
-    autopay_enabled: v.autopayEnabled, retry_days: Array.from(new Set(v.retryDays)).sort((a, b) => a - b),
+    autopay_enabled: v.autopayEnabled && autopayPlatformEnabled(), retry_days: Array.from(new Set(v.retryDays)).sort((a, b) => a - b),
     remind_before_days: v.remindBeforeDays, overdue_repeat_days: v.overdueRepeatDays, mandate_version: v.mandateVersion,
   };
   const { error } = await db.from("payment_plan_settings").upsert(row, { onConflict: "org_id" });
@@ -253,6 +254,7 @@ export async function payInstalment(installmentId: string): Promise<{ ok: true; 
     });
     return { ok: true, url };
   } catch (e) {
+    if (e instanceof CheckoutRefused) return { ok: false, error: t(`payments.checkoutErrors.${e.code}`) };
     logError("plans.payInstalment", e);
     return fail(t, "ONLINE_UNAVAILABLE");
   }
@@ -290,6 +292,7 @@ export async function payPlanBalance(planId: string): Promise<{ ok: true; url: s
     });
     return { ok: true, url };
   } catch (e) {
+    if (e instanceof CheckoutRefused) return { ok: false, error: t(`payments.checkoutErrors.${e.code}`) };
     logError("plans.payPlanBalance", e);
     return fail(t, "ONLINE_UNAVAILABLE");
   }
@@ -519,6 +522,7 @@ export async function setAutopayEnabled(mandateId: string, enabled: boolean): Pr
   const { me, t } = await member();
   if (!me) return denied(t);
   if (!uuid.safeParse(mandateId).success) return invalid(t);
+  if (enabled && !autopayPlatformEnabled()) return fail(t, "AUTOPAY_DISABLED");
   const db = await plansDb();
   const { error } = await db.rpc("autopay_set_enabled", { p_mandate: mandateId, p_enabled: Boolean(enabled) });
   if (error) return fail(t, error);

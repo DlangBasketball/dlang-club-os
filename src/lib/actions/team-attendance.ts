@@ -521,7 +521,8 @@ export async function invitePlayer(input: { athleteId: string; email: string }):
   const p = z.object({ athleteId: uuidSchema, email: z.string().trim().toLowerCase().email().max(200) }).safeParse(input);
   if (!p.success) return invalid(t);
   const res = await inviteUser({ email: p.data.email, role: "player", athleteId: p.data.athleteId });
-  if (!res.ok) return fail(t, res.error);
+  // Known attendance codes (PLAYER_ALREADY_LINKED) keep their own message; anything else shows the translated invite error.
+  if (!res.ok) return res.code === "PLAYER_ALREADY_LINKED" ? fail(t, res.code) : { ok: false, code: res.code, error: res.error };
   return { ok: true, message: t("teamAttendance.messages.playerInvited") };
 }
 

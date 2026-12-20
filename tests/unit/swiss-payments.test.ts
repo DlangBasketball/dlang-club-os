@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSpcPayload,
+  hasQrCreditorAddress,
   formatQrReference,
   isValidQrr,
   qrrCheckDigit,
@@ -147,8 +148,17 @@ describe("buildSpcPayload (Swiss Payment Code v0200)", () => {
     expect(lines[28]).toBe(rf);
   });
 
-  it("refuses a QRR reference without a QR-IBAN (banks reject QRR on a normal IBAN)", () => {
-    expect(() => buildSpcPayload({ settings: { ...settings, qrIban: "" }, amount: 1, currency: "CHF", reference: SIX_QRR })).toThrow();
+  it("never puts a QRR reference on a normal IBAN: RF from the invoice number instead (PAY-15)", () => {
+    const lines = buildSpcPayload({ settings: { ...settings, qrIban: "" }, amount: 1, currency: "CHF", reference: SIX_QRR, invoiceNumber: "DL-2026-0231" }).split("\r\n");
+    expect(lines[3]).toBe("CH9300762011623852957");
+    expect(lines[27]).toBe("SCOR");
+    expect(lines[28]).toBe(scorReference("DL20260231"));
+    expect(isValidScor(lines[28])).toBe(true);
+    // Without an invoice number: normal IBAN, no reference.
+    const non = buildSpcPayload({ settings: { ...settings, qrIban: "" }, amount: 1, currency: "CHF", reference: SIX_QRR }).split("\r\n");
+    expect([non[27], non[28]]).toEqual(["NON", ""]);
+    // Only a QR-IBAN and nothing else: no valid slip at all.
+    expect(() => buildSpcPayload({ settings: { ...settings, iban: "", qrIban: "" }, amount: 1, currency: "CHF", reference: SIX_QRR })).toThrow();
   });
 
   it("takes the reference type from the invoice reference, not the org setting", () => {
@@ -182,15 +192,26 @@ describe("buildSpcPayload (Swiss Payment Code v0200)", () => {
     expect(amt(1234.5)).toBe("1234.50");
   });
 
-  it("adds a structured debtor block only when a debtor name is present", () => {
+  it("adds a structured debtor block only with name, postcode and town (SIX: S needs zip + town, PAY-14)", () => {
     const without = buildSpcPayload({ settings, amount: 1, currency: "CHF", reference: SIX_QRR }).split("\r\n");
     expect(without[20]).toBe("");
     expect(without[26]).toBe("");
-    const withDebtor = buildSpcPayload({ settings, amount: 1, currency: "CHF", reference: SIX_QRR, debtorName: "Carla Lopes", message: "INV-2026-0211" }).split("\r\n");
-    expect(withDebtor[20]).toBe("S");
-    expect(withDebtor[21]).toBe("Carla Lopes");
-    expect(withDebtor[26]).toBe("CH");
-    expect(withDebtor[29]).toBe("INV-2026-0211");
+    // Name only: no invalid "S" block with empty postcode / town; the debtor block stays empty.
+    const nameOnly = buildSpcPayload({ settings, amount: 1, currency: "CHF", reference: SIX_QRR, debtorName: "Synthetic Payer", message: "INV-2026-0211" }).split("\r\n");
+    expect(nameOnly.slice(20, 27)).toEqual(["", "", "", "", "", "", ""]);
+    expect(nameOnly[29]).toBe("INV-2026-0211");
+    const withDebtor = buildSpcPayload({
+      settings, amount: 1, currency: "CHF", reference: SIX_QRR, debtorName: "Synthetic Payer",
+      debtorAddress: { street: "Rue Exemplaire 4", zip: "1003", city: "Lausanne" }, message: "INV-2026-0211",
+    }).split("\r\n");
+    expect(withDebtor.slice(20, 27)).toEqual(["S", "Synthetic Payer", "Rue Exemplaire 4", "", "1003", "Lausanne", "CH"]);
+    expect(withDebtor).toHaveLength(31);
+  });
+
+  it("refuses a creditor without postcode or town (no invalid slip)", () => {
+    expect(() => buildSpcPayload({ settings: { ...settings, creditorZip: "" }, amount: 1, currency: "CHF", reference: SIX_QRR })).toThrow();
+    expect(hasQrCreditorAddress(settings)).toBe(true);
+    expect(hasQrCreditorAddress({ ...settings, creditorCity: " " })).toBe(false);
   });
 });
 
@@ -212,7 +233,9 @@ describe("QR-bill account resolution", () => {
   });
 
   it("returns null when no account fits the reference", () => {
-    expect(resolveQrBillAccount({ iban: "CH93 0076 2011 6238 5295 7", qrIban: "" }, SIX_QRR)).toBeNull();
+    // QRR on a normal IBAN only: falls back to the normal IBAN (see PAY-15 test above), never null-but-dropped.
+    expect(resolveQrBillAccount({ iban: "CH93 0076 2011 6238 5295 7", qrIban: "" }, SIX_QRR)?.referenceType).toBe("NON");
+    expect(resolveQrBillAccount({ iban: "", qrIban: "" }, SIX_QRR)).toBeNull();
     expect(resolveQrBillAccount({ iban: "", qrIban: "CH44 3199 9123 0008 8901 2" }, scorReference("X1"))).toBeNull();
     expect(resolveQrBillAccount({ iban: "FR76 3000 6000 0112 3456 7890 189", qrIban: "" }, scorReference("X1"))).toBeNull();
   });

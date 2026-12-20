@@ -4,7 +4,10 @@
  *   1. Structured reference (QRR / SCOR) equal to the invoice's payment
  *      reference -> "reference" match (score 100). Instalment slips carry the
  *      invoice's reference, so they match the invoice too; the payment is then
- *      allocated to the earliest open instalment by the database.
+ *      allocated to the earliest open instalment by the database. The RF
+ *      reference derived from the invoice number (QR-bill of a QRR invoice
+ *      paid to a normal IBAN, PAY-15) matches too, like
+ *      public.find_invoice_by_reference.
  *   2. Otherwise a heuristic score, same currency only:
  *        invoice number in the remittance text   +60
  *        amount = open balance                    +40
@@ -16,6 +19,7 @@
  * suggested invoice (same club, payable, same currency).
  */
 import { normalizeReference } from "./references";
+import { scorFallbackReference } from "@/lib/swiss-payments";
 
 export type OpenInvoice = {
   id: string;
@@ -83,8 +87,9 @@ export function heuristicScore(c: CreditToMatch, inv: OpenInvoice): number {
 export function matchCredit(c: CreditToMatch, invoices: OpenInvoice[]): MatchResult {
   const ref = normalizeReference(c.reference);
   if (ref) {
-    const hit = invoices.find((i) => i.reference && normalizeReference(i.reference) === ref
-      && i.currency.toUpperCase() === c.currency.toUpperCase());
+    const sameCur = (i: OpenInvoice) => i.currency.toUpperCase() === c.currency.toUpperCase();
+    const hit = invoices.find((i) => i.reference && normalizeReference(i.reference) === ref && sameCur(i))
+      ?? (/^RF\d{2}/.test(ref) ? invoices.find((i) => sameCur(i) && normalizeReference(scorFallbackReference(i.number)) === ref) : undefined);
     if (hit) return { invoiceId: hit.id, kind: "reference", score: 100 };
   }
   let best: { id: string; score: number } | null = null;

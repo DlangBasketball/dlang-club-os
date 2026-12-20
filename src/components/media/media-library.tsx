@@ -88,7 +88,7 @@ function Uploader() {
             </Select>
           </div>
           <div>
-            <input ref={ref} type="file" multiple accept={COVER_INPUT_ACCEPT} className="sr-only" id="media-files" onChange={onPick} disabled={!!busy} />
+            <input ref={ref} type="file" multiple accept={COVER_INPUT_ACCEPT} className="sr-only" id="media-files" aria-label={t("media.library.upload")} onChange={onPick} disabled={!!busy} />
             <Button type="button" onClick={() => ref.current?.click()} loading={!!busy} disabled={!!busy}>
               <ImageUp className="h-4 w-4" aria-hidden />
               {busy && progress

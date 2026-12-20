@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { useTenant } from "@/lib/tenant/context";
 import { PLATFORM_NAME } from "@/lib/brand";
+import { TenantLogo } from "./tenant-logo";
 
 /** Monogram from a tenant name: "DLang Basketball" -> "D", "Riverside High" -> "R". */
 export function monogram(name: string): string {
@@ -40,8 +41,7 @@ export function BrandMark({
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
       {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- tenant logos are arbitrary remote URLs
-        <img src={logo} alt={`${displayName} logo`} className="h-9 w-9 shrink-0 rounded-md object-contain" />
+        <TenantLogo src={logo} alt={`${displayName} logo`} width={36} height={36} priority className="h-9 w-9 shrink-0 rounded-md object-contain" />
       ) : (
         <div
           aria-hidden

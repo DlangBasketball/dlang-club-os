@@ -8,7 +8,10 @@
     "closeMenu": "Menü schliessen"
   },
   "invoices": {
-    "total": "Total"
+    "total": "Total",
+    "actionErrors": {
+      "lineQuantityInvalid": "Position {line}: Die Menge muss grösser als 0 sein."
+    }
   },
   "email": {
     "registrationConfirmation": {

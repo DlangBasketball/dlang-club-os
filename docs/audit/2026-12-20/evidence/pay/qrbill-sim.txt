@@ -1,0 +1,14 @@
+ RUN  v3.2.4 /home/user/dlang-club-os
+prod-shape entity account: null
+org fallback account: {
+  iban: 'CH4431999123000889012',
+  referenceType: 'QRR',
+  reference: '000000000000000021202602280'
+}
+["SPC","0200","1","CH4431999123000889012","S","Entity","Rue","1","1000","Lausanne","CH","","","","","","","","1490.00","CHF","S","Synthetic Payer","","","","","CH","QRR","000000000000000021202602280","DL-2026-0228","EPD"]
+element count 31 debtor type S debtor zip/city ["",""]
+ ✓ ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/qr.test.ts (5 tests) 8ms
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  03:23:08
+   Duration  612ms (transform 71ms, setup 0ms, collect 69ms, tests 8ms, environment 0ms, prepare 76ms)

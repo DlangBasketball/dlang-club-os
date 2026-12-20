@@ -1,0 +1,29 @@
+
+> dlang-club-os@0.1.0 i18n:check
+> node --no-warnings scripts/i18n-check.mjs --strict
+
+i18n check — source: en.json (12548 keys), catalogs: en, en-GB, de, de-CH, fr, fr-CH, it, it-CH, es
+literal t() keys used in src/: 8256
+
+✔ en [complete]: 12548 keys, 0 error(s), 0 warning(s)
+
+✔ en-GB [complete]: overlay on en (british-english), 573 keys, 0 error(s), 0 warning(s)
+
+! de [complete]: 12548 keys, 0 error(s), 1 warning(s)
+   ! same as English (untranslated?): smallForms.season.name = "Name"
+
+✔ de-CH [complete]: overlay on de (swiss-german), 168 keys, 0 error(s), 0 warning(s)
+
+! fr [complete]: 12548 keys, 0 error(s), 2 warning(s)
+   ! same as English (untranslated?): attendanceSheet.note = "Note"
+   ! same as English (untranslated?): smallForms.medical.allergies = "Allergies"
+
+✔ fr-CH [complete]: overlay on fr (none), 7 keys, 0 error(s), 0 warning(s)
+
+✔ it [complete]: 12548 keys, 0 error(s), 0 warning(s)
+
+✔ it-CH [complete]: overlay on it (none), 4 keys, 0 error(s), 0 warning(s)
+
+✔ es [partial]: 12548 keys, 0 error(s), 0 warning(s)
+
+0 error(s), 3 warning(s).

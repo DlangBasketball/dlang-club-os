@@ -15,6 +15,7 @@ import {
 } from "./config";
 import { resolveLocale } from "./negotiate";
 import { SOURCE_MESSAGES, getMessages } from "./messages";
+import { getClientMessages } from "./client-catalog";
 import { createTranslator, type Messages, type Translator } from "./translator";
 import { tenantLocaleSettingsFromRows, type TenantLocaleSettings } from "./tenant-settings";
 import { createFormatter, type Formatter } from "@/lib/format";
@@ -120,14 +121,19 @@ export async function getFormatter(orgId?: string | null): Promise<Formatter> {
   return createFormatter({ locale: ctx.intlLocale, currency: ctx.currency, timeZone: ctx.timeZone });
 }
 
-/** Convenience: everything at once. `const { t, f, ctx } = await getI18n();` */
+/**
+ * Convenience: everything at once. `const { t, f, ctx } = await getI18n();`
+ * `messages` is the client catalog for the public booking/registration flows
+ * (scope "flows", PERF-05), for the nested <I18nProvider> those pages render
+ * with the club's own locale context; `t` uses the full catalog.
+ */
 export async function getI18n(orgId?: string | null): Promise<{ t: Translator; f: Formatter; ctx: LocaleContext; messages: Messages }> {
   const ctx = await getLocaleContext(orgId);
-  const messages = getMessages(ctx.catalogLocale);
+  const full = getMessages(ctx.catalogLocale);
   return {
     ctx,
-    messages,
-    t: createTranslator(ctx.catalogLocale, messages, SOURCE_MESSAGES, ctx.intlLocale),
+    messages: getClientMessages("flows", ctx.catalogLocale),
+    t: createTranslator(ctx.catalogLocale, full, SOURCE_MESSAGES, ctx.intlLocale),
     f: createFormatter({ locale: ctx.intlLocale, currency: ctx.currency, timeZone: ctx.timeZone }),
   };
 }

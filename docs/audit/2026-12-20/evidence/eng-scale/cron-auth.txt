@@ -1,0 +1,6 @@
+/api/billing/cron no-auth: 401  forged: 401
+/api/club-admin/cron no-auth: 401  forged: 401
+/api/messaging/cron no-auth: 401  forged: 401
+/api/family/cron no-auth: 401  forged: 401
+/api/platform/cron/usage no-auth: 401  forged: 401
+/api/platform/cron/upgrades no-auth: 401  forged: 401

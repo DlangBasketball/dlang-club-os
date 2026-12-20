@@ -25,6 +25,7 @@ import { AddPlayerForm, RosterRowActions } from "@/components/attendance/admin/r
 import { SessionHistoryList, SheetStateBadge, TotalsSummary } from "@/components/attendance/admin/views";
 import { PlacePlayersPanel } from "@/components/teams/place-players";
 import { getPlaceableAthletes } from "@/lib/data/team-requests";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -44,7 +45,7 @@ type SP = { tab?: string; on?: string; from?: string; to?: string; season?: stri
  */
 export default async function TeamDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   const [tenant, { t: tr, f }] = await Promise.all([getTenant(), getI18n()]);
-  const LABELS = labelsFor(tenant.terminology);
+  const LABELS = labelsFor(localizeTerminology(tenant.terminology, tr));
   const { id } = await params;
   const sp = await searchParams;
   const initialTab: Tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as Tab) : "roster";

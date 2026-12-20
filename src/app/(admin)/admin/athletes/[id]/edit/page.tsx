@@ -9,10 +9,11 @@ import { LicenceForm } from "@/components/athlete/licence-form";
 import { SponsorshipFields } from "@/components/athlete/sponsorship-form";
 import { PhotoManager } from "@/components/athlete/photo-manager";
 import { AthleteProgrammes, AthleteConsents } from "@/components/athlete/athlete-records";
-import { getAthleteDetail } from "@/lib/data/athletes";
+import { getAthleteDetail, getPendingMedicalSubmission } from "@/lib/data/athletes";
+import { ResolveFlagForm } from "@/components/attendance/admin/actions";
 import { getAthleteEditContext } from "@/lib/data/people-edit";
 import { getSessionUser } from "@/lib/auth/get-user";
-import { getTranslations } from "@/lib/i18n/server";
+import { getI18n } from "@/lib/i18n/server";
 import { signAthletePhotos } from "@/lib/people/server";
 import { PlayerTeamsCard } from "@/components/teams/player-teams-card";
 import { CoverImage } from "@/components/media/cover-image";
@@ -21,7 +22,7 @@ import { getPlayerTeams, getTeamPickerOptions } from "@/lib/data/player-profile"
 
 export default async function EditAthletePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [{ data, error }, user, t] = await Promise.all([getAthleteDetail(id), getSessionUser(), getTranslations()]);
+  const [{ data, error }, user, { t, f }] = await Promise.all([getAthleteDetail(id), getSessionUser(), getI18n()]);
   if (error) return <ErrorState title={t("common.error")} message={error} />;
   if (!data) notFound();
   const a = data.athlete;
@@ -31,14 +32,24 @@ export default async function EditAthletePage({ params }: { params: Promise<{ id
     return <ErrorState title={t("editPeople.errors.forbidden")} message={t("editPeople.readOnly")} />;
   }
 
-  const [ctx, photos, cover, teams, teamOptions, sports] = await Promise.all([
+  const [ctx, photos, cover, teams, teamOptions, sports, submission] = await Promise.all([
     getAthleteEditContext(id, a.familyId),
     signAthletePhotos([{ id: a.id, photoPath: a.photoPath }], a.orgId),
     getAthleteCover(a.id),
     getPlayerTeams(a.id),
     getTeamPickerOptions(),
     getSportsProfile(id),
+    getPendingMedicalSubmission(id),
   ]);
+  const submitted = submission
+    ? ([
+        ["allergies", submission.allergies],
+        ["conditions", submission.conditions],
+        ["notes", submission.notes],
+        ["emergencyName", submission.emergencyContactName],
+        ["emergencyPhone", submission.emergencyContactPhone],
+      ] as const).filter(([, v]) => !!v)
+    : [];
   const num = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
 
   return (
@@ -94,7 +105,27 @@ export default async function EditAthletePage({ params }: { params: Promise<{ id
 
       <AthleteProgrammes athleteId={id} registrations={ctx.registrations} teams={ctx.teams} programs={ctx.programs} showTeams={false} />
 
-      <div id="medical" className="scroll-mt-6">
+      <div id="medical" className="scroll-mt-6 space-y-4">
+        {submission && (
+          <Card className="max-w-2xl border-warning">
+            <CardHeader><CardTitle>{t("editPeople.medicalSubmission.title")}</CardTitle></CardHeader>
+            <CardBody className="space-y-3">
+              <p className="text-xs text-text-muted">{t("editPeople.medicalSubmission.hint")}</p>
+              <p className="text-xs text-text-muted">
+                {t("editPeople.medicalSubmission.submittedOn", { date: f.dateTime(submission.updatedAt), count: f.number(submission.submissionCount) })}
+              </p>
+              <dl className="grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr]">
+                {submitted.map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-xs font-medium text-text-muted">{t.dynamic(`editPeople.medical.${k}`, undefined, k)}</dt>
+                    <dd className="whitespace-pre-wrap text-sm text-text">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <ResolveFlagForm flagId={submission.flagId} />
+            </CardBody>
+          </Card>
+        )}
         <MedicalForm
           athleteId={id}
           initial={

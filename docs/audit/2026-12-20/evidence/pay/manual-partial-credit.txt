@@ -1,0 +1,53 @@
+BEGIN
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}
+(1 row)
+
+SET
+ ?column? |                                                          record_manual_payment                                                           
+----------+------------------------------------------------------------------------------------------------------------------------------------------
+ partial  | {"status": "partially_paid", "invoice_id": "1928f856-c8f8-40dc-94ec-c98af1c3ae14", "payment_id": "e380baa1-0f0e-40f0-8065-8c6924a5e576"}
+(1 row)
+
+   ?column?   |                                                          record_manual_payment                                                           
+--------------+------------------------------------------------------------------------------------------------------------------------------------------
+ dup same ref | {"status": "partially_paid", "invoice_id": "1928f856-c8f8-40dc-94ec-c98af1c3ae14", "payment_id": "469147a1-3abb-4860-9ae6-dd3c1874b546"}
+(1 row)
+
+     status     | total_chf | adjustments_total 
+----------------+-----------+-------------------
+ partially_paid |   1490.00 |              0.00
+(1 row)
+
+  ?column?   |                                                       issue_invoice_adjustment                                                        
+-------------+---------------------------------------------------------------------------------------------------------------------------------------
+ credit note | {"amount": 200.00, "number": "DL-2026-0229-CN1", "status": "partially_paid", "adjustment_id": "b54402cb-222c-4db5-8313-d26b94520b5a"}
+(1 row)
+
+     status     | total_chf | adjustments_total 
+----------------+-----------+-------------------
+ partially_paid |   1490.00 |           -200.00
+(1 row)
+
+ ?column? |                                                     record_manual_payment                                                      
+----------+--------------------------------------------------------------------------------------------------------------------------------
+ rest     | {"status": "paid", "invoice_id": "1928f856-c8f8-40dc-94ec-c98af1c3ae14", "payment_id": "83758992-9a40-40d3-928f-914275d0cadf"}
+(1 row)
+
+ status | paid 
+--------+------
+ paid   | t
+(1 row)
+
+psql:money.sql:12: ERROR:  INVALID_METHOD
+CONTEXT:  PL/pgSQL function record_manual_payment(uuid,numeric,text,text,text) line 12 at RAISE
+ROLLBACK
+(1 row)
+
+    ?column?     |                                                     record_manual_payment                                                      
+-----------------+--------------------------------------------------------------------------------------------------------------------------------
+ overpay attempt | {"status": "paid", "invoice_id": "1928f856-c8f8-40dc-94ec-c98af1c3ae14", "payment_id": "392e3573-37d8-4929-81c6-63f946c5fed6"}
+(1 row)
+
+ROLLBACK

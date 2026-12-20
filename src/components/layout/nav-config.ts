@@ -1,4 +1,4 @@
-import { Globe, CalendarCheck, ClipboardCheck, NotebookPen, Timer, LayoutDashboard, Users, UserCircle, CalendarRange, ClipboardList, FileText, CreditCard, CheckSquare, Dumbbell, Settings, CalendarClock, Home, Receipt, FolderOpen, Mail, type LucideIcon, Bell, ShieldCheck, Sparkles, Shield, CalendarDays, BarChart3, Upload, UserCog, Percent, Tent, Coins, Wallet, TrendingUp, MessagesSquare, Megaphone, Inbox, ShoppingBag, Trophy, MapPin, ClipboardPen, FilePen, ListOrdered, Repeat, Images, Boxes, Landmark, Shirt, IdCard, Hourglass, Award, BadgeCheck, HeartPulse, HandHeart, Car, UserPlus, GraduationCap, Lock, Split, BookOpenCheck, Undo2, ArchiveRestore, Medal, School, MoreHorizontal } from "lucide-react";
+import { Globe, CalendarCheck, ClipboardCheck, NotebookPen, Timer, LayoutDashboard, Users, UserCircle, CalendarRange, ClipboardList, FileText, CreditCard, CheckSquare, Dumbbell, Settings, CalendarClock, Home, Receipt, FolderOpen, Mail, type LucideIcon, Bell, ShieldCheck, Sparkles, Shield, CalendarDays, BarChart3, Upload, UserCog, Percent, Tent, Coins, Wallet, TrendingUp, MessagesSquare, Megaphone, Inbox, ShoppingBag, Trophy, MapPin, ClipboardPen, FilePen, ListOrdered, Repeat, Images, Boxes, Landmark, Shirt, IdCard, Hourglass, Award, BadgeCheck, HeartPulse, HandHeart, Car, UserPlus, GraduationCap, Lock, Split, BookOpenCheck, Undo2, ArchiveRestore, Medal, School, MoreHorizontal, LifeBuoy } from "lucide-react";
 import type { NamespaceKey } from "@/lib/i18n/translator";
 
 export type NavKey = "admin" | "coach" | "parent" | "player";
@@ -195,6 +195,9 @@ export const NAV: Record<NavKey, NavItem[]> = {
     { label: "Messages", labelKey: "messages", href: "/parent/messages", icon: MessagesSquare },
     // Canonical list; the athlete pages keep their /parent/children/<id> addresses (bookmarks keep working).
     { label: "My athletes", labelKey: "myAthletes", href: "/parent/athletes", icon: UserCircle, aliases: ["/parent/children"] },
+    // Invoices sit on the phone bottom bar (first 4 entries): a parent reaches an
+    // open invoice in one tap (UX-20). Family moves into "More".
+    { label: "Invoices", labelKey: "invoices", href: "/parent/invoices", icon: Receipt },
     { label: "Family", labelKey: "family", href: "/parent/family", icon: Users },
     { label: "My training", labelKey: "myTraining", href: "/parent/development", icon: TrendingUp },
     { label: "Schedule", labelKey: "schedule", href: "/parent/schedule", icon: CalendarDays },
@@ -205,7 +208,6 @@ export const NAV: Record<NavKey, NavItem[]> = {
     { label: "Club programmes", labelKey: "clubProgrammes", href: "/parent/club-programmes", icon: Shield },
     { label: "Waiting lists", labelKey: "waitlists", href: "/parent/waitlist", icon: Hourglass },
     { label: "Membership", labelKey: "membership", href: "/parent/membership", icon: IdCard },
-    { label: "Invoices", labelKey: "invoices", href: "/parent/invoices", icon: Receipt },
     { label: "Payment plans & autopay", labelKey: "paymentPlans", href: "/parent/payment-plans", icon: ListOrdered },
     { label: "Cancellations & refunds", labelKey: "refunds", href: "/parent/refunds", icon: Undo2 },
     { label: "Bookings", labelKey: "bookings", href: "/parent/bookings", icon: Dumbbell },
@@ -214,6 +216,7 @@ export const NAV: Record<NavKey, NavItem[]> = {
     { label: "Incidents", labelKey: "incidents", href: "/parent/incidents", icon: HeartPulse },
     { label: "Notifications", labelKey: "notifications", href: "/parent/notifications", icon: Bell },
     { label: "Account", labelKey: "account", href: "/parent/account", icon: Settings },
+    { label: "Help & support", labelKey: "support", href: "/parent/support", icon: LifeBuoy },
     { label: "Privacy & data", labelKey: "privacy", href: "/parent/privacy", icon: Lock },
     { label: "Player journey", labelKey: "journey", href: "/parent/journey", icon: GraduationCap },
     { label: "Documents", labelKey: "documents", href: "/parent/documents", icon: FolderOpen },

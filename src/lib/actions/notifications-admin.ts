@@ -9,6 +9,7 @@ import { getOrgEmailContext } from "@/lib/email/org-context";
 import { pickBillingRecipients } from "@/lib/family/billing";
 import { familyAdminDb } from "@/lib/family/db";
 import { VISIBLE_FAMILY_STATUS } from "@/lib/people/person-delete";
+import { announcementEmailRecipients } from "@/lib/notifications/announcement-recipients";
 
 export type BulkResult = { ok: true; sent: number; failed: number; inApp: number; targets: number } | { ok: false; error: string };
 
@@ -92,16 +93,28 @@ export async function broadcastAnnouncement(input: { title: string; message: str
 
   const fams = (await admin.from("families").select("id").eq("org_id", me.orgId).eq("status", VISIBLE_FAMILY_STATUS)).data ?? [];
   const famIds = fams.map((f) => f.id);
-  const members = famIds.length ? (await admin.from("family_members").select("profile_id").in("family_id", famIds)).data ?? [] : [];
+  // familyAdminDb: typed with family_members.receives_emails (service role, families of this org only).
+  const members = famIds.length
+    ? ((await familyAdminDb().from("family_members").select("profile_id,receives_emails").in("family_id", famIds)).data ?? []) as { profile_id: string; receives_emails: boolean | null }[]
+    : [];
   const profIds = Array.from(new Set(members.map((m) => m.profile_id)));
   if (profIds.length === 0) return { ok: true, sent: 0, failed: 0, inApp: 0, targets: 0 };
-  const profs = (await admin.from("profiles").select("id,full_name,email").in("id", profIds)).data ?? [];
+  const [{ data: profData }, { data: prefData }] = await Promise.all([
+    admin.from("profiles").select("id,full_name,email").in("id", profIds),
+    input.email
+      ? admin.from("notification_preferences").select("profile_id,channels").in("profile_id", profIds)
+      : Promise.resolve({ data: [] as { profile_id: string; channels: unknown }[] }),
+  ]);
+  const profs = profData ?? [];
+  // E-mail only to people who did not opt out (announcements e-mail switch,
+  // family link receives_emails); in-app is always recorded.
+  const emailTo = announcementEmailRecipients({ sendEmail: input.email, people: profs, memberships: members, prefs: prefData ?? [] });
 
   const rows = profs.map((p) => ({
     orgId: me.orgId as string,
     type: "announcement" as const,
     recipientProfileId: p.id,
-    toEmail: input.email ? p.email : null,
+    toEmail: emailTo.has(p.id) ? p.email : null,
     vars: { parent_name: p.full_name ?? undefined, title: input.title, message: input.message } as NotifVars,
   }));
   const res = await dispatchMany(rows);

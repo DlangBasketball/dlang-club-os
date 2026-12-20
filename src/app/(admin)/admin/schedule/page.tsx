@@ -61,24 +61,24 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">
-          <Link href={q({ week: addDays(start, -step) })} aria-label="Previous"><Button size="icon" variant="secondary" className="h-9 w-9"><ChevronLeft className="h-4 w-4" /></Button></Link>
-          <Link href={q({ week: dayKey(new Date()) })}><Button size="sm" variant="secondary" className="h-9">Today</Button></Link>
-          <Link href={q({ week: addDays(start, step) })} aria-label="Next"><Button size="icon" variant="secondary" className="h-9 w-9"><ChevronRight className="h-4 w-4" /></Button></Link>
+          <Link href={q({ week: addDays(start, -step) })} aria-label={ts("adminSchedule.previous")}><Button size="icon" variant="secondary" className="h-9 w-9"><ChevronLeft className="h-4 w-4" /></Button></Link>
+          <Link href={q({ week: dayKey(new Date()) })}><Button size="sm" variant="secondary" className="h-9">{ts("adminSchedule.today")}</Button></Link>
+          <Link href={q({ week: addDays(start, step) })} aria-label={ts("adminSchedule.next")}><Button size="icon" variant="secondary" className="h-9 w-9"><ChevronRight className="h-4 w-4" /></Button></Link>
         </div>
         <span className="text-sm font-medium text-ink">{fmtDayKey(start)} – {fmtDayKey(end)}</span>
         <div className="ml-auto flex items-center gap-2">
           <div className="flex rounded border border-line p-0.5 text-xs">
             {(["week", "list"] as const).map((v) => (
-              <Link key={v} href={q({ view: v })} className={cn("rounded px-3 py-1.5 capitalize", view === v ? "bg-maroon text-inverse" : "text-ink-2 hover:text-ink")}>{v}</Link>
+              <Link key={v} href={q({ view: v })} className={cn("rounded px-3 py-1.5", view === v ? "bg-maroon text-inverse" : "text-ink-2 hover:text-ink")}>{v === "week" ? ts("adminSchedule.viewWeek") : ts("adminSchedule.viewList")}</Link>
             ))}
           </div>
           <form method="get" className="flex items-center gap-2">
             <input type="hidden" name="view" value={view} /><input type="hidden" name="week" value={start} />
-            <select name="team" defaultValue={teamFilter ?? ""} className={`${selectClass} h-9 w-48`} aria-label="Team filter">
-              <option value="">All teams</option>
+            <select name="team" defaultValue={teamFilter ?? ""} className={`${selectClass} h-9 w-48`} aria-label={ts("adminSchedule.teamFilter")}>
+              <option value="">{ts("adminSchedule.allTeams")}</option>
               {(teams.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
-            <Button size="sm" variant="secondary" type="submit" className="h-9">Apply</Button>
+            <Button size="sm" variant="secondary" type="submit" className="h-9">{ts("adminSchedule.apply")}</Button>
           </form>
         </div>
       </div>

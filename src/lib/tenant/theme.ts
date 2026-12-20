@@ -1,4 +1,4 @@
-import { DEFAULT_BRANDING } from "./defaults";
+import { DEFAULT_BRANDING, DEFAULT_LIGHT_COLORS } from "./defaults";
 import type { TenantBranding, TenantColors } from "./types";
 
 /**
@@ -130,6 +130,23 @@ export function ensureContrast(fg: string, bg: string, min = 4.5): string {
 }
 
 /**
+ * ensureContrast() against every surface text can sit on (page, card,
+ * elevated card): adjusts against the one with the lowest contrast, so the
+ * colour passes on all of them (UX-11: brand red on cards was 3.99:1).
+ */
+export function ensureContrastOnAll(fg: string, bgs: string[], min = 4.5): string {
+  let out = normalizeHex(fg);
+  // Each pass fixes the surface with the lowest contrast; surfaces of one
+  // palette share a polarity, so this converges in one or two passes.
+  for (let i = 0; i < bgs.length; i++) {
+    const worst = bgs.reduce((w, b) => (contrastRatio(out, b) < contrastRatio(out, w) ? b : w), bgs[0]);
+    if (contrastRatio(out, worst) >= min) break;
+    out = ensureContrast(out, worst, min);
+  }
+  return out;
+}
+
+/**
  * Map branding -> CSS variables, using the design-system token contract
  * (docs/design/DESIGN_SYSTEM.md: --brand-primary, --bg, --surface, --text,
  * ...). The layout writes these as an inline style on <html>, which beats
@@ -142,31 +159,34 @@ export function brandingToCssVars(b: TenantBranding): Record<string, string> {
   const c = sanitizeColors(b.colors);
   const dark = luminance(c.background) < 0.2;
   const onPrimary = readableOn(c.primary);
+  const surfaceElevated = mix(c.surface, c.text, dark ? 0.05 : 0.04);
+  // Text tokens must read on the page, on cards and on elevated cards.
+  const surfaces = [c.background, c.surface, surfaceElevated];
   const vars: Record<string, string> = {
     // Brand
     "--brand-primary": c.primary,
     "--brand-primary-dark": c.primaryDark,
     "--brand-primary-deep": mix(c.primary, c.background, dark ? 0.82 : 0.88),
     "--brand-primary-contrast": onPrimary,
-    "--brand-primary-text": ensureContrast(c.primary, c.background),
+    "--brand-primary-text": ensureContrastOnAll(c.primary, surfaces),
     "--brand-accent": c.accent,
     "--brand-accent-dark": mix(c.accent, "#000000", 0.2),
     "--brand-accent-contrast": readableOn(c.accent),
-    "--brand-accent-text": ensureContrast(c.accent, c.background),
+    "--brand-accent-text": ensureContrastOnAll(c.accent, surfaces),
     // Surfaces
     "--bg": c.background,
     "--bg-secondary": mix(c.background, c.text, dark ? 0.035 : 0.025),
     "--surface": c.surface,
-    "--surface-elevated": mix(c.surface, c.text, dark ? 0.05 : 0.04),
+    "--surface-elevated": surfaceElevated,
     "--surface-input": mix(c.surface, c.text, dark ? 0.03 : 0.02),
     "--border": mix(c.background, c.text, dark ? 0.12 : 0.13),
     "--border-soft": mix(c.background, c.text, dark ? 0.09 : 0.08),
     "--border-strong": mix(c.background, c.text, dark ? 0.18 : 0.2),
-    // Text (muted shades kept at AA on the background)
+    // Text (muted shades kept at AA on the page, cards and elevated cards)
     "--text": c.text,
-    "--text-secondary": ensureContrast(mix(c.text, c.background, 0.27), c.background),
-    "--text-muted": ensureContrast(mix(c.text, c.background, 0.4), c.background),
-    "--text-subtle": ensureContrast(mix(c.text, c.background, 0.45), c.background),
+    "--text-secondary": ensureContrastOnAll(mix(c.text, c.background, 0.27), surfaces),
+    "--text-muted": ensureContrastOnAll(mix(c.text, c.background, 0.4), surfaces),
+    "--text-subtle": ensureContrastOnAll(mix(c.text, c.background, 0.45), surfaces),
     "--text-disabled": mix(c.text, c.background, 0.62),
     "--text-inverse": onPrimary,
     // Derived tints (also computed in globals.css; set here so a scoped
@@ -185,6 +205,25 @@ export function brandingToCssVars(b: TenantBranding): Record<string, string> {
     vars[`--font-${k}`] = `"${f}", ${fallback}`;
   });
   return vars;
+}
+
+/**
+ * The tenant palette in a given scheme (UX-18). Brand hues (primary, accent)
+ * always stay the club's; when the user picks the opposite scheme to the
+ * club's palette, page/card/text colours come from the default palette of
+ * that scheme and every "-text" token is re-checked for contrast against it.
+ */
+export function brandingForScheme(b: TenantBranding, scheme: "dark" | "light"): TenantBranding {
+  const dark = isDarkPalette(b);
+  if ((scheme === "dark") === dark) return b;
+  const base = scheme === "light" ? DEFAULT_LIGHT_COLORS : DEFAULT_BRANDING.colors;
+  const c = sanitizeColors(b.colors);
+  return { ...b, darkMode: scheme === "dark", colors: { ...c, background: base.background, surface: base.surface, text: base.text } };
+}
+
+/** CSS declarations ("--a:x;--b:y") for a <style> rule (values are validated colours / whitelisted fonts). */
+export function cssVarsDeclarations(vars: Record<string, string>): string {
+  return Object.entries(vars).map(([k, v]) => `${k}:${v.replace(/[<>{}]/g, "")}`).join(";");
 }
 
 /** True when the palette's background is dark (drives `color-scheme`). */

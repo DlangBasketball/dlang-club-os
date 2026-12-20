@@ -1,0 +1,8 @@
+ ✓ tests/unit/tenant-match.test.ts (5 tests) 9ms
+ ✓ tests/unit/upgrades-jobs.test.ts (3 tests) 9ms
+
+ Test Files  12 passed (12)
+      Tests  193 passed (193)
+   Start at  04:23:09
+   Duration  3.10s (transform 1.93s, setup 0ms, collect 5.18s, tests 495ms, environment 2ms, prepare 1.08s)
+

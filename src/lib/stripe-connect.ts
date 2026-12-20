@@ -7,6 +7,10 @@ import { stripeMethodTypes, type AvailableMethod } from "@/lib/payments/methods"
 import type { OrgPaymentProfile } from "@/lib/payments/settings";
 import { expressCapabilities, twintCapabilityEnabled } from "@/lib/payments/connect-capabilities";
 import { orgReturnOrigin } from "@/lib/tenant/return-origin";
+import { platformFallbackAllowed } from "@/lib/payments/connect-policy";
+import {
+  blocksNewCheckout, checkoutExpiresAt, checkoutIdempotencyKey, payerTag, planCheckout, type StoredSession,
+} from "@/lib/payments/checkout-reuse";
 
 /**
  * Stripe Connect for club fee collection.
@@ -17,9 +21,9 @@ import { orgReturnOrigin } from "@/lib/tenant/return-origin";
  * record and is paid out directly; the platform takes an `application_fee_amount`
  * resolved per SaaS plan by public.resolve_application_fee().
  *
- * Founding-club / single-tenant fallback: with no connected account and
- * STRIPE_CONNECT_REQUIRED != "true", charges go to the platform account (the
- * pre-Connect behaviour).
+ * No platform-account fallback in production (PAY-20): a club without its own
+ * connected account cannot be charged. Only local test mode may opt out
+ * (STRIPE_CONNECT_REQUIRED=false AND a test secret key; connect-policy.ts).
  *
  * Return links (Checkout success/cancel, onboarding refresh/return) point at
  * the org's own host (orgReturnOrigin), because auth cookies are per host.
@@ -158,7 +162,54 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
   const stripe = getStripe();
   if (!stripe) throw new Error("Online payments aren't configured yet");
   const { profile } = input;
+  assertClubAccount(profile);
   const amountMinor = toMinorUnits(input.amount, input.currency);
+  const currency = input.currency.toUpperCase();
+  const now = Date.now();
+  const req = { invoiceId: input.invoiceId, installmentId: input.installmentId ?? null, accountId: profile.stripeAccountId, amountMinor, currency, now };
+
+  // PAY-10: one payable session per invoice. Reuse the open one for the same
+  // amount; expire the others; refuse while a completed one is being booked.
+  const admin = createAdminClient();
+  const { data: rows } = await admin.from("invoice_checkout_sessions")
+    .select("stripe_session_id,installment_id,stripe_account_id,amount_minor,currency,url,status,expires_at")
+    .eq("org_id", profile.orgId).eq("invoice_id", input.invoiceId).eq("status", "open");
+  const plan = planCheckout((rows ?? []) as StoredSession[], req);
+  if (plan.kind === "nothing_due") throw new CheckoutRefused("NOTHING_DUE");
+  const markStatus = async (id: string, status: "complete" | "expired") => {
+    await admin.from("invoice_checkout_sessions").update({ status }).eq("org_id", profile.orgId).eq("stripe_session_id", id);
+  };
+  const opts = connectOptions(profile);
+  // Every stored open session is checked at Stripe (the source of truth).
+  const toCheck = plan.kind === "reuse" ? [plan.session, ...plan.expire] : plan.expire;
+  let reusable: string | null = null;
+  for (const row of toCheck) {
+    let live: Stripe.Checkout.Session | null = null;
+    try { live = await stripe.checkout.sessions.retrieve(row.stripe_session_id, opts); } catch { live = null; }
+    if (!live || live.status === "expired") { await markStatus(row.stripe_session_id, "expired"); continue; }
+    if (live.status === "complete") {
+      await markStatus(row.stripe_session_id, "complete");
+      if (blocksNewCheckout(live, amountMinor, now)) throw new CheckoutRefused("PAYMENT_IN_PROGRESS");
+      continue;
+    }
+    if (plan.kind === "reuse" && row === plan.session && live.url) { reusable = live.url; continue; }
+    try {
+      await stripe.checkout.sessions.expire(row.stripe_session_id, {}, opts);
+      await markStatus(row.stripe_session_id, "expired");
+    } catch (err) {
+      // Completed in the meantime: never open a second payable session.
+      const again = await stripe.checkout.sessions.retrieve(row.stripe_session_id, opts).catch(() => null);
+      if (again?.status === "complete") {
+        await markStatus(row.stripe_session_id, "complete");
+        if (blocksNewCheckout(again, amountMinor, now)) throw new CheckoutRefused("PAYMENT_IN_PROGRESS");
+      } else {
+        console.warn("[stripe] could not expire checkout session:", (err as Error).message);
+        throw new Error("Could not replace the open checkout session");
+      }
+    }
+  }
+  if (reusable) return reusable;
+
   const fee = profile.stripeAccountId ? await applicationFee(profile.orgId, amountMinor) : 0;
   const metadata: Record<string, string> = { invoice_id: input.invoiceId, org_id: profile.orgId };
   if (input.installmentId) metadata.installment_id = input.installmentId;
@@ -172,7 +223,7 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
       {
         quantity: 1,
         price_data: {
-          currency: input.currency.toLowerCase(),
+          currency: currency.toLowerCase(),
           unit_amount: amountMinor,
           product_data: { name: label },
         },
@@ -181,6 +232,7 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
     customer_email: input.customerEmail ?? undefined,
     locale: "auto",
     metadata,
+    expires_at: checkoutExpiresAt(now),
     payment_intent_data: {
       metadata,
       description: label,
@@ -189,22 +241,48 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
     success_url: `${back}?paid=1`,
     cancel_url: back,
   };
+  const payer = payerTag(input.customerEmail);
+  const remember = async (session: Stripe.Checkout.Session) => {
+    if (!session.url) return;
+    const { error } = await admin.from("invoice_checkout_sessions").upsert({
+      org_id: profile.orgId, invoice_id: input.invoiceId, installment_id: input.installmentId ?? null,
+      stripe_session_id: session.id, stripe_account_id: profile.stripeAccountId, amount_minor: amountMinor, currency,
+      url: session.url, status: "open", expires_at: new Date((session.expires_at ?? checkoutExpiresAt(now)) * 1000).toISOString(),
+    }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
+    if (error) console.warn("[stripe] could not store checkout session:", error.message);
+  };
 
   const types = stripeMethodTypes(input.methods);
   if (types.length) {
     try {
       const s = await stripe.checkout.sessions.create(
         { ...base, payment_method_types: types },
-        connectOptions(profile),
+        connectOptions(profile, checkoutIdempotencyKey(req, "types", payer)),
       );
-      if (s.url) return s.url;
+      if (s.url) { await remember(s); return s.url; }
     } catch (err) {
       console.warn("[stripe] explicit payment_method_types rejected, using automatic methods:", (err as Error).message);
     }
   }
-  const s = await stripe.checkout.sessions.create(base, connectOptions(profile));
+  const s = await stripe.checkout.sessions.create(base, connectOptions(profile, checkoutIdempotencyKey(req, "auto", payer)));
   if (!s.url) throw new Error("Could not start checkout");
+  await remember(s);
   return s.url;
+}
+
+/** A checkout the server refuses on purpose (nothing due, payment already being booked). */
+export class CheckoutRefused extends Error {
+  constructor(public readonly code: "NOTHING_DUE" | "PAYMENT_IN_PROGRESS" | "CONNECT_REQUIRED") {
+    super(code);
+    this.name = "CheckoutRefused";
+  }
+}
+
+/** PAY-20: club money is charged on the club's own connected account only. */
+export function assertClubAccount(profile: OrgPaymentProfile): void {
+  if (profile.stripeAccountId) return;
+  if (platformFallbackAllowed(process.env.STRIPE_CONNECT_REQUIRED, process.env.STRIPE_SECRET_KEY)) return;
+  throw new CheckoutRefused("CONNECT_REQUIRED");
 }
 
 /**
@@ -219,7 +297,9 @@ export async function createInvoicePaymentIntent(
   const stripe = getStripe();
   if (!stripe) throw new Error("Online payments aren't configured yet");
   const { profile } = input;
+  assertClubAccount(profile);
   const amountMinor = toMinorUnits(input.amount, input.currency);
+  if (amountMinor <= 0) throw new CheckoutRefused("NOTHING_DUE");
   const fee = profile.stripeAccountId ? await applicationFee(profile.orgId, amountMinor) : 0;
 
   const pi = await stripe.paymentIntents.create(

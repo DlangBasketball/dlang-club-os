@@ -64,7 +64,7 @@ export async function SeasonMemberships({ rows, seasons, teams, filters, error }
 
         {error ? <p role="alert" className="text-sm text-danger">{t("playerBilling.errors.loadFailed")}</p>
           : shown.length === 0 ? <EmptyState title={t("playerBilling.list.empty")} description={t("playerBilling.list.emptyHint")} /> : (
-          <div className="overflow-x-auto rounded-md border border-border">
+          <div /* relative: sr-only (absolute) labels in cells must not escape the scroll box (UX-05) */ className="relative overflow-x-auto rounded-md border border-border">
             <table className="w-full min-w-[52rem] text-sm">
               <caption className="sr-only">{t("playerBilling.list.title")}</caption>
               <thead className="bg-surface-elevated text-left text-[11px] uppercase tracking-[0.1em] text-text-muted">

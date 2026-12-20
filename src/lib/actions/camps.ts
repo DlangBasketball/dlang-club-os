@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/auth/get-user";
 import { tenantMatchesOrg } from "@/lib/tenant/server";
 import { getTranslations } from "@/lib/i18n/server";
 import { campsDb } from "@/lib/camps/db";
+import { campHasActiveAgeGroup } from "@/lib/camps/publish-check";
 import {
   ageGroupSchema, campErrorKey, editionRow, editionSchema, firstIssueKey, priceOptionSchema, timeSlotSchema,
   type AgeGroupInput, type EditionInput, type PriceOptionInput, type TimeSlotInput,
@@ -68,6 +69,10 @@ export async function saveEdition(programId: string, editionId: string | null, i
     if (!v) return fail("camps.errors.notFound", me.orgId);
   }
   const row = editionRow(p.data);
+  // OPS-13: a published week needs an age group on the camp, otherwise families reach a checkout they cannot finish.
+  if (row.status === "published" && !(await campHasActiveAgeGroup(db, me.orgId, programId))) {
+    return fail("camps.errors.publish.editionNeedsAgeGroup", me.orgId);
+  }
   if (editionId) {
     const { data, error } = await db.from("camp_editions").update(row).eq("id", editionId).eq("org_id", me.orgId).eq("program_id", programId).select("id");
     if (error) return fail(campErrorKey(error.message), me.orgId);

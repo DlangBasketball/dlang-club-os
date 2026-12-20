@@ -19,6 +19,7 @@ import { useFormat, useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translator";
 import { BasketAdder, type BasketKid } from "./basket-adder";
 import { useCampBasket } from "./use-camp-basket";
+import { SignInRequiredLink } from "@/components/forms/sign-in-required";
 
 type Parent = { name: string; email: string; phone: string; address: string; emergencyName: string; emergencyPhone: string };
 type PlanRules = { settings: PlanSettings; today: string } | null;
@@ -56,6 +57,7 @@ export function CampBasket(props: {
   const [quote, setQuote] = React.useState<BasketQuoteView | null>(null);
   const [lineErrors, setLineErrors] = React.useState<Record<string, string>>({});
   const [error, setError] = React.useState<string | null>(null);
+  const [signIn, setSignIn] = React.useState(false);
   const [done, setDone] = React.useState<{ invoiceId: string; invoiceNumber: string } | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [accepted, setAccepted] = React.useState<Set<string>>(new Set());
@@ -169,7 +171,7 @@ export function CampBasket(props: {
   async function submit() {
     const v = validate();
     if (v) { setError(v); return; }
-    setSubmitting(true); setError(null); setLineErrors({});
+    setSubmitting(true); setError(null); setSignIn(false); setLineErrors({});
     const consents = Array.from(accepted);
     let res: BasketSubmitResult | undefined;
     if (props.mode === "parent") res = await checkoutCampBasketParent(input(), consents, instalments);
@@ -185,6 +187,7 @@ export function CampBasket(props: {
     if (!res) { setSubmitting(false); setError(t("camps.errors.generic")); return; }
     setSubmitting(false);
     setError(res.error);
+    setSignIn(!!res.signIn);
     setLineErrors(res.lineErrors ?? {});
   }
 
@@ -418,7 +421,7 @@ export function CampBasket(props: {
               activityStart={quote.firstStart} value={instalments} onChange={setInstalments} idPrefix="basket-inst" />
           )}
           <p className="flex items-center gap-2 text-xs text-ink-3"><ShieldCheck className="h-4 w-4 shrink-0 text-success" />{t("camps.register.privacy")}</p>
-          {error && <div role="alert" className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>}
+          {error && <div role="alert" className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}{signIn && <SignInRequiredLink />}</div>}
           <div className="flex flex-wrap gap-3">
             <Button onClick={submit} disabled={submitting}>{submitting ? t("registration.submitting") : t("camps.basket.checkout", { count: basket.lines.length })}</Button>
             <Button variant="ghost" disabled={submitting} onClick={() => { if (window.confirm(t("camps.basket.confirmClear"))) clear(); }}>{t("camps.basket.clear")}</Button>

@@ -1,0 +1,23 @@
+
+ RUN  v3.2.4 /home/user/dlang-club-os
+
+ ✓ tests/unit/finance-math.test.ts (20 tests) 26ms
+ ✓ tests/unit/camps-seasons-basket.test.ts (26 tests) 64ms
+ ✓ tests/unit/sponsorship.test.ts (23 tests) 115ms
+ ✓ tests/unit/camps-pricing.test.ts (30 tests) 158ms
+ ✓ tests/unit/finance-reports.test.ts (11 tests) 761ms
+   ✓ membership workbook > Monthly Report sheet: same numbers as the report rows + CHF totals  382ms
+ ✓ tests/unit/billing-foundation.test.ts (7 tests) 63ms
+ ✓ tests/unit/player-billing.test.ts (21 tests) 153ms
+ ✓ tests/unit/billing-cron.test.ts (9 tests) 48ms
+ ✓ tests/unit/swiss-payments.test.ts (27 tests) 26ms
+ ✓ tests/unit/open-invoices.test.ts (5 tests) 12ms
+ ✓ tests/unit/stripe-return-urls.test.ts (9 tests) 37ms
+ ✓ tests/unit/autopay-webhook.test.ts (10 tests) 9ms
+ ✓ tests/unit/stripe-webhook.test.ts (5 tests) 7ms
+
+ Test Files  13 passed (13)
+      Tests  203 passed (203)
+   Start at  04:17:30
+   Duration  6.06s (transform 2.69s, setup 0ms, collect 5.63s, tests 1.48s, environment 3ms, prepare 2.68s)
+

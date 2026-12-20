@@ -1,0 +1,78 @@
+{
+ "web-xmas-en": {
+  "url": "https://dlangbasketball.ch/camps/xmas-camp/",
+  "fails": [
+   "https://www.googletagmanager.com/gtag/js?id=G-CJTGG6DXNC net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://challenges.cloudflare.com/turnstile/v0/api.js net::ERR_TUNNEL_CONNECTION_FAILED",
+   "502 https://dlangbasketball.ch/wp-includes/js/dist/vendor/moment.min.js?ver=2.31.0",
+   "https://dlangbasketball.ch/wp-includes/js/dist/vendor/moment.min.js?ver=2.31.0 net::ERR_ABORTED"
+  ]
+ },
+ "web-xmas-fr": {
+  "url": "https://dlangbasketball.ch/fr/camps/camp-xmas/",
+  "fails": [
+   "https://challenges.cloudflare.com/turnstile/v0/api.js net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://www.googletagmanager.com/gtag/js?id=G-CJTGG6DXNC net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ "app-xmas": {
+  "url": "https://app.dlangbasketball.ch/register/dlang-xmas-camp-2026-27",
+  "fails": []
+ },
+ "web-summer": {
+  "url": "https://dlangbasketball.ch/camps/summer-camps/",
+  "fails": [
+   "https://challenges.cloudflare.com/turnstile/v0/api.js net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://www.googletagmanager.com/gtag/js?id=G-CJTGG6DXNC net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ "app-summer": {
+  "url": "https://app.dlangbasketball.ch/register/dlang-summer-camp-2027",
+  "fails": [
+   "https://ppzqegrefucacpflchmz.supabase.co/storage/v1/object/public/club-media/00000000-0000-0000-0000-000000000001/covers/de856aca-9d9c-4e2d-8170-2f6e2d4bc26e.we net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ "app-camps-hub-mobile": {
+  "url": "https://app.dlangbasketball.ch/register/camps",
+  "fails": [
+   "https://ppzqegrefucacpflchmz.supabase.co/storage/v1/object/public/club-media/00000000-0000-0000-0000-000000000001/covers/8c8d5d70-7533-4084-9cd1-c58cc8dfcfde.we net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://ppzqegrefucacpflchmz.supabase.co/storage/v1/object/public/club-media/00000000-0000-0000-0000-000000000001/covers/de856aca-9d9c-4e2d-8170-2f6e2d4bc26e.we net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://ppzqegrefucacpflchmz.supabase.co/storage/v1/object/public/club-media/00000000-0000-0000-0000-000000000001/covers/5f5e2ffe-7ef7-4cf0-a72e-d3e81acf1d25.we net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ "app-club-mobile": {
+  "url": "https://app.dlangbasketball.ch/club",
+  "fails": [
+   "https://ppzqegrefucacpflchmz.supabase.co/storage/v1/object/public/club-media/00000000-0000-0000-0000-000000000001/covers/38ccd246-3714-499f-96c7-213298f7547b.we net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ "app-winter-clinic": {
+  "url": "https://app.dlangbasketball.ch/register/winter-skills-clinic-2026",
+  "fails": []
+ },
+ "web-fr-rentree": {
+  "url": "https://dlangbasketball.ch/fr/camps/camp-de-rentree/",
+  "fails": [
+   "https://challenges.cloudflare.com/turnstile/v0/api.js net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://www.googletagmanager.com/gtag/js?id=G-CJTGG6DXNC net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ "spsa-home-camps": {
+  "url": "https://swissprepsportsacademy.ch/",
+  "fails": [
+   "https://www.youtube-nocookie.com/embed/4wCTulWdIxI net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://s.w.org/images/core/emoji/17.0.2/svg/1f310.svg net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://s.w.org/images/core/emoji/17.0.2/svg/1f642.svg net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://s.w.org/images/core/emoji/17.0.2/svg/1f64f-1f3fc.svg net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://lh3.googleusercontent.com/places/ANXAkqHGmfhoXXKv9MgIjYjBvvY31MYRGzJ5KL5cKqnNsx41G6x5s_OYv-XARe_Ilzb2U5m2fL2duA_oKVrzohLCD_1n17yjP2AVdZY=s1600-w300-h300 net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ "club-home": {
+  "url": "https://dlangsportsbasketballclub.ch/",
+  "fails": [
+   "https://stats.wp.com/e-202651.js net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://stats.wp.com/s-202651.js net::ERR_TUNNEL_CONNECTION_FAILED",
+   "https://dlangsportsbasketballclub.ch/wp-content/plugins/wp-fullcalendar/includes/css/main.css?ver=1.5 net::ERR_ABORTED"
+  ]
+ }
+}

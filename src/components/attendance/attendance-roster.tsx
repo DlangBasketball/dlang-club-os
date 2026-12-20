@@ -14,7 +14,7 @@ type Status = "present" | "late" | "absent" | "excused";
 type Row = RosterEntry & { dirty?: boolean };
 
 const OPTS: { value: Status; Icon: React.ComponentType<{ className?: string }>; cls: string; sel: string }[] = [
-  { value: "present", Icon: Check, cls: "text-success border-success/40", sel: "bg-success text-white border-success" },
+  { value: "present", Icon: Check, cls: "text-success border-success/40", sel: "bg-success text-on-success border-success" },
   { value: "late", Icon: Clock, cls: "text-warning border-warning/40", sel: "bg-warning text-black border-warning" },
   { value: "absent", Icon: X, cls: "text-danger border-danger/40", sel: "bg-danger text-white border-danger" },
   { value: "excused", Icon: ShieldOff, cls: "text-ink-2 border-line", sel: "bg-ink-2 text-bg border-ink-2" },
@@ -133,7 +133,7 @@ export function AttendanceRoster({
                 {busy === "save" ? t("common.saving") : t("common.save")}
               </button>
               <button onClick={() => persist(true)} disabled={busy !== null}
-                className="rounded-lg bg-maroon px-5 py-2.5 text-sm font-semibold text-white active:scale-95 disabled:opacity-50">
+                className="rounded-lg bg-maroon px-5 py-2.5 text-sm font-semibold text-on-brand active:scale-95 disabled:opacity-50">
                 {busy === "submit" ? t("registration.submitting") : t("attendanceSheet.submit")}
               </button>
             </div>
@@ -167,7 +167,7 @@ export function AttendanceRoster({
                 const inj = (document.getElementById("injury-flag") as HTMLInputElement)?.checked ?? false;
                 setNote(noteRow.athleteId, text, inj);
                 setNoteFor(null);
-              }} className="rounded-lg bg-maroon px-4 py-2 text-sm font-semibold text-white">{t("attendanceSheet.saveNote")}</button>
+              }} className="rounded-lg bg-maroon px-4 py-2 text-sm font-semibold text-on-brand">{t("attendanceSheet.saveNote")}</button>
             </div>
           </div>
         </div>

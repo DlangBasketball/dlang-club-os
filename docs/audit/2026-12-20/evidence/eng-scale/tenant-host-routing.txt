@@ -1,0 +1,15 @@
+localhost:3000/ 307 title=[Club OS] brand-primary= lang=
+localhost:3000/login 200 title=[Club OS] brand-primary=--brand-primary:#DA2627 lang=en-GB
+localhost:3000/register/camps 404 title=[Club OS] brand-primary= lang=
+dlang.localhost:3000/ 200 title=[DLang OS] brand-primary=--brand-primary:#DA2627 lang=en-GB
+dlang.localhost:3000/login 200 title=[DLang OS] brand-primary=--brand-primary:#DA2627 lang=en-GB
+dlang.localhost:3000/register/camps 200 title=[DLang OS] brand-primary=--brand-primary:#DA2627 lang=en-GB
+riverside.localhost:3000/ 200 title=[Riverside High Soccer] brand-primary=--brand-primary:#1D4ED8 lang=en
+riverside.localhost:3000/login 200 title=[Riverside High Soccer] brand-primary=--brand-primary:#1D4ED8 lang=en
+riverside.localhost:3000/register/camps 200 title=[Riverside High Soccer] brand-primary=--brand-primary:#1D4ED8 lang=en
+fc-seeblick.localhost:3000/ 200 title=[Seeblick Club] brand-primary=--brand-primary:#0F7A3D lang=de-CH
+fc-seeblick.localhost:3000/login 200 title=[Seeblick Club] brand-primary=--brand-primary:#0F7A3D lang=de-CH
+fc-seeblick.localhost:3000/register/camps 200 title=[Seeblick Club] brand-primary=--brand-primary:#0F7A3D lang=de-CH
+nosuchclub.localhost:3000/ 200 title=[Club OS] brand-primary=--brand-primary:#DA2627 lang=en-GB
+nosuchclub.localhost:3000/login 200 title=[Club OS] brand-primary=--brand-primary:#DA2627 lang=en-GB
+nosuchclub.localhost:3000/register/camps 200 title=[Club OS] brand-primary=--brand-primary:#DA2627 lang=en-GB

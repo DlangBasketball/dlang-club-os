@@ -6,6 +6,8 @@
  * same-origin `next` path and returns there after authentication.
  */
 
+import { isSafeNextPath } from "@/lib/auth/safe-next";
+
 export const ENTRY_INTENTS = ["camp", "training", "join"] as const;
 export type EntryIntent = (typeof ENTRY_INTENTS)[number];
 
@@ -25,12 +27,7 @@ export function parseIntent(v: string | null | undefined): EntryIntent {
  * than 512 characters.
  */
 export function safeNext(next: string | null | undefined): string | null {
-  if (!next || next.length > 512) return null;
-  if (!/^\/(?![\/\\])/.test(next)) return null;
-  // eslint-disable-next-line no-control-regex
-  if (/[\s\\\u0000-\u001f\u007f]/.test(next)) return null;
-  if (/^\/[a-z][a-z0-9+.-]*:/i.test(next)) return null;
-  return next;
+  return isSafeNextPath(next) ? next : null;
 }
 
 /** Default destination after sign-up for an intent. */

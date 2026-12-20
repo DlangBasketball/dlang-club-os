@@ -3,6 +3,7 @@ import Script from "next/script";
 import { ChevronDown, Facebook, Globe, Instagram, Linkedin, Mail, MapPin, Phone, Youtube } from "lucide-react";
 import { ConsentGate, CookieSettingsButton } from "@/components/compliance/cookie-consent-banner";
 import { cn } from "@/lib/utils";
+import { TenantLogo } from "@/components/layout/tenant-logo";
 import { textDir, nativeLanguageName } from "@/lib/site/languages";
 import { buildNav } from "@/lib/site/nav";
 import { localizedPath } from "@/lib/site/paths";
@@ -110,8 +111,7 @@ export function SiteShell({ ctx, languages, children }: { ctx: RenderCtx; langua
         <div className={cn(WRAP, "flex h-16 items-center gap-4 lg:h-20")}>
           <a href={home} className="flex min-w-0 items-center gap-3 focus-visible:shadow-focus" aria-label={t("site.chrome.home", { club: site.tenant.name })}>
             {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- club logo (any size / SVG), small
-              <img src={logo} alt={site.tenant.name} className="h-11 w-auto max-w-[10rem] object-contain lg:h-14" />
+              <TenantLogo src={logo} alt={site.tenant.name} width={160} height={56} priority className="h-11 w-auto max-w-[10rem] object-contain lg:h-14" />
             ) : null}
             <span className={cn("site-h truncate text-lg text-text lg:text-xl", logo && "sr-only")}>{site.tenant.name}</span>
           </a>
@@ -165,8 +165,7 @@ export function SiteShell({ ctx, languages, children }: { ctx: RenderCtx; langua
         <div className={cn(WRAP, "grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4")}>
           <div>
             {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- club logo (any size / SVG), small
-              <img src={logo} alt={site.tenant.name} className="h-16 w-auto max-w-[12rem] object-contain" loading="lazy" />
+              <TenantLogo src={logo} alt={site.tenant.name} width={192} height={64} className="h-16 w-auto max-w-[12rem] object-contain" />
             ) : (
               <p className="site-h text-2xl text-text">{site.tenant.name}</p>
             )}

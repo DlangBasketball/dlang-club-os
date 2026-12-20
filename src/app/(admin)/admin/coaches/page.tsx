@@ -7,12 +7,13 @@ import { termOr } from "@/lib/tenant/terms";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { listCoaches, type CoachListItem } from "@/lib/data/coaches";
 import { COACH_STATUS_FILTERS, matchesCoachSearch, parseStatusFilter } from "@/lib/coaches/validation";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 type Row = CoachListItem & Record<string, unknown>;
 
 export default async function CoachesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const [{ t }, tenant, user, sp] = await Promise.all([getI18n(), getTenant(), getSessionUser(), searchParams]);
-  const title = termOr(tenant.terminology, "coach", t("coaches.title"), { plural: true });
+  const title = termOr(localizeTerminology(tenant.terminology, t), "coach", t("coaches.title"), { plural: true });
   const isAdmin = !!user?.roles.includes("admin");
   const res = await listCoaches();
   if (res.error !== null) {

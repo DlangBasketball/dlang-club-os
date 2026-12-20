@@ -55,6 +55,40 @@ export type Database = {
         Update: Partial<{ role: AppRole }>;
         Relationships: [];
       };
+      // One open Stripe Checkout session per invoice (20250420108000, PAY-10). Server (service role) writes only.
+      invoice_checkout_sessions: {
+        Row: {
+          id: string;
+          org_id: string;
+          invoice_id: string;
+          installment_id: string | null;
+          stripe_session_id: string;
+          stripe_account_id: string | null;
+          amount_minor: number;
+          currency: string;
+          url: string;
+          status: "open" | "complete" | "expired";
+          expires_at: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          org_id: string;
+          invoice_id: string;
+          installment_id?: string | null;
+          stripe_session_id: string;
+          stripe_account_id?: string | null;
+          amount_minor: number;
+          currency: string;
+          url: string;
+          status?: "open" | "complete" | "expired";
+          expires_at: string;
+          created_by?: string | null;
+        };
+        Update: Partial<{ status: "open" | "complete" | "expired"; url: string; expires_at: string }>;
+        Relationships: [];
+      };
       family_members: {
         Row: {
           family_id: string;
@@ -557,6 +591,28 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: Record<string, unknown>;
+        Relationships: [];
+      };
+      // SEC-01b (20250420107900): medical details typed on a public form for an
+      // existing child, pending admin review (admin-only RLS; written by RPCs only).
+      athlete_medical_submissions: {
+        Row: {
+          id: string;
+          org_id: string;
+          athlete_id: string;
+          flag_id: string;
+          allergies: string | null;
+          conditions: string | null;
+          notes: string | null;
+          emergency_contact_name: string | null;
+          emergency_contact_phone: string | null;
+          program_ids: string[];
+          submission_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
         Relationships: [];
       };
       attendance_marks: {

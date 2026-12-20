@@ -74,7 +74,8 @@ async function countUsage(orgId: string, resource: LimitResource): Promise<numbe
       .not("status", "in", HIDDEN_ATHLETE_STATUS_FILTER);
     return count ?? 0;
   }
-  const { data } = await db.from("staff_roles").select("profile_id").eq("org_id", orgId);
+  // Staff seats: admin / finance / coach only (legacy 'parent' rows are not staff), as org_within_limit().
+  const { data } = await db.from("staff_roles").select("profile_id").eq("org_id", orgId).in("role", ["admin", "finance", "coach"]);
   return new Set((data ?? []).map((r) => r.profile_id)).size;
 }
 

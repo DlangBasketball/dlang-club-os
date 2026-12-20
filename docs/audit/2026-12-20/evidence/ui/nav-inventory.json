@@ -1,0 +1,425 @@
+{
+ "adminSidebar": {
+  "groups": [
+   "JOUEURS ET FAMILLES",
+   "GESTION DU CLUB",
+   "PROGRAMMES DE SÉLECTION",
+   "CALENDRIER ET RÉSERVATIONS",
+   "FINANCES",
+   "PARAMÈTRES",
+   "PLUS"
+  ],
+  "links": [
+   [
+    "Tableau de bord",
+    "/admin/dashboard"
+   ],
+   [
+    "Players",
+    "/admin/athletes"
+   ],
+   [
+    "Parents et payeurs",
+    "/admin/families"
+   ],
+   [
+    "Inscriptions",
+    "/admin/registrations"
+   ],
+   [
+    "Validations",
+    "/admin/approvals"
+   ],
+   [
+    "Listes d'attente",
+    "/admin/waitlists"
+   ],
+   [
+    "Progression",
+    "/admin/development"
+   ],
+   [
+    "Parcours",
+    "/admin/journey"
+   ],
+   [
+    "Anciens & placements",
+    "/admin/alumni"
+   ],
+   [
+    "Covoiturage",
+    "/admin/carpool"
+   ],
+   [
+    "Équipes et effectifs",
+    "/admin/teams"
+   ],
+   [
+    "Adhésions au club",
+    "/admin/memberships"
+   ],
+   [
+    "Programmes",
+    "/admin/programs"
+   ],
+   [
+    "Présences",
+    "/admin/attendance"
+   ],
+   [
+    "Entraîneurs",
+    "/admin/coaches"
+   ],
+   [
+    "Attestations du staff",
+    "/admin/staff-compliance"
+   ],
+   [
+    "Feuilles de temps",
+    "/admin/timesheets"
+   ],
+   [
+    "Plans de cours",
+    "/admin/lesson-plans"
+   ],
+   [
+    "Lieux",
+    "/admin/locations"
+   ],
+   [
+    "Opérations",
+    "/admin/operations"
+   ],
+   [
+    "Accidents et incidents",
+    "/admin/incidents"
+   ],
+   [
+    "J+S",
+    "/admin/js"
+   ],
+   [
+    "Boutique",
+    "/admin/shop"
+   ],
+   [
+    "Sponsorings",
+    "/admin/sponsorships"
+   ],
+   [
+    "Comité",
+    "/board"
+   ],
+   [
+    "Effectifs de sélection",
+    "/admin/selection"
+   ],
+   [
+    "Tournois",
+    "/admin/selection"
+   ],
+   [
+    "Calendrier",
+    "/admin/calendar"
+   ],
+   [
+    "Réservations",
+    "/admin/bookings"
+   ],
+   [
+    "Prestations",
+    "/admin/services"
+   ],
+   [
+    "Planning",
+    "/admin/schedule"
+   ],
+   [
+    "Entraînement",
+    "/admin/training"
+   ],
+   [
+    "Factures",
+    "/admin/invoices"
+   ],
+   [
+    "Paiements et affectations",
+    "/admin/payments"
+   ],
+   [
+    "Paiements des adhésions",
+    "/admin/finance/club-membership-payments"
+   ],
+   [
+    "Paiements de sélection",
+    "/admin/finance/selection-payments"
+   ],
+   [
+    "Crédits et remboursements",
+    "/admin/credits"
+   ],
+   [
+    "Comptabilité et exports",
+    "/admin/accounting/exports"
+   ],
+   [
+    "Comptabilité",
+    "/admin/accounting"
+   ],
+   [
+    "Vue d'ensemble financière",
+    "/admin/finance"
+   ],
+   [
+    "Paiements échelonnés",
+    "/admin/payment-plans"
+   ],
+   [
+    "Cotisations récurrentes",
+    "/admin/recurring-fees"
+   ],
+   [
+    "Factures partagées",
+    "/admin/family-billing"
+   ],
+   [
+    "Réductions",
+    "/admin/discounts"
+   ],
+   [
+    "Rapports",
+    "/admin/reports"
+   ],
+   [
+    "Saisons",
+    "/admin/settings/seasons"
+   ],
+   [
+    "Tarifs et plans de paiement",
+    "/admin/payment-plans/settings"
+   ],
+   [
+    "Entités de facturation",
+    "/admin/settings/billing-entities"
+   ],
+   [
+    "Équipe et autorisations",
+    "/admin/settings/staff"
+   ],
+   [
+    "Invitations",
+    "/admin/invitations"
+   ],
+   [
+    "Paramètres du club",
+    "/admin/settings"
+   ],
+   [
+    "Disciplines",
+    "/admin/sports"
+   ],
+   [
+    "Importer",
+    "/admin/import"
+   ],
+   [
+    "Supprimés récemment",
+    "/admin/deleted"
+   ],
+   [
+    "Abonnement & extensions",
+    "/admin/upgrades"
+   ],
+   [
+    "Notifications",
+    "/admin/notifications"
+   ],
+   [
+    "Messagerie",
+    "/admin/messages"
+   ],
+   [
+    "Alertes",
+    "/admin/alerts"
+   ],
+   [
+    "Nouveaux contacts",
+    "/admin/leads"
+   ],
+   [
+    "Documents",
+    "/admin/documents"
+   ],
+   [
+    "Consentements",
+    "/admin/consents"
+   ],
+   [
+    "Formulaires",
+    "/admin/forms"
+   ],
+   [
+    "Contrats",
+    "/admin/contracts"
+   ],
+   [
+    "Médias",
+    "/admin/media"
+   ],
+   [
+    "Site web",
+    "/admin/site"
+   ]
+  ]
+ },
+ "tokens": {
+  "--bg": "#0A0A0A",
+  "--bg-secondary": "#121212",
+  "--surface": "#1A1A1A",
+  "--surface-elevated": "#252525",
+  "--text": "#F1F1F1",
+  "--text-secondary": "#B3B3B3",
+  "--text-muted": "#959595",
+  "--text-subtle": "#898989",
+  "--text-disabled": "#626262",
+  "--brand-primary": "#DA2627",
+  "--brand-primary-text": "#DE3C3D",
+  "--brand-accent-text": "#C19A45",
+  "--success-text": "#4FAE5F",
+  "--warning-text": "#D4A352",
+  "--danger-text": "#F25555",
+  "--info-text": "#7FA6F2",
+  "--success": "#4FAE5F",
+  "--brand-primary-contrast": "#FFFFFF",
+  "theme": "dark"
+ },
+ "admin": {
+  "bottom": null,
+  "header": [
+   "Ouvrir le menu",
+   "Rechercher (Ctrl+K)",
+   "9+",
+   "Ajouter une famille",
+   "Ajouter un joueur"
+  ],
+  "drawerLinks": 65
+ },
+ "coach": {
+  "bottom": [
+   "Accueil -> /coach",
+   "Entraînements du jour -> /coach/trainings",
+   "Messagerie -> /coach/messages",
+   "Pointage -> /coach/clock",
+   "Plus -> (button)"
+  ],
+  "header": [
+   "Rechercher (Ctrl+K)",
+   "3",
+   "Se déconnecter"
+  ],
+  "more": [
+   "Calendrier -> /coach/calendar",
+   "Planning -> /coach/schedule",
+   "Mon équipe -> /coach/team",
+   "Candidatures -> /coach/selection",
+   "Demandes au club -> /coach/approvals",
+   "Présences -> /coach/attendance",
+   "Disponibilités -> /coach/availability",
+   "Mes athlètes -> /coach/training",
+   "Progression -> /coach/development",
+   "Parcours -> /coach/journey",
+   "Covoiturage -> /coach/carpool",
+   "Appels -> /coach/roll-calls",
+   "Matériel -> /coach/equipment",
+   "Accidents et incidents -> /coach/incidents",
+   "Mes attestations -> /coach/compliance",
+   "Alertes -> /coach/alerts"
+  ]
+ },
+ "parent": {
+  "bottom": [
+   "Accueil -> /parent/home",
+   "Messagerie -> /parent/messages",
+   "Mes Players -> /parent/athletes",
+   "Famille -> /parent/family",
+   "Plus -> (button)"
+  ],
+  "header": [
+   "Rechercher (Ctrl+K)",
+   "9+",
+   "Se déconnecter"
+  ],
+  "more": [
+   "Mon entraînement -> /parent/development",
+   "Planning -> /parent/schedule",
+   "Covoiturage -> /parent/carpool",
+   "Calendrier -> /parent/calendar",
+   "Camps sportifs -> /parent/camps",
+   "Programmes -> /parent/programmes",
+   "Programmes du club -> /parent/club-programmes",
+   "Listes d'attente -> /parent/waitlist",
+   "Adhésion -> /parent/membership",
+   "Factures -> /parent/invoices",
+   "Paiements échelonnés -> /parent/payment-plans",
+   "Annulations et remboursements -> /parent/refunds",
+   "Réservations -> /parent/bookings",
+   "Réservations pour d'autres -> /parent/bookings/others",
+   "Présences -> /parent/attendance",
+   "Accidents et incidents -> /parent/incidents",
+   "Notifications -> /parent/notifications",
+   "Compte -> /parent/account",
+   "Confidentialité -> /parent/privacy",
+   "Parcours -> /parent/journey",
+   "Documents -> /parent/documents",
+   "Boutique -> /shop",
+   "Formulaires -> /parent/forms",
+   "Tenue -> /parent/kit",
+   "Contrats -> /parent/contracts"
+  ]
+ },
+ "player": {
+  "bottom": [
+   "Accueil -> /player/home",
+   "Présences -> /player/attendance",
+   "Réservations -> /player/bookings",
+   "Notifications -> /player/notifications"
+  ],
+  "header": [
+   "Rechercher (Ctrl+K)",
+   "2",
+   "Se déconnecter"
+  ]
+ },
+ "derrick": {
+  "bottom": [
+   "Accueil -> /coach",
+   "Entraînements du jour -> /coach/trainings",
+   "Messagerie -> /coach/messages",
+   "Pointage -> /coach/clock",
+   "Plus -> (button)"
+  ],
+  "header": [
+   "Rechercher (Ctrl+K)",
+   "9+",
+   "Se déconnecter"
+  ],
+  "more": [
+   "Calendrier -> /coach/calendar",
+   "Planning -> /coach/schedule",
+   "Mon équipe -> /coach/team",
+   "Candidatures -> /coach/selection",
+   "Demandes au club -> /coach/approvals",
+   "Présences -> /coach/attendance",
+   "Disponibilités -> /coach/availability",
+   "Mes athlètes -> /coach/training",
+   "Progression -> /coach/development",
+   "Parcours -> /coach/journey",
+   "Covoiturage -> /coach/carpool",
+   "Appels -> /coach/roll-calls",
+   "Matériel -> /coach/equipment",
+   "Accidents et incidents -> /coach/incidents",
+   "Mes attestations -> /coach/compliance",
+   "Alertes -> /coach/alerts"
+  ]
+ }
+}

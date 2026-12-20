@@ -49,6 +49,7 @@ export function OpsForm({
   columns?: 1 | 2 | 3;
   className?: string;
 }) {
+  const formUid = React.useId();
   const t = useT();
   const f = useFormat();
   const router = useRouter();
@@ -98,7 +99,9 @@ export function OpsForm({
     >
       <div className={cn("grid grid-cols-1 gap-3", grid)}>
         {fields.map((field) => {
-          const id = `ops-${field.name}`;
+          // Unique per form: several OpsForms on one page share field names, and a
+          // duplicate id left every later field without a label (UX-14).
+          const id = `ops-${formUid}-${field.name}`;
           const dv = field.defaultValue;
           if (field.type === "hidden") return <input key={field.name} type="hidden" name={field.name} defaultValue={dv == null ? "" : String(dv)} />;
           if (field.type === "checkbox") {

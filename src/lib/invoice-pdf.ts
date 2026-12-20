@@ -15,8 +15,10 @@ function defaultI18n(currency?: string): PdfI18n {
 
 export type QrBillSection = {
   payload: string; // Swiss Payment Code (SPC) string
-  iban: string;
-  reference: string; // formatted for display
+  iban: string; // grouped in blocks of 4 for display
+  reference: string; // formatted for display (empty: no reference)
+  /** Unstructured message (e.g. the invoice number), shown as "Additional information". */
+  additionalInfo?: string | null;
   creditorLines: string[];
   debtorLines: string[];
   amount: number;
@@ -103,6 +105,8 @@ export function paymentFooterText(methods: { key: string; label: string; via: "s
   return t("pdf.payment.contact");
 }
 const INK = rgb(0.1, 0.1, 0.1);
+/** Millimetres to PDF points. */
+const mm = (n: number) => (n * 72) / 25.4;
 const MUTE = rgb(0.45, 0.45, 0.45);
 const LINE = rgb(0.85, 0.85, 0.85);
 
@@ -198,51 +202,110 @@ export async function buildInvoicePdf(d: InvoicePdfData): Promise<Uint8Array> {
     text(page, d.instalmentNote.slice(0, 110), M + 8, y, bold, 10, MAROON);
   }
 
-  // Footer
-  if (d.paymentNote) text(page, d.paymentNote, M, M + 16, font, 9, MUTE);
-  text(page, [d.club.name, place].filter(Boolean).join(" · "), M, M, font, 9, MUTE);
+  // Footer: above the QR-bill slip when there is one on this page.
+  const SLIP_H = mm(105);
+  const slipOnOwnPage = Boolean(d.qrBill) && y < SLIP_H + 60;
+  const footY = d.qrBill && !slipOnOwnPage ? SLIP_H + 24 : M;
+  if (d.paymentNote) text(page, d.paymentNote, M, footY + 16, font, 9, MUTE);
+  text(page, [d.club.name, place].filter(Boolean).join(" · "), M, footY, font, 9, MUTE);
 
-  // ----- Swiss QR-bill payment part (scaffold; final layout finalised later) -----
+  // ----- Swiss QR-bill (SIX Swiss Payment Standards, A6 slip 210 x 105 mm) -----
+  // Receipt 62 mm | payment part 148 mm at the bottom of the page (or of a
+  // page of its own when the invoice body reaches into the slip area).
   if (d.qrBill) {
-    const partTop = 300;
-    page.drawLine({ start: { x: M, y: partTop }, end: { x: width - M, y: partTop }, thickness: 0.5, color: LINE, dashArray: [3, 3] });
-    text(page, t("pdf.qrBill.paymentPart"), M, partTop - 14, bold, 8, MUTE);
-
-    // QR code
-    const qrPng = await QRCode.toBuffer(d.qrBill.payload, { errorCorrectionLevel: "M", margin: 0, width: 360, type: "png" });
-    const qrImg = await pdf.embedPng(qrPng);
-    const qrSize = 130;
-    const qrX = M;
-    const qrY = partTop - 28 - qrSize;
-    page.drawImage(qrImg, { x: qrX, y: qrY, width: qrSize, height: qrSize });
-
-    // Swiss cross overlay (centre)
-    const cc = qrX + qrSize / 2;
-    const cm = qrY + qrSize / 2;
-    const sq = 16;
-    page.drawRectangle({ x: cc - sq / 2, y: cm - sq / 2, width: sq, height: sq, color: rgb(1, 1, 1) });
-    page.drawRectangle({ x: cc - sq / 2 + 1.5, y: cm - sq / 2 + 1.5, width: sq - 3, height: sq - 3, color: rgb(0, 0, 0) });
-    page.drawRectangle({ x: cc - 4.5, y: cm - 1.5, width: 9, height: 3, color: rgb(1, 1, 1) });
-    page.drawRectangle({ x: cc - 1.5, y: cm - 4.5, width: 3, height: 9, color: rgb(1, 1, 1) });
-
-    // Details column
-    const dx = qrX + qrSize + 26;
-    let dy = partTop - 38;
-    const detail = (label: string, lines: string[]) => {
-      text(page, label, dx, dy, bold, 8, MUTE); dy -= 12;
-      for (const ln of lines) { if (ln) { text(page, ln, dx, dy, font, 9); dy -= 12; } }
-      dy -= 4;
+    const q = d.qrBill;
+    const slip = slipOnOwnPage ? pdf.addPage([595.28, 841.89]) : page;
+    const BLACK = rgb(0, 0, 0);
+    const put = (s: string, x: number, yy: number, f: PDFFont, size: number) =>
+      slip.drawText(toWinAnsi(s, charset), { x, y: yy, size, font: f, color: BLACK });
+    const fit = (s: string, f: PDFFont, size: number, w: number) => {
+      let out = toWinAnsi(s, charset);
+      while (out.length > 1 && f.widthOfTextAtSize(out, size) > w) out = out.slice(0, -1);
+      return out;
     };
-    detail(t("pdf.qrBill.account"), [d.qrBill.iban, ...d.qrBill.creditorLines]);
-    if (d.qrBill.reference) detail(t("pdf.qrBill.reference"), [d.qrBill.reference]);
-    if (d.qrBill.debtorLines.some(Boolean)) detail(t("pdf.qrBill.payableBy"), d.qrBill.debtorLines);
+    const RW = mm(62), PX = RW, top = SLIP_H, m5 = mm(5);
+    // Separation lines + instruction (PDF delivery: no perforation).
+    slip.drawLine({ start: { x: 0, y: top }, end: { x: 595.28, y: top }, thickness: 0.5, color: BLACK, dashArray: [2, 2] });
+    slip.drawLine({ start: { x: RW, y: 0 }, end: { x: RW, y: top }, thickness: 0.5, color: BLACK, dashArray: [2, 2] });
+    const sep = toWinAnsi(t("pdf.qrBill.separate"), charset);
+    slip.drawText(sep, { x: (595.28 - font.widthOfTextAtSize(sep, 7)) / 2, y: top + 3, size: 7, font, color: MUTE });
 
-    // Amount strip
-    text(page, t("pdf.qrBill.currency"), dx, dy, bold, 8, MUTE);
-    text(page, t("pdf.qrBill.amount"), dx + 70, dy, bold, 8, MUTE);
-    dy -= 12;
-    text(page, d.qrBill.currency, dx, dy, font, 10);
-    text(page, d.qrBill.amount.toFixed(2), dx + 70, dy, font, 10);
+    // Blank field with corner marks ("Payable by (name/address)" without a debtor).
+    const corners = (x: number, yTop: number, w: number, h: number) => {
+      const c = mm(3), th = 0.75;
+      const L = (x1: number, y1: number, x2: number, y2: number) => slip.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: th, color: BLACK });
+      const yB = yTop - h;
+      L(x, yTop, x + c, yTop); L(x, yTop, x, yTop - c);
+      L(x + w - c, yTop, x + w, yTop); L(x + w, yTop, x + w, yTop - c);
+      L(x, yB, x + c, yB); L(x, yB, x, yB + c);
+      L(x + w - c, yB, x + w, yB); L(x + w, yB, x + w, yB + c);
+    };
+    const amountText = (n: number) => {
+      const [int, dec] = n.toFixed(2).split(".");
+      return `${int.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}.${dec}`;
+    };
+
+    // --- Receipt (headings 6 pt bold, values 8 pt, 9 pt line spacing) ---
+    {
+      const x = m5, w = RW - 2 * m5;
+      let yy = top - m5 - 11;
+      put(t("pdf.qrBill.receipt"), x, yy, bold, 11);
+      yy = top - mm(12) - 6;
+      const block = (label: string, lines: string[]) => {
+        put(label, x, yy, bold, 6); yy -= 9;
+        for (const ln of lines.filter(Boolean)) { put(fit(ln, font, 8, w), x, yy, font, 8); yy -= 9; }
+        yy -= 9;
+      };
+      block(t("pdf.qrBill.account"), [q.iban, ...q.creditorLines]);
+      if (q.reference) block(t("pdf.qrBill.reference"), [q.reference]);
+      if (q.debtorLines.some(Boolean)) block(t("pdf.qrBill.payableBy"), q.debtorLines);
+      else { put(t("pdf.qrBill.payableByBlank"), x, yy, bold, 6); corners(x, yy - 4, mm(52), mm(20)); }
+      const ay = mm(5) + mm(18) + mm(14) - 6 - mm(1);
+      put(t("pdf.qrBill.currency"), x, ay, bold, 6);
+      put(t("pdf.qrBill.amount"), x + mm(12), ay, bold, 6);
+      put(q.currency, x, ay - 11, font, 8);
+      put(amountText(q.amount), x + mm(12), ay - 11, font, 8);
+      const ap = t("pdf.qrBill.acceptancePoint");
+      put(ap, RW - m5 - bold.widthOfTextAtSize(toWinAnsi(ap, charset), 6), mm(5) + mm(18) - 6 - mm(1), bold, 6);
+    }
+
+    // --- Payment part (headings 8 pt bold, values 10 pt, 11 pt line spacing) ---
+    {
+      const x = PX + m5;
+      put(t("pdf.qrBill.paymentPart"), x, top - m5 - 11, bold, 11);
+      // QR code 46 x 46 mm (error correction M) with the Swiss cross (7 x 7 mm) in the centre.
+      const qrPng = await QRCode.toBuffer(q.payload, { errorCorrectionLevel: "M", margin: 0, width: 600, type: "png" });
+      const qrImg = await pdf.embedPng(qrPng);
+      const qs = mm(46);
+      const qx = x, qy = top - mm(12) - qs;
+      slip.drawImage(qrImg, { x: qx, y: qy, width: qs, height: qs });
+      const cx = qx + qs / 2, cy = qy + qs / 2;
+      const outer = mm(7), inner = mm(6), arm = mm(3.9), bar = mm(1.17);
+      slip.drawRectangle({ x: cx - outer / 2, y: cy - outer / 2, width: outer, height: outer, color: rgb(1, 1, 1) });
+      slip.drawRectangle({ x: cx - inner / 2, y: cy - inner / 2, width: inner, height: inner, color: BLACK });
+      slip.drawRectangle({ x: cx - arm / 2, y: cy - bar / 2, width: arm, height: bar, color: rgb(1, 1, 1) });
+      slip.drawRectangle({ x: cx - bar / 2, y: cy - arm / 2, width: bar, height: arm, color: rgb(1, 1, 1) });
+      // Amount section under the QR code.
+      const ay = mm(5) + mm(22) - 8;
+      put(t("pdf.qrBill.currency"), x, ay, bold, 8);
+      put(t("pdf.qrBill.amount"), x + mm(14), ay, bold, 8);
+      put(q.currency, x, ay - 13, font, 10);
+      put(amountText(q.amount), x + mm(14), ay - 13, font, 10);
+
+      // Information section to the right of the QR code.
+      const ix = PX + mm(56), iw = 595.28 - ix - m5;
+      let yy = top - m5 - 8;
+      const block = (label: string, lines: string[]) => {
+        put(label, ix, yy, bold, 8); yy -= 11;
+        for (const ln of lines.filter(Boolean)) { put(fit(ln, font, 10, iw), ix, yy, font, 10); yy -= 11; }
+        yy -= 11;
+      };
+      block(t("pdf.qrBill.account"), [q.iban, ...q.creditorLines]);
+      if (q.reference) block(t("pdf.qrBill.reference"), [q.reference]);
+      if (q.additionalInfo) block(t("pdf.qrBill.additionalInfo"), [q.additionalInfo]);
+      if (q.debtorLines.some(Boolean)) block(t("pdf.qrBill.payableBy"), q.debtorLines);
+      else { put(t("pdf.qrBill.payableByBlank"), ix, yy, bold, 8); corners(ix, yy - 4, mm(65), mm(25)); }
+    }
   }
 
   return pdf.save();

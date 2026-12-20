@@ -10,6 +10,7 @@ import { COUNTRIES, LOCALES, SPORTS, TRIAL_DAYS, defaultsForCountry, formatMoney
 import { slugProblem, slugify, tenantSignupSchema } from "@/lib/platform/validation";
 import { checkSlugAvailability, provisionTenantAction } from "@/lib/platform/signup-actions";
 import type { Currency, SignupPlan, SignupValues } from "@/lib/platform/types";
+import { useT } from "@/lib/i18n/client";
 
 export type { SignupPlan, SignupValues };
 
@@ -33,6 +34,7 @@ export function SignupForm({
   salesEmail: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [v, setV] = React.useState<SignupValues>(() => ({
     name: initial?.name ?? "",
     slug: initial?.slug ?? "",
@@ -109,11 +111,11 @@ export function SignupForm({
       return;
     }
     if (!agree) {
-      setError("Please accept the terms and the data-processing agreement.");
+      setError(t("signupForm.acceptTerms"));
       return;
     }
     if (slugState.ok === false) {
-      setError(slugState.msg ?? "Please choose another web address.");
+      setError(slugState.msg ?? t("signupForm.chooseAnother"));
       return;
     }
     setStatus("working");
@@ -165,10 +167,9 @@ export function SignupForm({
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success">
           <MailCheck className="h-6 w-6" />
         </div>
-        <h2 className="text-xl font-semibold">Confirm your email</h2>
+        <h2 className="text-xl font-semibold">{t("signupForm.confirmTitle")}</h2>
         <p className="mt-2 max-w-sm text-sm text-ink-2">
-          We sent a secure link to <span className="text-ink">{email}</span>. Open it on this device to finish creating{" "}
-          <span className="text-ink">{v.name}</span>.
+          {t("signupForm.confirmBody", { email, name: v.name })}
         </p>
       </div>
     );
@@ -182,20 +183,20 @@ export function SignupForm({
     <form onSubmit={onSubmit} className="space-y-8">
       {/* Organization */}
       <section className="space-y-4">
-        <h2 className="font-display text-lg font-semibold">Your organization</h2>
+        <h2 className="font-display text-lg font-semibold">{t("signupForm.orgTitle")}</h2>
         <div>
-          <Label htmlFor="name">Club, team, school or organization name</Label>
+          <Label htmlFor="name">{t("signupForm.orgName")}</Label>
           <Input
             id="name"
             value={v.name}
             onChange={(e) => onName(e.target.value)}
-            placeholder="e.g. Lakeside Volleyball Club"
+            placeholder={t("signupForm.orgPlaceholder")}
             maxLength={120}
             required
           />
         </div>
         <div>
-          <Label htmlFor="slug">Web address</Label>
+          <Label htmlFor="slug">{t("signupForm.webAddress")}</Label>
           <div className="flex items-center rounded border border-line bg-surface-input focus-within:border-maroon/60">
             <span className="pl-3 text-sm text-ink-3">…/</span>
             <input
@@ -223,7 +224,7 @@ export function SignupForm({
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="sport">Sport</Label>
+            <Label htmlFor="sport">{t("signupForm.sport")}</Label>
             <select id="sport" className={select} value={v.sport} onChange={(e) => set("sport", e.target.value)}>
               {SPORTS.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -233,7 +234,7 @@ export function SignupForm({
             </select>
           </div>
           <div>
-            <Label htmlFor="country">Country</Label>
+            <Label htmlFor="country">{t("signupForm.country")}</Label>
             <select id="country" className={select} value={v.country} onChange={(e) => onCountry(e.target.value)}>
               {COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -243,7 +244,7 @@ export function SignupForm({
             </select>
           </div>
           <div>
-            <Label htmlFor="currency">Currency</Label>
+            <Label htmlFor="currency">{t("signupForm.currency")}</Label>
             <select
               id="currency"
               className={select}
@@ -258,7 +259,7 @@ export function SignupForm({
             </select>
           </div>
           <div>
-            <Label htmlFor="locale">Language</Label>
+            <Label htmlFor="locale">{t("signupForm.language")}</Label>
             <select id="locale" className={select} value={v.locale} onChange={(e) => set("locale", e.target.value)}>
               {LOCALES.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -273,8 +274,8 @@ export function SignupForm({
       {/* Plan */}
       <section className="space-y-3">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-lg font-semibold">Plan</h2>
-          <span className="text-xs text-ink-3">{TRIAL_DAYS}-day free trial · no card needed</span>
+          <h2 className="font-display text-lg font-semibold">{t("signupForm.plan")}</h2>
+          <span className="text-xs text-ink-3">{t("signupForm.trial", { days: TRIAL_DAYS })}</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {plans.map((p) => {
@@ -284,12 +285,12 @@ export function SignupForm({
               return (
                 <a
                   key={p.code}
-                  href={`mailto:${salesEmail}?subject=${encodeURIComponent(`${p.name} enquiry`)}`}
-                  className="rounded-md border border-line p-4 text-left transition-colors hover:border-[#C19A45]/60"
+                  href={`mailto:${salesEmail}?subject=${encodeURIComponent(t("signupForm.enquiry", { plan: p.name }))}`}
+                  className="rounded-md border border-line p-4 text-left transition-colors hover:border-brand-accent"
                 >
                   <div className="font-semibold">{p.name}</div>
                   <div className="mt-1 text-xs text-ink-3">{p.tagline}</div>
-                  <div className="mt-3 text-sm text-[#C19A45]">Contact sales →</div>
+                  <div className="mt-3 text-sm text-brand-accent">{t("signupForm.contactSales")}</div>
                 </a>
               );
             }
@@ -312,14 +313,14 @@ export function SignupForm({
                   {price !== null ? (
                     <>
                       <span className="tnum text-lg font-semibold">{formatMoney(price, v.currency)}</span>
-                      <span className="text-ink-3"> / month</span>
+                      <span className="text-ink-3">{t("signupForm.perMonth")}</span>
                     </>
                   ) : (
-                    <span className="text-ink-3">Not available in {v.currency}</span>
+                    <span className="text-ink-3">{t("signupForm.notAvailable", { currency: v.currency })}</span>
                   )}
                 </div>
                 <div className="mt-1 text-xs text-ink-3">
-                  {p.maxAthletes === null ? "Unlimited athletes" : `Up to ${p.maxAthletes} athletes`}
+                  {p.maxAthletes === null ? t("signupForm.unlimited") : t("signupForm.upTo", { count: p.maxAthletes })}
                 </div>
               </button>
             );
@@ -327,17 +328,17 @@ export function SignupForm({
         </div>
         {selectedPlan && (
           <p className="text-xs text-ink-3">
-            You start on a free {TRIAL_DAYS}-day trial of {selectedPlan.name}. Pick monthly or yearly billing any time.
+            {t("signupForm.trialOf", { days: TRIAL_DAYS, plan: selectedPlan.name })}
           </p>
         )}
       </section>
 
       {/* You */}
       <section className="space-y-4">
-        <h2 className="font-display text-lg font-semibold">You (first administrator)</h2>
+        <h2 className="font-display text-lg font-semibold">{t("signupForm.youTitle")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="fullName">Your name</Label>
+            <Label htmlFor="fullName">{t("signupForm.yourName")}</Label>
             <Input
               id="fullName"
               value={v.fullName}
@@ -348,7 +349,7 @@ export function SignupForm({
             />
           </div>
           <div>
-            <Label htmlFor="email">Work email</Label>
+            <Label htmlFor="email">{t("signupForm.workEmail")}</Label>
             {mode === "email" ? (
               <Input
                 id="email"
@@ -356,7 +357,7 @@ export function SignupForm({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
-                placeholder="you@yourclub.org"
+                placeholder={t("signupForm.emailPlaceholder")}
                 required
               />
             ) : (
@@ -369,12 +370,9 @@ export function SignupForm({
             type="checkbox"
             checked={agree}
             onChange={(e) => setAgree(e.target.checked)}
-            className="mt-0.5 accent-[#DA2627]"
+            className="mt-0.5 accent-[var(--brand-primary)]"
           />
-          <span>
-            I accept the terms of service and the data-processing agreement on behalf of my organization (GDPR / Swiss
-            FADP).
-          </span>
+          <span>{t("signupForm.terms")}</span>
         </label>
       </section>
 
@@ -383,11 +381,11 @@ export function SignupForm({
       <Button type="submit" size="lg" className="w-full" disabled={status === "working"}>
         {status === "working"
           ? mode === "email"
-            ? "Sending link…"
-            : "Creating your workspace…"
+            ? t("signupForm.sendingLink")
+            : t("signupForm.creating")
           : mode === "email"
-            ? "Start free trial"
-            : `Create ${v.name || "organization"}`}
+            ? t("signupForm.startTrial")
+            : t("signupForm.create", { name: v.name || t("signupForm.organisation") })}
       </Button>
     </form>
   );

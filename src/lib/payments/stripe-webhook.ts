@@ -6,6 +6,7 @@ import { fromMinorUnits } from "./currency";
 import { methodFromStripe } from "./methods";
 import { onAutopayIntent, onAutopaySetupSession, onPaymentMethodEvent, onSetupIntentSucceeded } from "@/lib/plans/webhook";
 import { onDonationSession } from "@/lib/operations/donation-webhook";
+import { notifyOverpayment } from "./overpayment";
 
 /**
  * Club-payments webhook logic (Stripe Connect aware).
@@ -65,7 +66,9 @@ async function applyPaymentIntent(ctx: Ctx, pi: Stripe.PaymentIntent): Promise<W
   const fee = pi.application_fee_amount ? fromMinorUnits(pi.application_fee_amount, pi.currency) : undefined;
 
   const supabase = createAdminClient();
-  const { error } = await supabase.rpc("apply_stripe_payment", {
+  // OPS-21: checkout.session.completed and payment_intent.succeeded both land here for one PaymentIntent
+  // (different event ids). apply_stripe_payment is idempotent per PI and charge and reports duplicate=true.
+  const { data: applied, error } = await supabase.rpc("apply_stripe_payment", {
     p_invoice: invoiceId,
     p_amount: amount,
     p_payment_intent: pi.id,
@@ -79,13 +82,28 @@ async function applyPaymentIntent(ctx: Ctx, pi: Stripe.PaymentIntent): Promise<W
   if (error) {
     return { status: "failed", retry: !PERMANENT.test(error.message), detail: `apply_stripe_payment: ${error.message}` };
   }
+  if ((applied as { duplicate?: boolean } | null)?.duplicate === true) {
+    return { status: "processed", retry: false, detail: "payment already recorded" };
+  }
+  // PAY-10: paid more than due (e.g. two sessions) -> finance alert (best effort, never fails the event).
+  await notifyOverpayment(invoiceId);
   return { status: "processed", retry: false };
+}
+
+/** Status of our stored checkout session row (PAY-10); scoped by the connected account when there is one. */
+async function markCheckoutSession(ctx: Ctx, session: Stripe.Checkout.Session, status: "complete" | "expired"): Promise<void> {
+  const supabase = createAdminClient();
+  let q = supabase.from("invoice_checkout_sessions").update({ status }).eq("stripe_session_id", session.id);
+  q = ctx.event.account ? q.eq("stripe_account_id", ctx.event.account) : q.is("stripe_account_id", null);
+  const { error } = await q;
+  if (error) console.warn("[stripe] checkout session status not stored:", error.message);
 }
 
 async function onCheckoutSession(ctx: Ctx, session: Stripe.Checkout.Session): Promise<WebhookOutcome> {
   // Subscription / other setup sessions belong to SaaS billing, not club fees
   // (autopay setup sessions are routed before this, by metadata.purpose).
   if (session.mode !== "payment" || !session.metadata?.invoice_id) return { status: "ignored", retry: false };
+  await markCheckoutSession(ctx, session, "complete");
   // Delayed methods (SEPA / ACH) complete as "unpaid"; we wait for async_payment_succeeded.
   if (session.payment_status !== "paid") return { status: "ignored", retry: false, detail: "awaiting async payment" };
   const piId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
@@ -190,6 +208,12 @@ async function dispatch(ctx: Ctx): Promise<WebhookOutcome> {
       // Public campaign donation (operations module).
       if (session.metadata?.purpose === "donation") return onDonationSession(session, ctx.event.account);
       return onCheckoutSession(ctx, session);
+    }
+    case "checkout.session.expired": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.mode !== "payment" || !session.metadata?.invoice_id) return { status: "ignored", retry: false };
+      await markCheckoutSession(ctx, session, "expired");
+      return { status: "processed", retry: false };
     }
     case "setup_intent.succeeded":
       return onSetupIntentSucceeded(ctx, event.data.object as Stripe.SetupIntent);

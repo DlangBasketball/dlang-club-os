@@ -6,10 +6,11 @@ import { Card, CardHeader, CardTitle, CardBody } from "@/components/ui";
 import { getTranslations } from "@/lib/i18n/server";
 import { getTenant } from "@/lib/tenant/server";
 import { labelsFor } from "@/lib/sportsops/labels";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 export async function QuickActions() {
   const [t, tenant] = await Promise.all([getTranslations(), getTenant()]);
-  const labels = labelsFor(tenant.terminology);
+  const labels = labelsFor(localizeTerminology(tenant.terminology, t));
   const actions: { key: string; label: string; href: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { key: "family", label: t("dashboard.widgets.quick.addFamily"), href: "/admin/families/new", icon: Users },
     { key: "athlete", label: t("dashboard.widgets.quick.addAthlete", { label: labels.athlete }), href: "/admin/athletes/new", icon: UserCircle },

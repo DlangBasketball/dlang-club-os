@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getStripe } from "@/lib/stripe";
-import { createInvoiceCheckout } from "@/lib/stripe-connect";
+import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { loadPayableInvoice } from "@/lib/payments/invoice-payable";
 import { roundMoney } from "@/lib/payments/currency";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
@@ -20,8 +20,16 @@ import { invoiceMoney } from "@/lib/payments/adjustments";
 import { guardianMayPay } from "@/lib/family/billing";
 import { getTranslations } from "@/lib/i18n/server";
 import { MANUAL_INVOICE_CATEGORIES, billingErrorCode } from "@/lib/billing/activities";
+import { logError } from "@/lib/log";
+import { invoiceFormErrorKey } from "@/lib/billing/invoice-form-errors";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+
+/** OPS-19: every message a user sees comes from the catalog (invoices.actionErrors.*), never raw English or DB text. */
+async function fail(key: string): Promise<{ ok: false; error: string }> {
+  const t = await getTranslations();
+  return { ok: false, error: t.dynamic(`invoices.actionErrors.${key}`, undefined, t("billing.errors.generic")) };
+}
 
 async function requireFinance() {
   const me = await getSessionUser();
@@ -36,7 +44,7 @@ const itemSchema = z.object({
   unit_price_chf: z.coerce.number(),
 });
 const createSchema = z.object({
-  family_id: z.string().uuid("Choose a family"),
+  family_id: z.string().uuid(),
   // Revenue category (migration 20250420103500): required, never "other";
   // club fees are issued through the membership flow.
   activity: z.enum(MANUAL_INVOICE_CATEGORIES),
@@ -46,18 +54,20 @@ const createSchema = z.object({
   due_date: z.string().optional().default(""),
   discount_chf: z.coerce.number().min(0).optional().default(0),
   discount_label: z.string().optional().default("Discount"),
-  items: z.array(itemSchema).min(1, "Add at least one line item"),
+  items: z.array(itemSchema).min(1),
 });
 export type CreateInvoiceInput = z.input<typeof createSchema>;
 
 export async function createInvoice(input: CreateInvoiceInput): Promise<ActionResult> {
   const me = await requireFinance();
-  if (!me) return { ok: false, error: "Not permitted" };
+  if (!me) return fail("notPermitted");
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) {
     const t = await getTranslations();
     if (parsed.error.issues.some((i) => i.path[0] === "activity")) return { ok: false, error: t("billing.errors.CATEGORY_REQUIRED") };
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid invoice" };
+    // OPS-19: map the zod issue to a translated message that names the field (and the line number).
+    const { key, line } = invoiceFormErrorKey(parsed.error.issues);
+    return { ok: false, error: t.dynamic(`invoices.actionErrors.${key}`, { line }, t("billing.errors.invalid")) };
   }
 
   const supabase = await createClient();
@@ -68,7 +78,8 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<ActionRe
       const t = await getTranslations();
       return { ok: false, error: t.dynamic(`billing.errors.${code}`, undefined, t("billing.errors.generic")) };
     }
-    return { ok: false, error: error.message };
+    logError("invoice.create", error);
+    return fail("generic");
   }
   const invoiceId = (data as { invoice_id?: string } | null)?.invoice_id;
   revalidatePath("/admin/invoices");
@@ -79,7 +90,7 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<ActionRe
 // --- Send (draft -> sent) + email ------------------------------------------
 export async function sendInvoice(id: string): Promise<ActionResult> {
   const me = await requireFinance();
-  if (!me) return { ok: false, error: "Not permitted" };
+  if (!me) return fail("notPermitted");
   const supabase = await createClient();
 
   const { data: inv } = await supabase
@@ -87,11 +98,19 @@ export async function sendInvoice(id: string): Promise<ActionResult> {
     .select("id,number,status,description,total_chf,adjustments_total,currency,due_date,family_id,locale,payer_kind,payer_profile_id")
     .eq("id", id)
     .maybeSingle();
-  if (!inv) return { ok: false, error: "Invoice not found" };
-  if (inv.status !== "draft" && inv.status !== "sent") return { ok: false, error: "Only draft invoices can be sent" };
+  if (!inv) return fail("notFound");
+  if (inv.status !== "draft" && inv.status !== "sent") return fail("onlyDraftSend");
 
   const { error } = await supabase.from("invoices").update({ status: "sent" }).eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    const code = billingErrorCode(error.message);
+    if (code) {
+      const t = await getTranslations();
+      return { ok: false, error: t.dynamic(`billing.errors.${code}`, undefined, t("billing.errors.generic")) };
+    }
+    logError("invoice.send", error);
+    return fail("generic");
+  }
 
   const { data: fam } = await supabase.from("families").select("contact_name,contact_email").eq("id", inv.family_id).maybeSingle();
   let family = fam as { contact_name: string | null; contact_email: string | null } | null;
@@ -186,14 +205,14 @@ export async function recordManualPayment(invoiceId: string, input: ManualPaymen
 // --- Overdue reminder email ------------------------------------------------
 export async function sendReminder(id: string): Promise<ActionResult> {
   const me = await requireFinance();
-  if (!me) return { ok: false, error: "Not permitted" };
+  if (!me) return fail("notPermitted");
   const supabase = await createClient();
   const { data: inv } = await supabase
     .from("invoices")
     .select("number,total_chf,adjustments_total,currency,due_date,family_id,status,locale,reminders_paused")
     .eq("id", id)
     .maybeSingle();
-  if (!inv) return { ok: false, error: "Invoice not found" };
+  if (!inv) return fail("notFound");
   if (inv.reminders_paused) return { ok: false, error: (await moneyT())("editMoney.errors.REMINDERS_PAUSED") };
   const { data: paidNet } = await supabase.rpc("invoice_net_paid", { p_invoice: id });
   const due = invoiceMoney({
@@ -204,7 +223,7 @@ export async function sendReminder(id: string): Promise<ActionResult> {
   }).outstanding;
 
   const { data: family } = await supabase.from("families").select("contact_name,contact_email").eq("id", inv.family_id).maybeSingle();
-  if (!family?.contact_email) return { ok: false, error: "No contact email on file for this family" };
+  if (!family?.contact_email) return fail("noContactEmail");
 
   const org = await getOrgEmailContext(me.orgId, inv.locale);
   const clubName = org.clubName;
@@ -219,7 +238,7 @@ export async function sendReminder(id: string): Promise<ActionResult> {
     payUrl: org.link(`/parent/invoices/${id}`),
   });
   const res = await sendEmail({ to: family.contact_email, subject: t.subject, html: t.html, fromName: org.senderName ?? clubName });
-  if (!res.ok && res.error === "email-not-configured") return { ok: false, error: "Email isn't configured (set RESEND_API_KEY)" };
+  if (!res.ok && res.error === "email-not-configured") return fail("emailNotConfigured");
   return { ok: true };
 }
 
@@ -228,7 +247,7 @@ export async function sendReminder(id: string): Promise<ActionResult> {
 // region's payment methods (card / TWINT / SEPA / iDEAL / Bancontact / ACH …).
 export async function createCheckoutSession(invoiceId: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const me = await getSessionUser();
-  if (!me) return { ok: false, error: "Please sign in" };
+  if (!me) return fail("signInRequired");
 
   // RLS ensures the caller may only read an invoice they're entitled to.
   const inv = await loadPayableInvoice(invoiceId);
@@ -245,11 +264,11 @@ export async function createCheckoutSession(invoiceId: string): Promise<{ ok: tr
     }
   }
 
-  if (!getStripe()) return { ok: false, error: "Online payments aren't configured yet" };
+  if (!getStripe()) return fail("paymentsNotConfigured");
   const profile = await getOrgPaymentProfile(inv.orgId);
-  if (!profile.stripeReady) return { ok: false, error: "Online payments aren't set up for this club yet" };
+  if (!profile.stripeReady) return fail("paymentsNotSetUp");
   const methods = methodsForInvoice(profile, inv.currency).filter((m) => m.via === "stripe");
-  if (!methods.length) return { ok: false, error: "No online payment method is available for this invoice" };
+  if (!methods.length) return fail("noOnlineMethod");
 
   try {
     const url = await createInvoiceCheckout({
@@ -263,8 +282,9 @@ export async function createCheckoutSession(invoiceId: string): Promise<{ ok: tr
     });
     return { ok: true, url };
   } catch (err) {
+    if (err instanceof CheckoutRefused) return { ok: false, error: (await getTranslations())(`payments.checkoutErrors.${err.code}`) };
     console.error("[stripe] checkout failed:", err);
-    return { ok: false, error: "Could not start checkout" };
+    return fail("checkoutFailed");
   }
 }
 

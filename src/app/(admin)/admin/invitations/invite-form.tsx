@@ -38,7 +38,7 @@ export function InviteForm({
     });
     setPending(false);
     if (res.ok) {
-      setMsg({ ok: true, text: `Invitation sent to ${email}.` });
+      setMsg({ ok: true, text: t("adminInvitations.sent", { email }) });
       setEmail("");
       setFamilyId("");
       setCoachId("");
@@ -52,33 +52,33 @@ export function InviteForm({
       <CardBody>
         <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
           <div className="sm:col-span-2">
-            <Label htmlFor="inv-email">Email</Label>
-            <Input id="inv-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="parent@example.com" />
+            <Label htmlFor="inv-email">{t("common.email")}</Label>
+            <Input id="inv-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("adminInvitations.emailPlaceholder")} />
           </div>
           <div>
-            <Label htmlFor="inv-role">Role</Label>
+            <Label htmlFor="inv-role">{t("adminInvitations.colRole")}</Label>
             <select
               id="inv-role"
               value={role}
               onChange={(e) => setRole(e.target.value as AppRole)}
               className="h-10 w-full rounded border border-line bg-surface-input px-3 text-sm text-ink"
             >
-              <option value="parent">Parent</option>
-              <option value="coach">Coach</option>
-              <option value="finance">Finance</option>
-              <option value="admin">Admin</option>
+              <option value="parent">{t("roles.parent")}</option>
+              <option value="coach">{t("roles.coach")}</option>
+              <option value="finance">{t("roles.finance")}</option>
+              <option value="admin">{t("roles.admin")}</option>
             </select>
           </div>
           {role === "parent" && (
             <div>
-              <Label htmlFor="inv-family">Family</Label>
+              <Label htmlFor="inv-family">{t("adminInvitations.family")}</Label>
               <select
                 id="inv-family"
                 value={familyId}
                 onChange={(e) => setFamilyId(e.target.value)}
                 className="h-10 w-full rounded border border-line bg-surface-input px-3 text-sm text-ink"
               >
-                <option value="">Select family…</option>
+                <option value="">{t("adminInvitations.selectFamily")}</option>
                 {families.map((f) => (
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
@@ -104,7 +104,7 @@ export function InviteForm({
           )}
           <div className="sm:col-span-4">
             <Button type="submit" disabled={pending}>
-              {pending ? "Sending…" : "Send invitation"}
+              {pending ? t("adminInvitations.sending") : t("adminInvitations.send")}
             </Button>
             {msg && (
               <span className={`ml-3 text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</span>

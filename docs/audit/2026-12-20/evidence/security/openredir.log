@@ -1,0 +1,4 @@
+login redirect=/%09/example.com -> final=example.com/ navs=example.com/
+login redirect=//example.com -> final=localhost:3000/parent/home navs=localhost:3000/parent/home
+login redirect=/%5Cexample.com -> final=localhost:3000/parent/home navs=localhost:3000/parent/home
+login redirect=/%0a/example.com -> final=example.com/ navs=example.com/

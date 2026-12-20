@@ -13,7 +13,7 @@ import { logError } from "@/lib/log";
 import { loadPricingDiscounts } from "@/lib/camps/data";
 import { computePrice } from "@/lib/pricing/discounts";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
-import { createInvoiceCheckout } from "@/lib/stripe-connect";
+import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { getStripe } from "@/lib/stripe";
 import type { Json } from "@/types/database";
 import { CLUB_MEDIA_BUCKET, shopAdminDb, shopDb } from "@/lib/shop/db";
@@ -398,6 +398,8 @@ export async function payGuestOrder(token: string): Promise<ShopResult<{ url: st
     });
     return { ok: true, data: { url } };
   } catch (e) {
+    if (e instanceof CheckoutRefused && e.code === "NOTHING_DUE") return fail("shop.errors.notPayable", tenant.id);
+    if (e instanceof CheckoutRefused) return fail("shop.errors.noOnlinePayment", tenant.id);
     logError("shop.guestCheckout", e);
     return fail("shop.errors.paymentFailed", tenant.id);
   }

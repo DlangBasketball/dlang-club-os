@@ -13,6 +13,8 @@ import { notifyWebsite } from "@/lib/website/webhooks";
 import { revalidateSiteLive } from "@/lib/site/revalidate";
 import { logError } from "@/lib/log";
 import { programRpc } from "@/lib/programs/db";
+import { campsDb } from "@/lib/camps/db";
+import { campPublishProblems } from "@/lib/camps/publish-check";
 import { parseProgramDeleteOutcome, parseProgramImpact, programErrorKey, type ProgramImpact } from "@/lib/programs/program-delete";
 
 export type { ProgramInput } from "@/lib/club-ops/validation";
@@ -35,6 +37,17 @@ async function fail(key: string, orgId?: string | null): Promise<{ ok: false; er
 function slugFor(name: string): string {
   const base = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "program";
   return `${base}-${randomBytes(3).toString("hex")}`;
+}
+
+/**
+ * OPS-13: a camp is published only when a family can book it (an active age
+ * group and an active price option). Returns the translated reason, or null.
+ */
+async function campPublishRefusal(orgId: string, programId: string): Promise<{ ok: false; error: string } | null> {
+  const issues = await campPublishProblems(await campsDb(), orgId, programId);
+  if (!issues.length) return null;
+  const t = await getTranslations(orgId);
+  return { ok: false, error: [t("camps.errors.publish.intro"), ...issues.map((i) => t.dynamic(`camps.errors.publish.${i}`, undefined, i))].join(" ") };
 }
 
 function revalidateProgram(id?: string) {
@@ -72,6 +85,14 @@ export async function updateProgram(id: string, input: ProgramInput): Promise<Pr
   if (!parsed.success) return fail(zodErrorKey(parsed.error), me.orgId);
 
   const supabase = await createClient();
+  if (parsed.data.status === "published") {
+    // Only on the transition to published: an already-live camp can still be edited.
+    const { data: cur } = await supabase.from("programs").select("status").eq("id", id).eq("org_id", me.orgId).maybeSingle();
+    if (cur && (cur as { status: string }).status !== "published") {
+      const refused = await campPublishRefusal(me.orgId, id);
+      if (refused) return refused;
+    }
+  }
   const { data, error } = await supabase
     .from("programs")
     .update(programRow(parsed.data) as never)
@@ -123,6 +144,10 @@ export async function setProgramStatus(id: string, status: ProgramStatus): Promi
   if (!me) return fail("editOps.errors.notPermitted");
   if (!z.string().uuid().safeParse(id).success || !(PROGRAM_STATUSES as readonly string[]).includes(status)) {
     return fail("editOps.errors.invalidRequest", me.orgId);
+  }
+  if (status === "published") {
+    const refused = await campPublishRefusal(me.orgId, id);
+    if (refused) return refused;
   }
   const supabase = await createClient();
   const { data, error } = await supabase

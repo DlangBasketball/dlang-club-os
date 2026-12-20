@@ -21,10 +21,26 @@ export async function GET(request: Request) {
 
   const supabase = await createClient();
 
+  // AUTH-15: an expired, used or invalid link must not end on a blank login
+  // page. GoTrue reports failures either as an error from verifyOtp /
+  // exchangeCodeForSession or as ?error=... on the redirect itself.
+  let linkFailed = Boolean(searchParams.get("error") || searchParams.get("error_code"));
   if (tokenHash && type) {
-    await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (error) linkFailed = true;
   } else if (code) {
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) linkFailed = true;
+  } else {
+    linkFailed = true;
+  }
+  if (linkFailed) {
+    // Someone who is already signed in (e.g. opened the same link twice) just continues.
+    const current = await getSessionUser();
+    if (!current) {
+      const keep = next && isSafeNextPath(next) ? `&redirect=${encodeURIComponent(next)}` : "";
+      return NextResponse.redirect(`${origin}/login?error=link${keep}`);
+    }
   }
 
   // Open invitations to further clubs (guest checkout, second guardian,

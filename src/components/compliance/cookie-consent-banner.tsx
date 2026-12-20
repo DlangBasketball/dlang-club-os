@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 import {
-  CATEGORY_INFO,
   CONSENT_CHANGED_EVENT,
   CONSENT_COOKIE,
   CONSENT_MAX_AGE_SECONDS,
@@ -49,10 +49,11 @@ export function ConsentGate({ category, children }: { category: Exclude<ConsentC
 }
 
 /** Footer link / button that reopens the preferences dialog. */
-export function CookieSettingsButton({ className, label = "Cookie settings" }: { className?: string; label?: string }) {
+export function CookieSettingsButton({ className, label }: { className?: string; label?: string }) {
+  const t = useT();
   return (
     <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT_EVENT))}>
-      {label}
+      {label ?? t("cookieConsent.settings")}
     </button>
   );
 }
@@ -65,6 +66,7 @@ const OPTIONAL: Exclude<ConsentCategory, "necessary">[] = ["functional", "analyt
  * "Accept" (EDPB guidelines 03/2022 on deceptive design). GPC = no marketing.
  */
 export function CookieConsentBanner({ policyHref = "/legal" }: { policyHref?: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState(false);
   const [gpc, setGpc] = useState(false);
@@ -116,30 +118,29 @@ export function CookieConsentBanner({ policyHref = "/legal" }: { policyHref?: st
       className="fixed inset-x-0 bottom-0 z-[100] p-2 sm:p-4"
     >
       <div className="mx-auto max-h-[60vh] max-w-3xl overflow-y-auto rounded-lg border border-line bg-surface-elevated p-3 text-sm text-ink shadow-lg sm:max-h-none sm:p-5">
-        <h2 id="cookie-consent-title" className="font-display text-base font-semibold">Your privacy choices</h2>
+        <h2 id="cookie-consent-title" className="font-display text-base font-semibold">{t("cookieConsent.title")}</h2>
         <p className="mt-1.5 text-xs text-ink-2 sm:text-sm">
-          We only use strictly necessary cookies to sign you in and keep the service secure. Optional cookies stay off
-          unless you switch them on.{" "}
-          <a href={policyHref} className="text-maroon underline underline-offset-2">Cookie &amp; privacy information</a>
+          {t("cookieConsent.intro")}{" "}
+          <a href={policyHref} className="text-maroon underline underline-offset-2">{t("cookieConsent.policyLink")}</a>
         </p>
         {gpc && (
-          <p className="mt-2 text-xs text-ink-3">Your browser sends a Global Privacy Control signal — marketing cookies are disabled.</p>
+          <p className="mt-2 text-xs text-ink-3">{t("cookieConsent.gpc")}</p>
         )}
 
         {details && (
           <ul className="mt-3 space-y-2">
             <li className="flex items-start justify-between gap-4 rounded-md border border-line-soft p-3">
               <div>
-                <div className="font-medium">{CATEGORY_INFO.necessary.label}</div>
-                <div className="text-xs text-ink-3">{CATEGORY_INFO.necessary.description}</div>
+                <div className="font-medium">{t("cookieConsent.categories.necessary.label")}</div>
+                <div className="text-xs text-ink-3">{t("cookieConsent.categories.necessary.description")}</div>
               </div>
-              <span className="shrink-0 text-xs text-ink-3">Always on</span>
+              <span className="shrink-0 text-xs text-ink-3">{t("cookieConsent.alwaysOn")}</span>
             </li>
             {OPTIONAL.map((cat) => (
               <li key={cat} className="flex items-start justify-between gap-4 rounded-md border border-line-soft p-3">
                 <label htmlFor={`consent-${cat}`} className="cursor-pointer">
-                  <div className="font-medium">{CATEGORY_INFO[cat].label}</div>
-                  <div className="text-xs text-ink-3">{CATEGORY_INFO[cat].description}</div>
+                  <div className="font-medium">{t(`cookieConsent.categories.${cat}.label`)}</div>
+                  <div className="text-xs text-ink-3">{t(`cookieConsent.categories.${cat}.description`)}</div>
                 </label>
                 <input
                   id={`consent-${cat}`}
@@ -157,18 +158,18 @@ export function CookieConsentBanner({ policyHref = "/legal" }: { policyHref?: st
         <div className="mt-3 grid grid-cols-3 gap-2 text-xs sm:mt-4 sm:flex sm:justify-end sm:text-sm">
           {details ? (
             <button type="button" onClick={saveChoice} className="rounded-md border border-line px-2 py-2 font-medium sm:px-4 text-ink hover:bg-surface">
-              Save choices
+              {t("cookieConsent.saveChoices")}
             </button>
           ) : (
             <button type="button" onClick={() => setDetails(true)} className="rounded-md border border-line px-2 py-2 font-medium sm:px-4 text-ink hover:bg-surface">
-              Customise
+              {t("cookieConsent.customise")}
             </button>
           )}
           <button type="button" onClick={rejectAll} className="rounded-md border border-line px-2 py-2 font-medium sm:px-4 text-ink hover:bg-surface">
-            Necessary only
+            {t("cookieConsent.necessaryOnly")}
           </button>
           <button type="button" onClick={acceptAll} className="rounded-md bg-maroon px-2 py-2 font-medium sm:px-4 text-inverse hover:bg-maroon-dark">
-            Accept all
+            {t("cookieConsent.acceptAll")}
           </button>
         </div>
       </div>

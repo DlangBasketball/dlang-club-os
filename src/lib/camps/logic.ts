@@ -104,3 +104,53 @@ export function csvCell(v: string | number | boolean | null | undefined): string
   if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+
+// ---------------------------------------------------------------------------
+// Bookability (OPS-13) and programme window from the weeks (WEB-09)
+// ---------------------------------------------------------------------------
+
+/** Minimal price-option / age-group shape (camp-wide rows have editionId null). */
+export type BookableOption = { editionId: string | null; isActive?: boolean };
+export type BookableAgeGroup = { isActive?: boolean };
+
+/**
+ * A week can be booked only when a family can complete checkout: it has at
+ * least one active price option (its own, or camp-wide) and the camp has at
+ * least one active age group (register_camp / register_camp_basket refuse a
+ * booking without both).
+ */
+export function editionBookable(editionId: string, options: BookableOption[], ageGroups: BookableAgeGroup[]): boolean {
+  if (!ageGroups.some((g) => g.isActive !== false)) return false;
+  const active = options.filter((o) => o.isActive !== false);
+  return active.some((o) => o.editionId === editionId) || active.some((o) => o.editionId === null);
+}
+
+export type CampPublishIssue = "NO_AGE_GROUP" | "NO_PRICE_OPTION";
+
+/**
+ * What stops a camp with weeks from being published (empty = ready). A camp
+ * with no weeks and no price options yet has nothing to book and is allowed
+ * (the admin adds weeks next; un-bookable weeks are never listed publicly).
+ */
+export function campPublishIssues(args: { editions: number; options: BookableOption[]; ageGroups: BookableAgeGroup[] }): CampPublishIssue[] {
+  const activeOptions = args.options.filter((o) => o.isActive !== false).length;
+  if (args.editions === 0 && args.options.length === 0) return [];
+  const issues: CampPublishIssue[] = [];
+  if (!args.ageGroups.some((g) => g.isActive !== false)) issues.push("NO_AGE_GROUP");
+  if (activeOptions === 0) issues.push("NO_PRICE_OPTION");
+  return issues;
+}
+
+/**
+ * WEB-09: a camp programme is open while ANY of its published weeks is open.
+ * The programme's own registration window only applies to camps without
+ * weeks; one week's past close date never closes the whole programme.
+ * Returns null when the camp has no published weeks (caller falls back to the
+ * programme window).
+ */
+export function campOpenFromEditions(editions: EditionWindow[], now: Date = new Date()): boolean | null {
+  const published = editions.filter((e) => e.status === "published");
+  if (!published.length) return null;
+  const today = now.toISOString().slice(0, 10);
+  return published.some((e) => e.endsOn >= today && isRegistrationOpen(e, now));
+}

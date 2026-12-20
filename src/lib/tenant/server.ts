@@ -40,7 +40,9 @@ export function invalidateTenantCache(): void {
 }
 
 export function defaultOrgSlug(): string | null {
-  const s = process.env.DEFAULT_ORG_SLUG?.trim().toLowerCase();
+  // NEXT_PUBLIC_DEFAULT_ORG_SLUG is the fallback: staging set only that one, so
+  // /club, /shop and /register/camps were 404 on the bare host (UX-30).
+  const s = (process.env.DEFAULT_ORG_SLUG?.trim() || process.env.NEXT_PUBLIC_DEFAULT_ORG_SLUG?.trim())?.toLowerCase();
   return s && isValidSlug(s) ? s : null;
 }
 

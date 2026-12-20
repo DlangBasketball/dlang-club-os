@@ -1,0 +1,16 @@
+ RUN  v3.2.4 /home/user/dlang-club-os
+stdout | ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/real-event.test.ts > a real Stripe test-mode payment_intent.succeeded event reconciles the local invoice
+{
+  event: 'payment_intent.succeeded',
+  livemode: false,
+  before: 'sent',
+  out: { status: 'processed', retry: false },
+  after: 'paid paid_at=true',
+  pay: 'card 1490.00 CHF succeeded',
+  stripe_events: 'processed'
+}
+ ✓ ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/real-event.test.ts (1 test) 207ms
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  03:25:00
+   Duration  1.47s (transform 558ms, setup 0ms, collect 888ms, tests 207ms, environment 0ms, prepare 59ms)

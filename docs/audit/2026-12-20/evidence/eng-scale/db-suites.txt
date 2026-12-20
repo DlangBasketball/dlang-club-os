@@ -1,0 +1,7 @@
+✓ tests/db/entitlements.sql  (75 passed)
+✓ tests/db/messaging.sql  (190 passed)
+✓ tests/db/minors_privacy.sql  (26 passed)
+✓ tests/db/rpc_tenant_isolation.sql  (70 passed)
+✓ tests/db/shop_search.sql  (165 passed)
+✓ tests/db/tenant_isolation.sql  (24 passed)
+DB tests passed: 6 suite(s), 550 assertion(s), 107 migration(s)

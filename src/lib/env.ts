@@ -30,6 +30,10 @@ export const env = {
   anthropicApiKey: () => optional("ANTHROPIC_API_KEY"),
   // Model identifier is configuration, never hard-coded (set ANTHROPIC_MODEL).
   anthropicModel: () => optional("ANTHROPIC_MODEL"),
+  // Payments policy switches (pure readers in src/lib/payments/connect-policy.ts
+  // and src/lib/plans/autopay-gate.ts). Defaults: Connect required, autopay off.
+  stripeConnectRequired: () => optional("STRIPE_CONNECT_REQUIRED")?.trim().toLowerCase() !== "false",
+  autopayEnabled: () => optional("AUTOPAY_ENABLED")?.trim().toLowerCase() === "true",
 };
 
 /** Fail fast at boot if critical secrets are absent or obviously misplaced. */

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
 import { revalidateMoney } from "@/lib/money/action-helpers";
 import { PAYER_KINDS, SELECTABLE_CATEGORIES, billingErrorCode } from "@/lib/billing/activities";
+import { paymentAccountError } from "@/lib/payments/account-validation";
 
 /*
  * Billing foundation — server actions (migration 20250420103500). The org is
@@ -94,6 +95,9 @@ export async function saveBillingEntity(input: BillingEntityInput): Promise<Bill
   const p = entitySchema.safeParse(input);
   if (!p.success) return invalid(t);
   const v = p.data;
+  // PAY-15 / PAY-16: no sample IBANs, no normal IBAN stored as QR-IBAN, no demo names.
+  const accountErr = paymentAccountError({ iban: v.iban, qrIban: v.qrIban, creditorName: v.legalName || v.name, creditorStreet: v.street });
+  if (accountErr) return { ok: false, code: accountErr, error: t(`billing.errors.${accountErr}`) };
   const db = await createClient();
   const { data, error } = await db.rpc("billing_entity_save", {
     p_payload: {

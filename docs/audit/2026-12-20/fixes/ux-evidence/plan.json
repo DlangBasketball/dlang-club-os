@@ -1,0 +1,4 @@
+[[null, ["/", "/login", "/register/camps", "/club", "/signup", "/shop"]],
+ ["admin@dlang.test", ["/admin/dashboard", "/admin/settings", "/admin/settings/billing", "/admin/settings/privacy", "/admin/reports", "/admin/credits", "/admin/documents", "/admin/consents", "/admin/invitations", "/admin/notifications", "/admin/schedule", "/admin/schedule/new", "/admin/athletes", "/admin/athletes/new", "/admin/families/new", "/admin/programs", "/admin/camps", "/admin/memberships", "/admin/finance/reports", "/admin/does-not-exist"]],
+ ["coach2@dlang.test", ["/coach", "/coach/attendance", "/coach/carpool"]],
+ ["parent1@dlang.test", ["/parent/home", "/parent/support", "/parent/account", "/parent/athletes", "/parent/journey"]]]

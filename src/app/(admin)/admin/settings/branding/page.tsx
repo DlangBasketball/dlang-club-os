@@ -1,4 +1,5 @@
 import { ErrorState } from "@/components/ui";
+import { getTranslations } from "@/lib/i18n/server";
 import { getClubSettings } from "@/lib/data/settings";
 import { VenuesEditor } from "@/components/admin/settings-forms";
 import { getSessionUser } from "@/lib/auth/get-user";
@@ -11,7 +12,7 @@ export const metadata = { title: "Branding" };
 
 export default async function BrandingPage() {
   const me = await getSessionUser();
-  if (!me?.orgId) return <ErrorState title="Unavailable" message="Could not load settings." />;
+  if (!me?.orgId) return <ErrorState title={(await getTranslations())("settingsLayout.unavailable")} message={(await getTranslations())("settingsLayout.loadFailed")} />;
 
   const admin = createAdminClient();
   const [{ data: org }, s] = await Promise.all([
@@ -22,7 +23,7 @@ export default async function BrandingPage() {
       .maybeSingle(),
     getClubSettings(),
   ]);
-  if (!org) return <ErrorState title="Unavailable" message="Could not load your organization." />;
+  if (!org) return <ErrorState title={(await getTranslations())("settingsLayout.unavailable")} message={(await getTranslations())("settingsLayout.loadFailed")} />;
 
   const tenant = rowToTenant(org as unknown as PublicTenantRow, "default");
   const platform: PlatformInfo = {

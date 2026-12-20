@@ -97,10 +97,15 @@ function entryOf(def: AdminNavDef, input: AdminNavInput): AdminNavEntry {
  */
 export function buildAdminNav(input: AdminNavInput): AdminNavModel {
   const visible = (d: AdminNavDef) => canSee(d, input.roles) && !matchesAny(d.href, input.hidden);
-  const pinned = ADMIN_NAV_PINNED.filter(visible).map((d) => entryOf(d, input));
+  // No two entries may share an href (UX-19): e.g. "Tournaments" falls back to
+  // the selection list when there is no single current programme, which is
+  // already "Selection rosters". The first entry wins.
+  const seen = new Set<string>();
+  const unique = (e: AdminNavEntry) => (seen.has(e.href) ? false : (seen.add(e.href), true));
+  const pinned = ADMIN_NAV_PINNED.filter(visible).map((d) => entryOf(d, input)).filter(unique);
   const groups: AdminNavGroup[] = [];
   for (const g of ADMIN_NAV_GROUPS) {
-    let items = g.items.filter(visible).map((d) => entryOf(d, input));
+    let items = g.items.filter(visible).map((d) => entryOf(d, input)).filter(unique);
     if (g.key === SELECTION_GROUP_KEY && items.length > 0) {
       const selectionOpen = !matchesAny(SELECTION_HREF, input.locked);
       items = [...(selectionOpen ? divisionEntries(input.selection ?? []) : []), ...items];

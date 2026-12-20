@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/auth/get-user";
+import { isMediaConsentKey } from "@/lib/consents/media";
 
 export type OnboardingInput = {
   fullName: string;
@@ -37,13 +38,15 @@ export async function completeOnboarding(input: OnboardingInput) {
     const { data: kids } = await supabase.from("athletes").select("id");
     const { data: forms } = await supabase
       .from("consent_forms")
-      .select("id, version")
+      .select("id, version, key")
       .eq("is_required", true)
       .eq("is_active", true);
+    // OPS-27: "accept all required" never includes media / photo consent (separate, optional).
+    const requiredForms = (forms ?? []).filter((f: { key: string }) => !isMediaConsentKey(f.key));
 
-    if (kids?.length && forms?.length) {
+    if (kids?.length && requiredForms.length) {
       const rows = kids.flatMap((k: { id: string }) =>
-        forms.map((f: { id: string; version: number }) => ({
+        requiredForms.map((f: { id: string; version: number }) => ({
           org_id: me.orgId,
           athlete_id: k.id,
           consent_form_id: f.id,

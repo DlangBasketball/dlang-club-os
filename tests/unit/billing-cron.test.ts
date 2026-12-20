@@ -65,6 +65,8 @@ const cardError = (code: string, decline?: string, status = "requires_payment_me
 
 describe("billing cron: autopay off-session charges", () => {
   beforeEach(() => {
+    // These tests exercise the charging mechanics with the platform switch ON (PAY-27).
+    vi.stubEnv("AUTOPAY_ENABLED", "true");
     rpcCalls.length = 0; created.length = 0; notices.length = 0; tables = {};
     rpcResponses = { recurring_generate: [[]], plans_cron_work: [{ remind_before: [], overdue: [], charges: [workRow], expiring: [] }] };
     stripeBehaviour = () => ({ id: "pi_ok", status: "succeeded" });
@@ -141,6 +143,7 @@ describe("billing cron: autopay off-session charges", () => {
 
 describe("billing cron: period invoices and reminders", () => {
   beforeEach(() => {
+    vi.stubEnv("AUTOPAY_ENABLED", "true");
     rpcCalls.length = 0; created.length = 0; notices.length = 0; tables = {};
   });
 
@@ -169,5 +172,50 @@ describe("billing cron: period invoices and reminders", () => {
     await runOrgBilling("org-1", { today: TODAY, generateUntil: "2026-12-20" });
     expect(rpcCalls.find((c) => c.fn === "recurring_generate")?.args).toMatchObject({ p_as_of: "2026-12-20" });
     expect(rpcCalls.find((c) => c.fn === "plans_cron_work")?.args).toMatchObject({ p_today: TODAY });
+  });
+});
+
+describe("billing cron: PAY-27 never charges anyone automatically by default", () => {
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.stubEnv("AUTOPAY_ENABLED", "");
+    rpcCalls.length = 0; created.length = 0; notices.length = 0; tables = {};
+  });
+
+  it("with AUTOPAY_ENABLED unset no charge is claimed and no PaymentIntent is created", async () => {
+    rpcResponses = {
+      recurring_generate: [[]],
+      plans_cron_work: [{ remind_before: [], overdue: [], charges: [workRow], expiring: [] }],
+      autopay_begin_charge: [begin],
+      autopay_charge_result: [{ transitioned: true }],
+    };
+    const sum = await runOrgBilling("org-1", { today: TODAY });
+    expect(created).toHaveLength(0);
+    expect(rpcCalls.some((c) => c.fn === "autopay_begin_charge")).toBe(false);
+    expect(sum.charges).toBe(0);
+    expect(notices).toHaveLength(0);
+  });
+
+  it("families with a saved card still get the period invoice by email (they will not be charged)", async () => {
+    rpcResponses = {
+      recurring_generate: [[
+        { plan_id: "p1", family_id: "fam-auto", athlete_id: "a1", period_start: TODAY, period_end: "2026-12-31", amount: 120, discount: 0, net: 120, action: "invoice", installment_id: "i1", invoice_id: "inv-a" },
+      ]],
+      plans_cron_work: [{ remind_before: [], overdue: [], charges: [], expiring: [] }],
+    };
+    tables = { autopay_mandates: [{ family_id: "fam-auto" }], invoices: [{ id: "inv-a", number: "INV-A", currency: "CHF", due_date: "2026-12-15" }] };
+    await runOrgBilling("org-1", { today: TODAY });
+    expect(notices.map((x) => `${x.kind}:${x.familyId}`)).toEqual(["periodInvoice:fam-auto"]);
+  });
+
+  it("\"false\" and other values keep it off; only \"true\" turns it on", async () => {
+    const { autopayPlatformEnabled, autopayAllowed } = await import("@/lib/plans/autopay-gate");
+    expect(autopayPlatformEnabled("")).toBe(false);
+    expect(autopayPlatformEnabled("false")).toBe(false);
+    expect(autopayPlatformEnabled("1")).toBe(false);
+    expect(autopayPlatformEnabled(" TRUE ")).toBe(true);
+    expect(autopayAllowed(true, "false")).toBe(false);
+    expect(autopayAllowed(false, "true")).toBe(false);
+    expect(autopayAllowed(true, "true")).toBe(true);
   });
 });

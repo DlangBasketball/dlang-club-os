@@ -2,7 +2,10 @@ import "server-only";
 import { cache } from "react";
 import { campsAdminDb, campsDb, type CampAgeGroupRow, type CampEditionRow, type CampPriceOptionRow, type CampTimeSlotRow, type DiscountRow } from "./db";
 import type { DiscountDef, DiscountRule } from "@/lib/pricing/discounts";
-import { isRegistrationOpen, spotsLeft } from "./logic";
+import { editionBookable, isRegistrationOpen, spotsLeft } from "./logic";
+import { getTenant } from "@/lib/tenant/server";
+import { hostPinnedOrgId } from "@/lib/tenant/public-scope";
+import { consentRequired } from "@/lib/consents/media";
 import { campSeason, type SeasonOfYear } from "./seasons";
 import { clubMediaUrl } from "@/lib/shop/db";
 import { isHiddenAthleteStatus } from "@/lib/people/person-delete";
@@ -292,11 +295,15 @@ async function loadCamp(filter: { slug?: string; programId?: string; orgId?: str
   const vmap = await venueMap(db, orgId, edRows.map((e) => e.venue_id).filter((x): x is string => !!x));
   const counts = await editionCounts(db, edRows.map((e) => e.id));
   const now = new Date();
+  const optionRows = (op.data ?? []).map(mapOption);
+  const groupRows = (ag.data ?? []).map(mapAgeGroup);
+  // OPS-13: a week without a price option or without an age group cannot be booked: it is not offered at all.
   const editions = mapEditions(edRows, vmap, counts)
     .filter((e) => e.endsOn >= now.toISOString().slice(0, 10))
+    .filter((e) => editionBookable(e.id, optionRows, groupRows))
     .map((e) => ({ ...e, open: isRegistrationOpen(e, now) && (e.spotsLeft === null || e.spotsLeft > 0) }));
   const byKey = new Map<string, PublicCamp["consents"][number]>();
-  for (const f of forms.data ?? []) if (!byKey.has(f.key)) byKey.set(f.key, { key: f.key, title: f.title, version: f.version, required: f.is_required });
+  for (const f of forms.data ?? []) if (!byKey.has(f.key)) byKey.set(f.key, { key: f.key, title: f.title, version: f.version, required: consentRequired(f.key, f.is_required) });
   const orgCurrency = typeof cur.data === "string" ? cur.data : "CHF";
   return {
     program: {
@@ -306,15 +313,19 @@ async function loadCamp(filter: { slug?: string; programId?: string; orgId?: str
       ages: { minAge: prog.min_age, maxAge: prog.max_age, approvalAgeMin: prog.approval_age_min, approvalAgeMax: prog.approval_age_max },
     },
     editions,
-    options: (op.data ?? []).map(mapOption),
-    ageGroups: (ag.data ?? []).map(mapAgeGroup),
+    options: optionRows,
+    ageGroups: groupRows,
     timeSlots: (ts.data ?? []).map(mapSlot),
     consents: Array.from(byKey.values()),
   };
 }
 
 /** Public camp page by slug (published + public only). Service role, server only. */
-export const getPublicCamp = cache((slug: string) => loadCamp({ slug }, true));
+export const getPublicCamp = cache(async (slug: string) => {
+  // WEB-27: on a club host only that club's camp is found.
+  const pinned = hostPinnedOrgId(await getTenant());
+  return loadCamp(pinned ? { slug, orgId: pinned } : { slug }, true);
+});
 
 /** Camp of the parent's own club (published; public or members-only). */
 export const getMemberCamp = cache((orgId: string, programId: string) => loadCamp({ programId, orgId }, false));
@@ -371,9 +382,10 @@ export async function listSeasonCamps(orgId: string, opts: { publicOnly: boolean
   if (!list.length) return [];
   const ids = list.map((p) => p.id);
   const today = new Date().toISOString().slice(0, 10);
-  const [{ data: eds }, { data: prices }, cur] = await Promise.all([
+  const [{ data: eds }, { data: prices }, { data: groups }, cur] = await Promise.all([
     db.from("camp_editions").select(EDITION_COLS).eq("org_id", orgId).in("program_id", ids).eq("status", "published").gte("ends_on", today).order("starts_on"),
-    db.from("camp_price_options").select("program_id,price").eq("org_id", orgId).in("program_id", ids).eq("is_active", true),
+    db.from("camp_price_options").select("program_id,price,edition_id").eq("org_id", orgId).in("program_id", ids).eq("is_active", true),
+    db.from("camp_age_groups").select("program_id").eq("org_id", orgId).in("program_id", ids).eq("is_active", true),
     db.rpc("org_currency", { p_org: orgId }),
   ]);
   const edRows = (eds ?? []) as CampEditionRow[];
@@ -383,7 +395,10 @@ export async function listSeasonCamps(orgId: string, opts: { publicOnly: boolean
   const editions = mapEditions(edRows, vmap, counts);
   const orgCurrency = typeof cur.data === "string" ? cur.data : "CHF";
   return list.map((p): SeasonCampCard => {
-    const mine = editions.filter((e) => e.programId === p.id);
+    // OPS-13: only weeks a family can actually book (price option + age group) are listed.
+    const progOptions = (prices ?? []).filter((o) => o.program_id === p.id).map((o) => ({ editionId: (o as { edition_id?: string | null }).edition_id ?? null }));
+    const progGroups = (groups ?? []).filter((g) => g.program_id === p.id).map(() => ({ isActive: true }));
+    const mine = editions.filter((e) => e.programId === p.id && editionBookable(e.id, progOptions, progGroups));
     const amounts = (prices ?? []).filter((o) => o.program_id === p.id).map((o) => Number(o.price));
     return {
       id: p.id, slug: p.slug, name: p.name, description: p.description, isPublic: p.is_public,

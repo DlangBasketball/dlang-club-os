@@ -3,16 +3,18 @@ import { getAccount } from "@/lib/data/parent";
 import { PrivacyTools } from "@/components/parent/privacy-tools";
 import { ContactForm } from "@/components/parent/contact-form";
 import { LanguagePreferenceCard } from "@/components/i18n/language-preference-card";
+import { getTranslations } from "@/lib/i18n/server";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 
 export default async function ParentAccountPage() {
-  const { data, error } = await getAccount();
-  if (error) return (<div className="animate-fade-up"><PageHeader title="Account" /><ErrorState title="Couldn't load account" message={error} /></div>);
+  const [{ data, error }, t] = await Promise.all([getAccount(), getTranslations()]);
+  if (error) return (<div className="animate-fade-up"><PageHeader title={t("parentAccount.shortTitle")} /><ErrorState title={t("parentAccount.loadError")} message={error} /></div>);
   const { profile, family } = data!;
   return (
     <div className="animate-fade-up space-y-6">
-      <PageHeader title="Account & settings" description="Manage your contact details." />
+      <PageHeader title={t("parentAccount.title")} description={t("parentAccount.description")} />
       <Card>
-        <CardHeader><CardTitle>Contact details</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t("parentAccount.contactTitle")}</CardTitle></CardHeader>
         <CardBody>
           <ContactForm
             fullName={profile.fullName ?? ""} email={profile.email} profilePhone={profile.phone ?? ""}
@@ -21,6 +23,10 @@ export default async function ParentAccountPage() {
         </CardBody>
       </Card>
       <LanguagePreferenceCard />
+      <Card>
+        <CardHeader><CardTitle>{t("themePreference.cardTitle")}</CardTitle></CardHeader>
+        <CardBody><ThemeSwitcher variant="select" /></CardBody>
+      </Card>
       <PrivacyTools />
     </div>
   );

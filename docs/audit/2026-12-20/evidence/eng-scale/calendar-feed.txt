@@ -1,0 +1,14 @@
+valid token:
+HTTP/1.1 200 OK
+cache-control: private, max-age=900
+content-type: text/calendar; charset=utf-8
+VEVENT count: 56
+X-WR-CALNAME:DLang Basketball calendar
+DTSTART:20261222T130000Z
+SUMMARY:<redacted>
+0
+tampered token:
+404
+malformed:
+404
+after revoke: 404

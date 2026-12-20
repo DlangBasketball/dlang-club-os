@@ -5,13 +5,14 @@ import { getKpis } from "@/lib/data/dashboard";
 import { getI18n } from "@/lib/i18n/server";
 import { getTenant } from "@/lib/tenant/server";
 import { labelsFor } from "@/lib/sportsops/labels";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 export async function KpiCards() {
   const [{ t, f }, tenant] = await Promise.all([getI18n(), getTenant()]);
   const { data, error } = await getKpis(f.timeZone);
   if (error) return <ErrorState title={t("dashboard.widgets.kpi.loadError")} message={error} />;
   const k = data!;
-  const labels = labelsFor(tenant.terminology);
+  const labels = labelsFor(localizeTerminology(tenant.terminology, t));
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
       <StatCard label={t("dashboard.widgets.kpi.activeAthletes", { label: labels.athletes })} value={f.number(k.activeAthletes)} icon={<UserCircle className="h-5 w-5" />} href="/admin/athletes" />

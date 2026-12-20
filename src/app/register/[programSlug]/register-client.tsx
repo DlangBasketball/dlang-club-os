@@ -8,6 +8,7 @@ import { useFormat, useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translator";
 import type { PublicConsent } from "@/lib/data/public-registration";
 import { ChildExtrasFields, requiredMark, shows } from "@/components/forms/registration-extras";
+import { SignInRequiredLink } from "@/components/forms/sign-in-required";
 import { resolveConfig, validateRegistrationExtras, type BuiltinField, type RegistrationConfig } from "@/lib/registration-form/config";
 
 type Parent = { name: string; email: string; phone: string; address: string; emergencyName: string; emergencyPhone: string };
@@ -45,6 +46,7 @@ export function RegisterStepper({
   const [accepted, setAccepted] = React.useState<Set<string>>(new Set());
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [signIn, setSignIn] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
   const requiredKeys = consents.filter((c) => c.required).map((c) => c.key);
@@ -106,6 +108,7 @@ export function RegisterStepper({
     for (let s = 0; s <= 2; s++) if (!validateStep(s)) { setStep(s); return; }
     setSubmitting(true);
     setFormError(null);
+    setSignIn(false);
     const res: SubmitResult | void = await submitRegistration({
       programSlug,
       parent,
@@ -121,6 +124,7 @@ export function RegisterStepper({
         setStep(firstKey.startsWith("children") ? 1 : firstKey === "consents" ? 2 : 0);
       }
       if (res.formError) setFormError(res.formError);
+      setSignIn(!!res.signIn);
     }
   }
 
@@ -142,7 +146,10 @@ export function RegisterStepper({
       </ol>
 
       {formError && (
-        <div className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{formError}</div>
+        <div role="alert" className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+          {formError}
+          {signIn && <SignInRequiredLink />}
+        </div>
       )}
 
       {/* STEP 1 — Parent */}

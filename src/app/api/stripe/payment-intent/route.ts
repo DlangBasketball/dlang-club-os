@@ -3,7 +3,8 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { loadPayableInvoice } from "@/lib/payments/invoice-payable";
 import { getOrgPaymentProfile } from "@/lib/payments/settings";
-import { createInvoicePaymentIntent } from "@/lib/stripe-connect";
+import { CheckoutRefused, createInvoicePaymentIntent } from "@/lib/stripe-connect";
+import { getTranslations } from "@/lib/i18n/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,9 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ ...res, publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null });
   } catch (err) {
+    if (err instanceof CheckoutRefused) {
+      return NextResponse.json({ error: (await getTranslations())(`payments.checkoutErrors.${err.code}`) }, { status: 409 });
+    }
     console.error("[stripe] payment intent failed:", err);
     return NextResponse.json({ error: "Could not start payment" }, { status: 502 });
   }

@@ -59,7 +59,10 @@ function isDateOnly(v: DateInput): boolean {
 }
 
 function normalise(s: string): string {
-  return s.replace(/’/g, "'").replace(/ /g, " ");
+  // Thin spaces (U+2009, e.g. around the "–" of a date range) differ between
+  // Node's and the browser's ICU: map them to a plain space so server and
+  // client render the same text (React #418, UX-04).
+  return s.replace(/’/g, "'").replace(/ /g, " ").replace(/ /g, " ");
 }
 
 // Intl constructors are comparatively expensive — memoise them.

@@ -31,6 +31,9 @@
     "review": {
       "program": "Programme"
     },
+    "errors": {
+      "alreadyRegistered": "This child is already registered for this programme."
+    },
     "success": {
       "theProgram": "the programme"
     }

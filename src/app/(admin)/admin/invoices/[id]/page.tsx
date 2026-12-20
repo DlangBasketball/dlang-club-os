@@ -11,6 +11,7 @@ import { InvoiceMoneyActions } from "@/components/money/invoice-money-actions";
 import { AdjustmentList, FamilyCreditPanel, OverpaymentPanel, PaymentBadges, PaymentRowActions } from "@/components/money/money-panels";
 import { FamilyCreditAdjust } from "@/components/money/credit-editors";
 import { getPaymentSettings, getAcceptedMethods } from "@/lib/data/payment-settings";
+import { invoicePaymentSettings } from "@/lib/payments/invoice-settings";
 import { formatQrReference, resolveQrBillAccount } from "@/lib/swiss-payments";
 import { timeAgo } from "@/lib/utils";
 import { getFormatter, getTranslations } from "@/lib/i18n/server";
@@ -29,14 +30,16 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
   const cur = data.currency;
   const money = (n: number) => f.money(n, cur);
-  const [settings, methods, credit, targets] = await Promise.all([
+  const [clubSettings, methods, credit, targets] = await Promise.all([
     getPaymentSettings(data.orgId),
     getAcceptedMethods(data.orgId),
     getFamilyCreditBalance(data.family.id, cur),
     listReallocationTargets(cur, data.id),
   ]);
   // Account matching the invoice's own reference (QRR -> QR-IBAN, RF/none -> IBAN).
-  const qrAccount = resolveQrBillAccount(settings, data.reference);
+  // Same creditor / account as the PDF and the parent page: issuing entity applied, placeholders removed.
+  const settings = await invoicePaymentSettings(data.id, data.orgId, clubSettings);
+  const qrAccount = resolveQrBillAccount(settings, data.reference, { invoiceNumber: data.number });
   const payIban = qrAccount?.iban ?? settings.iban;
   const statusLabel = t.dynamic(`status.${data.status}`, undefined, t.dynamic(`editMoney.status.${data.status}`, undefined, data.status.replace("_", " ")));
   const outstanding = Math.max(0, data.balance);
@@ -249,6 +252,9 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
                 <div>
                   <div className="text-xs uppercase tracking-wide text-ink-3">QR reference</div>
                   <div className="tnum text-ink">{formatQrReference(data.reference)}</div>
+                  {qrAccount?.referenceType === "SCOR" && qrAccount.reference !== data.reference && (
+                    <div className="tnum text-xs text-ink-3">{qrAccount.reference}</div>
+                  )}
                 </div>
               )}
               {payIban && (

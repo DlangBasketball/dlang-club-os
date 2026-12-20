@@ -24,8 +24,11 @@ export function PlayerSearch({ onSelect, allowCreate = false, autoFocus = false 
   const [creating, setCreating] = React.useState(false);
   const [np, setNp] = React.useState({ firstName: "", lastName: "", dob: "", guardianName: "", guardianEmail: "", guardianPhone: "" });
 
-  async function run(e?: React.FormEvent) {
-    e?.preventDefault();
+  // No <form> elements here: these pickers are rendered inside other forms
+  // (membership form), and nested <form> is invalid HTML that breaks
+  // hydration (React #418, UX-04). Enter in the search box runs the search.
+  const createRef = React.useRef<HTMLDivElement>(null);
+  async function run() {
     if (!q.trim()) return;
     setBusy(true);
     setError(null);
@@ -35,8 +38,9 @@ export function PlayerSearch({ onSelect, allowCreate = false, autoFocus = false 
     setHits(res.data);
   }
 
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
+  async function create() {
+    const inputs = Array.from(createRef.current?.querySelectorAll("input") ?? []);
+    if (!inputs.every((i) => i.reportValidity())) return;
     setBusy(true);
     setError(null);
     const res = await createPlayer(np);
@@ -48,13 +52,13 @@ export function PlayerSearch({ onSelect, allowCreate = false, autoFocus = false 
 
   return (
     <div className="space-y-3">
-      <form onSubmit={run} role="search" className="flex flex-wrap items-end gap-2">
+      <div role="search" className="flex flex-wrap items-end gap-2">
         <div className="min-w-[14rem] flex-1">
           <Label htmlFor={`${id}-q`}>{t("playerBilling.search.label")}</Label>
-          <Input id={`${id}-q`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("playerBilling.search.placeholder")} autoFocus={autoFocus} />
+          <Input id={`${id}-q`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void run(); } }} placeholder={t("playerBilling.search.placeholder")} autoFocus={autoFocus} />
         </div>
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || !q.trim()}><Search className="h-4 w-4" aria-hidden /> {t("common.search")}</Button>
-      </form>
+        <Button type="button" onClick={() => void run()} size="sm" variant="secondary" disabled={busy || !q.trim()}><Search className="h-4 w-4" aria-hidden /> {t("common.search")}</Button>
+      </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {hits && (
         hits.length === 0 ? (
@@ -77,7 +81,8 @@ export function PlayerSearch({ onSelect, allowCreate = false, autoFocus = false 
         <Button type="button" size="sm" variant="ghost" onClick={() => setCreating(true)}><UserPlus className="h-4 w-4" aria-hidden /> {t("playerBilling.search.createNew")}</Button>
       )}
       {allowCreate && creating && (
-        <form onSubmit={create} className="space-y-3 rounded-md border border-border bg-surface-elevated p-3">
+        <div ref={createRef} role="group" aria-label={t("playerBilling.search.createNew")} className="space-y-3 rounded-md border border-border bg-surface-elevated p-3"
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); void create(); } }}>
           <p className="text-xs text-text-muted">{t("playerBilling.search.createHint")}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <div><Label htmlFor={`${id}-fn`}>{t("playerBilling.search.firstName")}</Label><Input id={`${id}-fn`} required value={np.firstName} onChange={(e) => setNp({ ...np, firstName: e.target.value })} /></div>
@@ -88,10 +93,10 @@ export function PlayerSearch({ onSelect, allowCreate = false, autoFocus = false 
             <div><Label htmlFor={`${id}-gp`}>{t("playerBilling.search.guardianPhone")}</Label><Input id={`${id}-gp`} value={np.guardianPhone} onChange={(e) => setNp({ ...np, guardianPhone: e.target.value })} /></div>
           </div>
           <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={busy}>{t("playerBilling.search.createSubmit")}</Button>
+            <Button type="button" onClick={() => void create()} size="sm" disabled={busy}>{t("playerBilling.search.createSubmit")}</Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setCreating(false)}>{t("common.cancel")}</Button>
           </div>
-        </form>
+        </div>
       )}
     </div>
   );
@@ -106,8 +111,7 @@ export function PayerSearch({ onSelect, autoFocus = false }: { onSelect: (hit: P
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  async function run(e: React.FormEvent) {
-    e.preventDefault();
+  async function run() {
     if (!q.trim()) return;
     setBusy(true);
     setError(null);
@@ -119,13 +123,13 @@ export function PayerSearch({ onSelect, autoFocus = false }: { onSelect: (hit: P
 
   return (
     <div className="space-y-3">
-      <form onSubmit={run} role="search" className="flex flex-wrap items-end gap-2">
+      <div role="search" className="flex flex-wrap items-end gap-2">
         <div className="min-w-[14rem] flex-1">
           <Label htmlFor={`${id}-q`}>{t("playerBilling.record.payerSearch")}</Label>
-          <Input id={`${id}-q`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("playerBilling.record.payerPlaceholder")} autoFocus={autoFocus} />
+          <Input id={`${id}-q`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void run(); } }} placeholder={t("playerBilling.record.payerPlaceholder")} autoFocus={autoFocus} />
         </div>
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || !q.trim()}><Search className="h-4 w-4" aria-hidden /> {t("common.search")}</Button>
-      </form>
+        <Button type="button" onClick={() => void run()} size="sm" variant="secondary" disabled={busy || !q.trim()}><Search className="h-4 w-4" aria-hidden /> {t("common.search")}</Button>
+      </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {hits && (hits.length === 0 ? <p className="text-sm text-text-muted">{t("playerBilling.search.none")}</p> : (
         <ul className="divide-y divide-border-soft rounded-md border border-border">

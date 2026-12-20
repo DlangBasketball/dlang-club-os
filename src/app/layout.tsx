@@ -4,11 +4,13 @@ import "./globals.css";
 import { getTenant } from "@/lib/tenant/server";
 import { TenantProvider } from "@/lib/tenant/context";
 import { TenantGate } from "@/components/layout/tenant-gate";
-import { brandingToCssVars, googleFontsHref, isDarkPalette } from "@/lib/tenant/theme";
-import { getLocaleContext } from "@/lib/i18n/server";
-import { headers } from "next/headers";
+import { brandingForScheme, brandingToCssVars, cssVarsDeclarations, googleFontsHref, isDarkPalette } from "@/lib/tenant/theme";
+import { THEME_COOKIE, parseThemePreference } from "@/lib/theme/preference";
+import { getLocaleContext, getTranslations } from "@/lib/i18n/server";
+import { localizeTerminology } from "@/lib/tenant/terms";
+import { cookies, headers } from "next/headers";
 import { siteDocumentLang } from "@/lib/site/resolve";
-import { getMessages } from "@/lib/i18n/messages";
+import { devFallbackMessages, getClientMessages } from "@/lib/i18n/client-catalog";
 import { I18nProvider } from "@/lib/i18n/client";
 import { CookieConsentBanner } from "@/components/compliance/cookie-consent-banner";
 import { PwaRegister } from "@/components/pwa/pwa-register";
@@ -70,9 +72,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export async function generateViewport(): Promise<Viewport> {
   const tenant = await getTenant();
+  const pref = parseThemePreference((await cookies()).get(THEME_COOKIE)?.value);
+  const scheme = pref ?? (isDarkPalette(tenant.branding) ? "dark" : "light");
+  if (scheme === "system") return { colorScheme: "light dark", themeColor: tenant.branding.colors.background };
   return {
-    themeColor: tenant.branding.colors.background,
-    colorScheme: isDarkPalette(tenant.branding) ? "dark" : "light",
+    themeColor: brandingForScheme(tenant.branding, scheme).colors.background,
+    colorScheme: scheme,
   };
 }
 
@@ -88,19 +93,35 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Tenant theme -> design-system CSS variables on <html>: the inline style
   // beats the :root defaults (and the light-theme block) in globals.css, so
   // the whole UI rebrands with no component changes.
-  const cssVars = brandingToCssVars(tenant.branding) as React.CSSProperties;
+  // Colour scheme (UX-18): the user's choice from the theme switcher (cookie),
+  // else the club's own palette (dark for DLang). Brand hues stay the club's
+  // in both schemes. Rendered on the server, so there is no flash.
+  const pref = parseThemePreference((await cookies()).get(THEME_COOKIE)?.value);
+  const scheme = pref ?? (isDarkPalette(tenant.branding) ? "dark" : "light");
   const fontsHref = googleFontsHref(tenant.branding);
-  const dark = isDarkPalette(tenant.branding);
+  const dark = scheme === "dark";
+  // "system": both palettes in a <style> rule, switched by prefers-color-scheme
+  // (an inline style cannot hold a media query). Selector specificity beats the
+  // :root[data-theme="system"] defaults in globals.css.
+  const systemCss = scheme === "system"
+    ? `:root[data-theme="system"][data-tenant]{${cssVarsDeclarations(brandingToCssVars(brandingForScheme(tenant.branding, "dark")))};color-scheme:dark}` +
+      `@media (prefers-color-scheme: light){:root[data-theme="system"][data-tenant]{${cssVarsDeclarations(brandingToCssVars(brandingForScheme(tenant.branding, "light")))};color-scheme:light}}`
+    : null;
+  const htmlStyle = scheme === "system"
+    ? undefined
+    : ({ ...brandingToCssVars(brandingForScheme(tenant.branding, scheme)), colorScheme: scheme } as React.CSSProperties);
   return (
     <html
       lang={siteDoc?.lang ?? i18n.catalogLocale}
       dir={siteDoc?.dir ?? i18n.dir}
       className={`${fontDisplay.variable} ${fontUi.variable} ${fontCondensed.variable} ${fontMono.variable}${dark ? " dark" : ""}`}
-      style={{ ...cssVars, colorScheme: dark ? "dark" : "light" }}
-      data-theme={dark ? "dark" : "light"}
+      style={htmlStyle}
+      data-theme={scheme}
+      data-theme-pref={pref ?? "default"}
       data-tenant={tenant.slug}
     >
       <head>
+        {systemCss && <style id="tenant-theme-system" dangerouslySetInnerHTML={{ __html: systemCss }} />}
         {fontsHref && (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -110,8 +131,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
       </head>
       <body>
-        <TenantProvider tenant={tenant}>
-          <I18nProvider ctx={i18n} messages={getMessages(i18n.catalogLocale)}>
+        <TenantProvider tenant={{ ...tenant, terminology: localizeTerminology(tenant.terminology, await getTranslations()) }}>
+          {/* Only the root scope's client keys (PERF-05); route groups add their own ScopedI18nProvider. */}
+          <I18nProvider ctx={i18n} messages={getClientMessages("root", i18n.catalogLocale)} devFallback={devFallbackMessages(i18n.catalogLocale)}>
             <TenantGate tenant={tenant}>{children}</TenantGate>
             <CookieConsentBanner policyHref={`/legal/${tenant.slug}/cookies`} />
             <PwaRegister />

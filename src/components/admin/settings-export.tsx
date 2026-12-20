@@ -3,8 +3,10 @@ import * as React from "react";
 import { Download } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardBody, Button } from "@/components/ui";
 import { exportClubData } from "@/lib/actions/settings";
+import { useT } from "@/lib/i18n/client";
 
 export function ExportTool() {
+  const t = useT();
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
   async function go() {
@@ -20,10 +22,10 @@ export function ExportTool() {
   }
   return (
     <Card className="max-w-2xl">
-      <CardHeader><CardTitle>Export data</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("settingsExport.title")}</CardTitle></CardHeader>
       <CardBody className="space-y-3">
-        <p className="text-sm text-ink-3">Download a JSON export of the club&apos;s configuration and record counts (FADP/GDPR data-portability).</p>
-        <div className="flex items-center gap-3"><Button onClick={go} disabled={busy}><Download className="h-4 w-4" /> {busy ? "Preparing…" : "Export JSON"}</Button>{err && <span className="text-sm text-danger">{err}</span>}</div>
+        <p className="text-sm text-ink-3">{t("settingsExport.hint")}</p>
+        <div className="flex items-center gap-3"><Button onClick={go} disabled={busy}><Download className="h-4 w-4" /> {busy ? t("settingsExport.preparing") : t("settingsExport.export")}</Button>{err && <span className="text-sm text-danger">{err}</span>}</div>
       </CardBody>
     </Card>
   );

@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { type AppRole, homeForRoles, hasAnyRole } from "./roles";
 import { type AppMode, MODE_HOME, effectiveRoles, isAppMode, modeOfPath, modesForRoles } from "./modes";
 import { isSafeNextPath } from "./safe-next";
+import { getTenant } from "@/lib/tenant/server";
+import { WRONG_CLUB_PATH, decideHostAccess } from "@/lib/tenant/host-guard";
 
 export type SessionUser = {
   id: string;
@@ -120,10 +122,17 @@ export function postLoginDestination(user: SessionUser): string {
   return user.mode ? MODE_HOME[user.mode] : homeForRoles(user.roles);
 }
 
-/** Require any authenticated user. */
+/**
+ * Require any authenticated user, on a host that belongs to their club.
+ * A session of club A on club B's subdomain / custom domain never renders
+ * (SCALE-04): it goes to /auth/wrong-club (switch club if a member, open own club,
+ * or sign out). Every app layout reaches this through requireRole/requireArea.
+ */
 export async function requireAuth(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  const tenant = await getTenant();
+  if (decideHostAccess({ sessionOrgId: user.orgId, tenant }).kind === "wrong_club") redirect(WRONG_CLUB_PATH);
   return user;
 }
 

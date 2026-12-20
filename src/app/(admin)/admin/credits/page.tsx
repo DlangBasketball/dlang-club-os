@@ -21,14 +21,14 @@ export default async function AdminCreditsPage() {
     listTrainingCreditLedger(),
     listFamilyCredits(),
   ]);
-  if (pErr || aErr) return (<div className="animate-fade-up"><PageHeader title="Credits" /><ErrorState title="Couldn't load" message={pErr ?? aErr ?? ""} /></div>);
+  if (pErr || aErr) return (<div className="animate-fade-up"><PageHeader title={t("adminCredits.shortTitle")} /><ErrorState title={t("adminCredits.loadError")} message={pErr ?? aErr ?? ""} /></div>);
 
   const pkgCols: Column<PackageRow>[] = [
-    { key: "name", header: "Package" },
-    { key: "creditCategory", header: "Category" },
-    { key: "credits", header: "Credits" },
-    { key: "priceChf", header: "Price", align: "right", render: (p) => f.money(p.priceChf) },
-    { key: "isActive", header: "Status", render: (p) => <Badge tone={p.isActive ? "success" : "neutral"}>{p.isActive ? "active" : "inactive"}</Badge> },
+    { key: "name", header: t("adminCredits.colPackage") },
+    { key: "creditCategory", header: t("editMoney.training.category"), render: (p) => t.dynamic(`editMoney.training.categories.${p.creditCategory}`, undefined, p.creditCategory) },
+    { key: "credits", header: t("editMoney.training.credits") },
+    { key: "priceChf", header: t("adminCredits.colPrice"), align: "right", render: (p) => f.money(p.priceChf) },
+    { key: "isActive", header: t("common.status"), render: (p) => <Badge tone={p.isActive ? "success" : "neutral"}>{p.isActive ? t("adminCredits.active") : t("adminCredits.inactive")}</Badge> },
   ];
   const bal = (r: CreditTotalsRow, c: "personal" | "nutrition" | "mental") => (
     <span className="tnum" title={t("editMoney.training.current", { total: r.totals[c].total, used: r.totals[c].used, balance: r.totals[c].total - r.totals[c].used })}>
@@ -59,17 +59,17 @@ export default async function AdminCreditsPage() {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <PageHeader title="Training credits" description={t("editMoney.training.pageHint")} />
+      <PageHeader title={t("adminCredits.title")} description={t("editMoney.training.pageHint")} />
       <Card>
         <CardHeader><CardTitle>{t("editMoney.training.grantHeader")}</CardTitle></CardHeader>
         <CardBody><GrantCreditsWithReason athletes={(athletes ?? []).map((a) => ({ athleteId: a.athleteId, name: a.name }))} /></CardBody>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Credit packages</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t("adminCredits.packagesTitle")}</CardTitle></CardHeader>
         <CardBody className="space-y-4">
           <PackageForm />
           <DataTable columns={pkgCols} rows={packages ?? []} getRowKey={(p) => p.id}
-            empty={<EmptyState icon={<Coins className="h-5 w-5" />} title="No packages yet" />} />
+            empty={<EmptyState icon={<Coins className="h-5 w-5" />} title={t("adminCredits.noPackages")} />} />
         </CardBody>
       </Card>
       <Card>

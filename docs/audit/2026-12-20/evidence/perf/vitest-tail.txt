@@ -1,0 +1,5 @@
+      Tests  1583 passed (1583)
+   Start at  04:24:16
+   Duration  23.47s (transform 8.25s, setup 0ms, collect 23.15s, tests 7.48s, environment 24ms, prepare 12.82s)
+
+exit 0

@@ -283,7 +283,8 @@
     "passwordHint": "Laissez vide pour recevoir un lien de connexion.",
     "signIn": "Se connecter",
     "signingIn": "Connexion…",
-    "passwordError": "Adresse e-mail ou mot de passe incorrect."
+    "passwordError": "Adresse e-mail ou mot de passe incorrect.",
+    "errorRateLimited": "Trop de tentatives. Veuillez patienter une minute et réessayer."
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -460,7 +461,12 @@
     },
     "errors": {
       "required": "Obligatoire",
-      "email": "Saisissez une adresse e-mail valide"
+      "email": "Saisissez une adresse e-mail valide",
+      "signInRequired": "Un compte existe déjà pour cette adresse e-mail. Veuillez vous connecter pour inscrire votre enfant : les données de votre famille restent inchangées et vos enfants y figurent déjà.",
+      "signInLink": "Se connecter et revenir à cette page",
+      "alreadyRegistered": "Cet enfant est déjà inscrit à ce programme.",
+      "vpcRequired": "Les enfants de moins de 13 ans ne peuvent pas être inscrits en ligne dans ce club. Veuillez contacter le club pour les inscrire.",
+      "generic": "Nous n'avons pas pu finaliser votre inscription. Veuillez réessayer."
     },
     "submit": "Envoyer l'inscription",
     "submitting": "Envoi en cours…",
@@ -501,7 +507,27 @@
     "downloadQrBill": "Télécharger la facture avec QR-facture",
     "quantity": "Qté",
     "unitPrice": "Prix unitaire",
-    "vat": "TVA {rate} %"
+    "vat": "TVA {rate} %",
+    "actionErrors": {
+      "notPermitted": "Seuls les administrateurs et le service financier du club peuvent effectuer cette action.",
+      "notFound": "Facture introuvable.",
+      "onlyDraftSend": "Seules les factures en brouillon ou déjà envoyées peuvent être envoyées.",
+      "noContactEmail": "Cette famille n'a pas d'adresse e-mail de contact.",
+      "emailNotConfigured": "L'envoi d'e-mails n'est pas encore configuré pour ce club.",
+      "signInRequired": "Veuillez vous connecter pour continuer.",
+      "paymentsNotConfigured": "Les paiements en ligne ne sont pas encore disponibles.",
+      "paymentsNotSetUp": "Les paiements en ligne ne sont pas encore configurés pour ce club.",
+      "noOnlineMethod": "Aucun moyen de paiement en ligne n'est disponible pour cette facture.",
+      "checkoutFailed": "La page de paiement n'a pas pu s'ouvrir. Veuillez réessayer.",
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "familyRequired": "Choisissez une famille.",
+      "itemsRequired": "Ajoutez au moins une ligne.",
+      "lineDescriptionRequired": "Ligne {line} : saisissez une description.",
+      "lineQuantityInvalid": "Ligne {line} : la quantité doit être supérieure à 0.",
+      "linePriceInvalid": "Ligne {line} : saisissez un prix unitaire valide.",
+      "discountInvalid": "La remise doit être de 0 ou plus.",
+      "invalid": "Veuillez vérifier les valeurs saisies."
+    }
   },
   "payments": {
     "payOnline": "Payer en ligne",
@@ -537,7 +563,17 @@
     "bankToBic": "Virement bancaire à {creditor}, IBAN {iban} (BIC {bic}) — référence {reference}.",
     "epcAlt": "Code QR de virement SEPA",
     "epcHint": "Scannez avec votre application bancaire pour préremplir le virement SEPA.",
-    "reconciledBankHint": "Les paiements bancaires sont rapprochés par le secrétariat du club dès réception."
+    "reconciledBankHint": "Les paiements bancaires sont rapprochés par le secrétariat du club dès réception.",
+    "noValidInstructions": "Les coordonnées bancaires et TWINT de cette facture ne sont pas encore disponibles en ligne. Veuillez contacter le club pour payer.",
+    "overpaidAlert": {
+      "title": "Trop-perçu sur {number} : {amount}",
+      "body": "Les paiements reçus dépassent le montant dû de {amount}. Remboursez la famille ou gardez-le comme crédit famille."
+    },
+    "checkoutErrors": {
+      "NOTHING_DUE": "Il ne reste rien à payer sur cette facture.",
+      "PAYMENT_IN_PROGRESS": "Un paiement pour cette facture vient d'être effectué et est en cours d'enregistrement. Veuillez patienter quelques minutes avant de payer à nouveau.",
+      "CONNECT_REQUIRED": "Les paiements en ligne ne sont pas encore configurés pour ce club. Utilisez les coordonnées bancaires ou contactez le club."
+    }
   },
   "booking": {
     "title": "Réservations",
@@ -1082,6 +1118,11 @@
       "guardian": "Représentant légal",
       "primary": "principal",
       "emergency": "Urgence : {name}{phone}"
+    },
+    "medicalSubmission": {
+      "title": "Informations médicales soumises via un formulaire public",
+      "hint": "Saisies par un parent sur un formulaire d'inscription public pour cet enfant existant. La fiche médicale ci-dessous n'a pas été modifiée : reportez-y ce qui est correct et enregistrez, puis marquez comme vérifié. Les valeurs soumises sont supprimées une fois vérifiées.",
+      "submittedOn": "Dernière soumission {date} · {count} soumission(s)"
     }
   },
   "personDelete": {
@@ -2322,10 +2363,17 @@
         "ALREADY_DECIDED": "Une décision a déjà été prise pour cette demande.",
         "REQUEST_NOT_FOUND": "Cette demande n'existe plus.",
         "APPROVAL_LOCKED": "Seul le club peut décider de cette demande.",
-        "USE_CAMP_APPROVAL": "Cette demande se décide uniquement dans En attente d'approbation."
+        "USE_CAMP_APPROVAL": "Cette demande se décide uniquement dans En attente d'approbation.",
+        "SIGN_IN_REQUIRED": "Un compte existe déjà pour cette adresse e-mail. Veuillez vous connecter pour inscrire votre enfant : les données de votre famille restent inchangées et vos enfants y figurent déjà."
       },
       "weekPosition": "Saisissez un numéro de semaine entre 2 et 20.",
-      "seasonYear": "Saisissez une année entre 2000 et 2100."
+      "seasonYear": "Saisissez une année entre 2000 et 2100.",
+      "publish": {
+        "intro": "Ce camp ne peut pas encore être publié :",
+        "NO_AGE_GROUP": "ajoutez au moins un groupe d'âge actif.",
+        "NO_PRICE_OPTION": "ajoutez au moins une option de prix active.",
+        "editionNeedsAgeGroup": "Ajoutez un groupe d'âge au camp avant de publier une semaine : les familles ne peuvent pas réserver sans. Vous pouvez enregistrer la semaine en brouillon."
+      }
     },
     "seasons": {
       "names": {
@@ -5364,7 +5412,8 @@
       "retryDays": "Nouvelle tentative après un refus (jours)",
       "retryDaysHint": "Comptés depuis la première tentative, p. ex. 3, 7. Ensuite la famille paie par QR-facture ou en ligne.",
       "mandateVersion": "Version du texte d'autorisation",
-      "mandateVersionHint": "Augmentez-la quand vous modifiez le texte : les familles confirment alors à nouveau."
+      "mandateVersionHint": "Augmentez-la quand vous modifiez le texte : les familles confirment alors à nouveau.",
+      "autopayPlatformOff": "Le débit automatique par carte est désactivé sur cette plateforme. Les familles paient chaque échéance elles-mêmes (en ligne, QR-facture ou virement)."
     },
     "recurring": {
       "title": "Cotisations récurrentes",
@@ -8470,7 +8519,12 @@
       "reference": "Référence",
       "payableBy": "Payable par",
       "currency": "Monnaie",
-      "amount": "Montant"
+      "amount": "Montant",
+      "receipt": "Récépissé",
+      "acceptancePoint": "Point de dépôt",
+      "additionalInfo": "Informations supplémentaires",
+      "payableByBlank": "Payable par (nom/adresse)",
+      "separate": "A détacher avant le versement"
     },
     "payment": {
       "onlineAndBank": "Payez en ligne ({methods}) depuis votre compte parent ou par virement bancaire sur le compte du club.",
@@ -11188,7 +11242,9 @@
       "SEASON_DATES_INVALID": "Saisissez un nom et une date de fin postérieure au début.",
       "DUPLICATE": "Cet élément existe déjà.",
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
-      "invalid": "Veuillez vérifier les valeurs saisies."
+      "invalid": "Veuillez vérifier les valeurs saisies.",
+      "QR_IBAN_NOT_QR": "Il s'agit d'un IBAN normal, pas d'un QR-IBAN (un QR-IBAN a un identifiant d'institution entre 30000 et 31999). Saisissez-le dans le champ IBAN et laissez QR-IBAN vide.",
+      "PLACEHOLDER_PAYMENT_DATA": "Des coordonnées de paiement d'exemple (IBAN d'exemple, +41 00 000 00 00, noms « Demo ») ne peuvent pas être enregistrées. Saisissez les vraies coordonnées du club ou laissez le champ vide."
     },
     "invoiceForm": {
       "title": "Nouvelle facture",
@@ -12558,7 +12614,8 @@
         "ATHLETE_LINK_REQUEST": "Demande de lien avec un enfant",
         "POSSIBLE_DUPLICATE": "Doublon de profil possible",
         "POSSIBLE_SELF_LINK": "Compte personnel possible",
-        "NO_GUARDIAN_LOGIN": "Pas encore de compte parent"
+        "NO_GUARDIAN_LOGIN": "Pas encore de compte parent",
+        "MEDICAL_UPDATE_SUBMITTED": "Nouvelles informations médicales soumises"
       },
       "hints": {
         "ATHLETE_WITHOUT_GUARDIAN": "Les alertes d'absence de ce joueur ne peuvent joindre personne. Ajoutez à la famille un représentant avec un compte actif.",
@@ -12581,7 +12638,8 @@
         "ATHLETE_LINK_REQUEST": "Un adulte demande l'accès de représentant à un enfant existant. Décidez dans le panneau ci-dessus (la famille peut aussi approuver).",
         "POSSIBLE_DUPLICATE": "Une famille a créé un profil avec le même nom et la même date de naissance qu'un profil existant. Fusionnez ou conservez les deux.",
         "POSSIBLE_SELF_LINK": "Un joueur adulte dont l'e-mail du contact familial et le nom correspondent à un compte. Confirmez le lien ou écartez-le.",
-        "NO_GUARDIAN_LOGIN": "Inscrit·e par le club sans compte parent. C'est normal ; invitez un parent pour que la famille voie réservations et factures."
+        "NO_GUARDIAN_LOGIN": "Inscrit·e par le club sans compte parent. C'est normal ; invitez un parent pour que la famille voie réservations et factures.",
+        "MEDICAL_UPDATE_SUBMITTED": "Un parent a saisi des allergies, des problèmes de santé, des remarques médicales ou un contact d'urgence sur un formulaire public pour un enfant existant. La fiche médicale n'a pas été modifiée. Ouvrez la fiche médicale, reportez ce qui est correct, puis résolvez."
       },
       "informational": "Proposition",
       "invite": {
@@ -15164,5 +15222,608 @@
       "schedule": "Planifier un entraînement",
       "scheduleHint": "Entraînements hebdomadaires"
     }
+  },
+  "cookieConsent": {
+    "title": "Vos choix de confidentialité",
+    "intro": "Nous utilisons uniquement les cookies strictement nécessaires pour vous connecter et sécuriser le service. Les cookies facultatifs restent désactivés tant que vous ne les activez pas.",
+    "policyLink": "Informations sur les cookies et la confidentialité",
+    "gpc": "Votre navigateur envoie un signal Global Privacy Control : les cookies marketing sont donc désactivés.",
+    "alwaysOn": "Toujours actifs",
+    "saveChoices": "Enregistrer mes choix",
+    "customise": "Personnaliser",
+    "necessaryOnly": "Nécessaires uniquement",
+    "acceptAll": "Tout accepter",
+    "settings": "Paramètres des cookies",
+    "changeSettings": "Modifier les paramètres des cookies",
+    "categories": {
+      "necessary": {
+        "label": "Strictement nécessaires",
+        "description": "Session de connexion, sécurité (CSRF), répartition de charge et mémorisation de ce choix. Toujours actifs : le service ne peut pas fonctionner sans eux."
+      },
+      "functional": {
+        "label": "Fonctionnels",
+        "description": "Mémorisent vos préférences, comme la langue ou les conseils masqués. Désactivés par défaut."
+      },
+      "analytics": {
+        "label": "Statistiques",
+        "description": "Statistiques d'utilisation anonymes pour améliorer le produit. Désactivés par défaut ; aucun n'est actif aujourd'hui."
+      },
+      "marketing": {
+        "label": "Cookies marketing",
+        "description": "Publicité ou suivi entre sites. Désactivés par défaut ; la plateforme n'en utilise aucun."
+      }
+    }
+  },
+  "settingsLayout": {
+    "title": "Paramètres",
+    "description": "Configuration du club, facturation, équipe, confidentialité et journal d'audit.",
+    "unavailable": "Indisponible",
+    "loadFailed": "Impossible de charger les paramètres."
+  },
+  "parentSupport": {
+    "title": "Aide et assistance",
+    "description": "Réponses aux questions fréquentes et comment joindre le club.",
+    "contactTitle": "Contacter le club",
+    "emailLabel": "E-mail :",
+    "replyTime": "Nous répondons généralement sous un jour ouvrable.",
+    "faqTitle": "Questions fréquentes",
+    "faq": {
+      "payQ": "Comment payer une facture ?",
+      "payA": "Ouvrez Factures, choisissez une facture et payez par carte, ou utilisez les coordonnées TWINT / virement bancaire avec la référence de paiement indiquée.",
+      "medicalQ": "Comment mettre à jour les informations médicales ?",
+      "medicalA": "Ouvrez le profil de votre enfant et modifiez la section médicale. Les modifications sont enregistrées immédiatement et consignées par sécurité.",
+      "bookQ": "Comment réserver une séance d'entraînement ?",
+      "bookA": "Si la réservation est activée, allez dans Réservations, choisissez un enfant, une prestation et un créneau libre.",
+      "dataQ": "Qui peut voir mes données ?",
+      "dataA": "Seuls vous et le personnel autorisé du club. Les autres familles ne peuvent jamais voir vos informations."
+    },
+    "linkInvoices": "Factures",
+    "linkBookings": "Réservations",
+    "linkConsents": "Consentements",
+    "navLabel": "Aide et assistance"
+  },
+  "adminCredits": {
+    "title": "Crédits d'entraînement",
+    "shortTitle": "Crédits",
+    "loadError": "Chargement impossible",
+    "packagesTitle": "Forfaits de crédits",
+    "noPackages": "Aucun forfait pour l'instant",
+    "colPackage": "Forfait",
+    "colPrice": "Prix",
+    "active": "actif",
+    "inactive": "inactif",
+    "name": "Nom du forfait",
+    "priceIn": "Prix ({currency})",
+    "addPackage": "Ajouter un forfait",
+    "created": "Forfait créé",
+    "granted": "Crédits attribués"
+  },
+  "adminDocuments": {
+    "title": "Documents",
+    "description": "Téléversez et partagez des fichiers : pour tous, ou pour un programme, une famille ou un athlète.",
+    "upload": "Téléverser un document",
+    "scopeGlobal": "Tous les membres (global)",
+    "scopeProgram": "Propre à un programme",
+    "scopeFamily": "Propre à une famille",
+    "scopeAthlete": "Propre à un athlète",
+    "allMembers": "— (tous les membres)",
+    "select": "Choisir…",
+    "titleOptional": "Titre (facultatif)",
+    "titlePlaceholder": "p. ex. Guide de la saison",
+    "file": "Fichier",
+    "chooseFile": "Choisissez un fichier",
+    "selectTarget": "Choisissez une cible",
+    "uploaded": "Téléversé",
+    "noLink": "Aucun lien",
+    "uploading": "Téléversement…",
+    "uploadButton": "Téléverser",
+    "all": "Tous les documents ({count})",
+    "empty": "Aucun document téléversé pour l'instant.",
+    "fallbackName": "Document",
+    "download": "Télécharger",
+    "errors": {
+      "notFound": "Document introuvable, ou vous n'y avez pas accès.",
+      "linkFailed": "Le lien de téléchargement n'a pas pu être créé. Veuillez réessayer."
+    }
+  },
+  "adminConsents": {
+    "title": "Formulaires de consentement",
+    "description": "Accords versionnés, suivi des acceptations et piste d'audit.",
+    "listTitle": "Formulaires de consentement",
+    "published": "Nouvelle version publiée",
+    "stats": "{count, plural, one {# acceptation} other {# acceptations}} · {chars} caractères",
+    "required": "obligatoire",
+    "optional": "facultatif",
+    "toggleRequired": "Basculer « obligatoire » pour {title}",
+    "toggleActive": "Activer ou désactiver {title}",
+    "open": "Ouvrir {title}",
+    "publishTitle": "Publier une nouvelle version",
+    "publishHint": "Crée la version suivante d'un formulaire (ou une nouvelle clé) et remplace la version active précédente. Les acceptations existantes conservent une copie de l'ancien texte.",
+    "key": "Clé",
+    "keyPlaceholder": "privacy, liability, conduct…",
+    "formTitle": "Titre",
+    "titlePlaceholder": "Politique de confidentialité",
+    "body": "Texte (le texte exact accepté par les parents)",
+    "bodyPlaceholder": "J'ai lu et j'accepte…",
+    "requiredAtRegistration": "Obligatoire à l'inscription",
+    "publishing": "Publication…",
+    "publish": "Publier la version",
+    "errors": {
+      "mediaOptional": "Le consentement photo et médias est distinct et toujours facultatif : il ne peut pas être exigé pour une inscription ou une réservation.",
+      "bodyRequired": "Publiez une version avec le texte complet avant de rendre ce consentement obligatoire.",
+      "notFound": "Formulaire de consentement introuvable."
+    }
+  },
+  "adminInvitations": {
+    "title": "Invitations",
+    "description": "Invitez les parents et le personnel par e-mail. Ils sont rattachés automatiquement à leur famille ou à leur rôle lors de leur première connexion.",
+    "empty": "Aucune invitation pour l'instant",
+    "emptyHint": "Invitez un parent pour commencer.",
+    "colRole": "Rôle",
+    "colSent": "Envoyée",
+    "colExpires": "Expire le",
+    "family": "Famille",
+    "selectFamily": "Choisir une famille…",
+    "emailPlaceholder": "parent@exemple.ch",
+    "sending": "Envoi…",
+    "send": "Envoyer l'invitation",
+    "sent": "Invitation envoyée à {email}.",
+    "errors": {
+      "NOT_ADMIN": "Seuls les administrateurs peuvent gérer les invitations.",
+      "FAMILY_NOT_FOUND": "Famille introuvable.",
+      "PLAYER_NOT_FOUND": "Joueur introuvable.",
+      "PLAYER_ALREADY_LINKED": "Ce joueur a déjà un compte.",
+      "COACH_NOT_FOUND": "Entraîneur introuvable.",
+      "ALREADY_PENDING": "Une invitation à cette adresse est déjà en attente. Utilisez « Renvoyer » dans la liste ci-dessous.",
+      "NOT_FOUND": "Cette invitation n'est plus ouverte.",
+      "SEND_FAILED": "L'e-mail d'invitation n'a pas pu être envoyé, aucune invitation n'a donc été créée. Vérifiez l'adresse et réessayez ; si l'échec persiste, l'envoi d'e-mails du club doit être vérifié.",
+      "LINK_FAILED": "Cette personne a déjà un compte, mais il n'a pas pu être associé. Veuillez réessayer.",
+      "GENERIC": "L'invitation n'a pas pu être enregistrée. Veuillez réessayer."
+    },
+    "resend": "Renvoyer",
+    "revoke": "Révoquer",
+    "resent": "Invitation renvoyée.",
+    "revoked": "Invitation révoquée.",
+    "revokeConfirm": "Révoquer cette invitation ? Le lien de l'e-mail ne fonctionnera plus."
+  },
+  "adminNotifications": {
+    "title": "Notifications",
+    "description": "Envoyez des rappels et des annonces, et suivez la distribution des e-mails.",
+    "statSent": "E-mails envoyés",
+    "statFailed": "Échecs",
+    "statQueued": "En attente",
+    "statTotal": "Total enregistré",
+    "recentTitle": "Notifications récentes dans l'application",
+    "recentEmpty": "Aucune notification pour l'instant.",
+    "recipient": "à {name} · {when}",
+    "unread": "non lue",
+    "reminderTitle": "Rappels de paiements en retard",
+    "reminderHint": "Envoie un e-mail à chaque responsable d'une facture en retard avec le montant, l'échéance et un lien de paiement, et enregistre une notification dans l'application.",
+    "reminderResult": "{sent, plural, one {# e-mail envoyé} other {# e-mails envoyés}} · {inApp} dans l'app · {failed} échec(s) ({targets} destinataires)",
+    "reminderSend": "{count, plural, one {Envoyer pour # facture en retard} other {Envoyer pour # factures en retard}}",
+    "noOverdue": "Aucune facture en retard",
+    "broadcastTitle": "Annonce à tous les parents ({count})",
+    "broadcastResult": "Distribué à {inApp} parents",
+    "broadcastEmailResult": " · {sent} e-mails ({failed} échec(s))",
+    "fieldTitle": "Titre",
+    "titlePlaceholder": "Entraînement annulé ce samedi",
+    "fieldMessage": "Message",
+    "messagePlaceholder": "Bonjour {var}, la séance de samedi est annulée en raison de la météo.",
+    "variables": "Variables disponibles :",
+    "alsoEmail": "Envoyer aussi par e-mail",
+    "sending": "Envoi…",
+    "sendBroadcast": "Envoyer l'annonce",
+    "logTitle": "Journal d'envoi des e-mails",
+    "retrying": "Nouvel essai…",
+    "retryAll": "Tout renvoyer ({count})",
+    "retry": "Renvoyer",
+    "logEmpty": "Aucun e-mail envoyé pour l'instant.",
+    "emailFallback": "E-mail",
+    "attempts": " · {count} tentatives"
+  },
+  "adminReports": {
+    "title": "Rapports",
+    "description": "{from} – {to}. Les créances sont calculées à ce jour.",
+    "from": "Du",
+    "to": "Au",
+    "update": "Actualiser",
+    "reset": "Revenir à la saison en cours",
+    "empty": "Aucune donnée pour cette période.",
+    "attendanceRate": "Taux de présence",
+    "checkIns": "{count} pointages",
+    "invoiced": "Facturé",
+    "collectedHint": "{amount} encaissé",
+    "outstanding": "Impayé",
+    "overdueHint": "{amount} en retard",
+    "registrations": "Inscriptions",
+    "programsHint": "{count} programmes",
+    "byTeamTitle": "Présences par équipe",
+    "byTeamSubtitle": "Présents + retards ÷ tous les pointages. Les séances sont rattachées à une équipe par son programme lié.",
+    "colTeamProgram": "Équipe / programme",
+    "colSessions": "Séances",
+    "colAbsent": "Absents",
+    "colRate": "Taux",
+    "revenueTitle": "Revenus par programme",
+    "revenueSubtitle": "Factures émises pendant la période (annulées, résiliées et brouillons exclus).",
+    "colProgram": "Programme",
+    "colInvoices": "Factures",
+    "colCollected": "Encaissé",
+    "colOpen": "Ouvert",
+    "unassigned": "Autre / non attribué",
+    "receivablesTitle": "Créances ouvertes",
+    "receivablesSubtitle": "Factures ouvertes, envoyées, partiellement payées et en retard avec un solde.",
+    "colInvoice": "Facture",
+    "colFamily": "Famille",
+    "colDue": "Échéance",
+    "colAging": "Ancienneté",
+    "agingCurrent": "à jour",
+    "agingDays": "{bucket} jours",
+    "colBalance": "Solde",
+    "registrationsTitle": "Inscriptions par programme",
+    "registrationsSubtitle": "Inscriptions créées pendant la période. Remplissage = confirmées ÷ capacité.",
+    "colConfirmed": "Confirmées",
+    "colPending": "En attente",
+    "colWaitlist": "Liste d'attente",
+    "colFill": "Remplissage",
+    "byAthleteTitle": "Présences par athlète",
+    "byAthleteLow": "{count} sous 70 % (4 séances ou plus), les plus bas en premier",
+    "byAthleteLowest": "Présence la plus faible en premier",
+    "colAthlete": "Athlète",
+    "colTeam": "Équipe"
+  },
+  "adminSchedule": {
+    "today": "Aujourd'hui",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "viewWeek": "Semaine",
+    "viewList": "Liste",
+    "teamFilter": "Filtrer par équipe",
+    "allTeams": "Toutes les équipes",
+    "apply": "Appliquer",
+    "newEventTitle": "Nouvel événement",
+    "newEventDescription": "Les réservations qui se chevauchent sur le même lieu sont signalées avant l'enregistrement.",
+    "result": {
+      "enterBoth": "Saisissez les deux scores.",
+      "us": "Nous",
+      "them": "Adversaire",
+      "notes": "Remarques",
+      "optional": "Facultatif",
+      "saving": "Enregistrement…",
+      "save": "Enregistrer le résultat"
+    }
+  },
+  "adminPeople": {
+    "addAthleteTitle": "Ajouter un athlète",
+    "chooseFamily": "Choisissez la famille à laquelle appartient cet athlète.",
+    "noFamilies": "Aucune famille pour l'instant",
+    "createFamilyFirst": "Créez d'abord une famille.",
+    "athleteCount": "{count, plural, one {# athlète} other {# athlètes}}",
+    "medicalLater": "Les informations médicales peuvent être ajoutées après la création du profil.",
+    "newFamilyTitle": "Nouvelle famille",
+    "newFamilyDescription": "Créez un foyer, puis ajoutez des athlètes et invitez un responsable légal."
+  },
+  "settingsForms": {
+    "saved": "Enregistré",
+    "failed": "Échec",
+    "saving": "Enregistrement…",
+    "saveChanges": "Enregistrer les modifications",
+    "profile": {
+      "title": "Profil du club",
+      "name": "Nom du club",
+      "legalName": "Raison sociale",
+      "country": "Pays",
+      "address": "Adresse",
+      "addressPlaceholder": "Rue du Sport 1, 1200 Genève",
+      "contactEmail": "E-mail de contact",
+      "contactPhone": "Téléphone de contact",
+      "website": "Site web"
+    },
+    "brand": {
+      "title": "Logo et couleur de marque",
+      "primary": "Couleur principale",
+      "pick": "Choisir la couleur",
+      "logoUrl": "URL du logo",
+      "hint": "Utilisé sur les factures, les e-mails et les pages d'inscription publiques."
+    },
+    "venues": {
+      "title": "Lieux",
+      "empty": "Aucun lieu pour l'instant.",
+      "name": "Nom du lieu",
+      "address": "Adresse du lieu",
+      "remove": "Supprimer le lieu",
+      "add": "Ajouter un lieu",
+      "save": "Enregistrer les lieux"
+    },
+    "localization": {
+      "title": "Langues et devise",
+      "currency": "Devise",
+      "defaultLanguage": "Langue par défaut",
+      "enabled": "Langues activées"
+    },
+    "payment": {
+      "title": "Instructions de paiement",
+      "creditor": "Créancier (bénéficiaire)",
+      "twint": "Numéro TWINT",
+      "referenceType": "Type de référence",
+      "referencePrefix": "Préfixe de référence"
+    },
+    "invoice": {
+      "title": "Numérotation des factures",
+      "pattern": "Modèle de numéro",
+      "tokens": "Variables : {year} année, {counter} compteur complété par des zéros.",
+      "next": "Prochain numéro de facture",
+      "methods": "Moyens de paiement acceptés",
+      "method": {
+        "card": "Carte",
+        "bank_transfer": "Virement bancaire",
+        "manual": "Manuel"
+      }
+    },
+    "tax": {
+      "title": "Taxes / TVA",
+      "rate": "Taux de TVA (%)",
+      "number": "Numéro de TVA",
+      "inclusive": "Les prix incluent la TVA"
+    },
+    "privacy": {
+      "title": "Paramètres de confidentialité",
+      "attendance": "Les parents peuvent voir les présences de leur enfant",
+      "media": "Partager les médias en interne entre entraîneurs"
+    },
+    "retention": {
+      "title": "Conservation des données",
+      "months": "Conserver les dossiers inactifs pendant (mois)",
+      "hint": "nLPD / RGPD : les données des anciens membres sont supprimées après cette période."
+    }
+  },
+  "settingsTemplates": {
+    "saved": "Modèle enregistré",
+    "title": "Modèles de notification",
+    "hint": "Remplacez l'objet et le texte par défaut pour chaque type de notification. Laissez vide pour utiliser le texte intégré. Les variables ci-dessous sont prises en charge.",
+    "type": "Type de notification",
+    "customised": " (personnalisé)",
+    "subject": "Objet",
+    "body": "Texte",
+    "usesDefault": "(texte par défaut)",
+    "insertVar": "Insérer {name}",
+    "save": "Enregistrer le modèle"
+  },
+  "settingsExport": {
+    "title": "Exporter les données",
+    "hint": "Téléchargez un export JSON de la configuration du club et du nombre d'enregistrements (portabilité des données nLPD/RGPD).",
+    "preparing": "Préparation…",
+    "export": "Exporter en JSON"
+  },
+  "settingsStaff": {
+    "title": "Membres du personnel",
+    "invite": "Inviter du personnel",
+    "you": "(vous)",
+    "removeRole": "Retirer le rôle {role}",
+    "addRole": "Ajouter un rôle à {name}",
+    "addRoleOption": "+ rôle",
+    "pending": "Invitations du personnel en attente",
+    "matrixTitle": "Rôles et autorisations",
+    "area": "Domaine",
+    "areas": {
+      "settings": "Paramètres du club",
+      "invoices": "Factures et paiements",
+      "families": "Familles et athlètes",
+      "attendance": "Présences",
+      "bookings": "Réservations",
+      "documents": "Documents et consentements",
+      "notifications": "Notifications et annonces"
+    },
+    "access": {
+      "viewOwn": "voir les siennes",
+      "view": "lecture",
+      "assigned": "attribués",
+      "own": "les siens",
+      "ownSessions": "ses séances",
+      "receive": "réception"
+    }
+  },
+  "teamForm": {
+    "name": "Nom de l'équipe",
+    "namePlaceholder": "p. ex. U12 Filles A",
+    "season": "Saison",
+    "noSeason": "Aucune saison",
+    "sport": "Sport",
+    "sportPlaceholder": "Basketball, football, natation…",
+    "ageGroup": "Catégorie d'âge",
+    "ageGroupPlaceholder": "U12, U16, Seniors",
+    "gender": "Genre",
+    "genders": {
+      "girls": "Filles",
+      "boys": "Garçons",
+      "mixed": "Mixte",
+      "women": "Femmes",
+      "men": "Hommes",
+      "open": "Ouvert à tous"
+    },
+    "level": "Niveau / ligue",
+    "levelPlaceholder": "Compétition, loisir, nom de la ligue",
+    "colour": "Couleur dans le calendrier",
+    "clear": "Effacer",
+    "active": "Équipe active",
+    "coaches": "Entraîneurs",
+    "coach": "Entraîneur",
+    "selectCoach": "Choisir un entraîneur…",
+    "role": "Rôle",
+    "removeCoach": "Retirer l'entraîneur",
+    "addCoach": "Ajouter un entraîneur",
+    "notes": "Remarques",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer l'équipe",
+    "create": "Créer l'équipe",
+    "cancel": "Annuler"
+  },
+  "parentAccount": {
+    "title": "Compte et paramètres",
+    "shortTitle": "Compte",
+    "loadError": "Impossible de charger le compte",
+    "description": "Gérez vos coordonnées et vos préférences.",
+    "contactTitle": "Coordonnées",
+    "saved": "Enregistré",
+    "yourName": "Votre nom",
+    "email": "E-mail",
+    "yourPhone": "Votre téléphone",
+    "household": "Foyer",
+    "familyPhone": "Téléphone de la famille",
+    "billingEmail": "E-mail de facturation",
+    "address": "Adresse",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer les modifications"
+  },
+  "parentPrivacy": {
+    "title": "Confidentialité et vos données",
+    "noData": "Aucune donnée",
+    "submitted": "Demande envoyée. Un administrateur va l'examiner.",
+    "exportHint": "Téléchargez une copie de toutes les données que nous détenons sur votre famille (portabilité des données nLPD/RGPD).",
+    "preparing": "Préparation…",
+    "download": "Télécharger mes données",
+    "deleteHint": "Demandez l'effacement des données personnelles de votre famille. Les données financières sont conservées comme l'exige la loi ; les données personnelles sont anonymisées.",
+    "requestDeletion": "Demander la suppression des données",
+    "reason": "Motif (facultatif)",
+    "submitting": "Envoi…",
+    "submit": "Envoyer la demande",
+    "cancel": "Annuler"
+  },
+  "hostGuard": {
+    "title": "Cette adresse appartient à un autre club",
+    "body": "Vous êtes connecté avec votre compte {own}. Cette adresse appartient à {host} : les informations de votre club ne s'affichent donc pas ici.",
+    "bodyNoName": "Votre compte appartient à un autre club que {host} : ses informations ne s'affichent donc pas ici.",
+    "switch": "Passer à {host}",
+    "openOwn": "Ouvrir {own}",
+    "openOwnNoName": "Ouvrir mon club",
+    "signOut": "Se déconnecter"
+  },
+  "signupPage": {
+    "headline": "Gérez tout votre club au même endroit.",
+    "intro": "Inscriptions, factures et paiements, présences, réservations et communication avec les familles, pour les clubs, équipes, écoles et fédérations de tous les sports. Gratuit pendant {days} jours.",
+    "signedInAs": "Vous êtes connecté en tant que {email}, qui appartient déjà à une organisation sur {platform}.",
+    "another": "Pour créer une autre organisation, déconnectez-vous et recommencez avec une autre adresse e-mail.",
+    "goToClub": "Aller à mon club",
+    "signOut": "Se déconnecter",
+    "footer": "Prix hors TVA le cas échéant. Données hébergées dans l'UE. Vous avez déjà un compte ?",
+    "signIn": "Se connecter"
+  },
+  "signupForm": {
+    "acceptTerms": "Veuillez accepter les conditions et l'accord de traitement des données.",
+    "chooseAnother": "Veuillez choisir une autre adresse web.",
+    "confirmTitle": "Confirmez votre e-mail",
+    "confirmBody": "Nous avons envoyé un lien sécurisé à {email}. Ouvrez-le sur cet appareil pour terminer la création de {name}.",
+    "orgTitle": "Votre organisation",
+    "orgName": "Nom du club, de l'équipe, de l'école ou de l'organisation",
+    "orgPlaceholder": "p. ex. Volleyball Club du Lac",
+    "webAddress": "Adresse web",
+    "sport": "Sport",
+    "country": "Pays",
+    "currency": "Devise",
+    "language": "Langue",
+    "plan": "Formule",
+    "trial": "Essai gratuit de {days} jours · sans carte",
+    "enquiry": "Demande concernant {plan}",
+    "contactSales": "Contacter l'équipe commerciale →",
+    "perMonth": " / mois",
+    "notAvailable": "Non disponible en {currency}",
+    "unlimited": "Athlètes illimités",
+    "upTo": "Jusqu'à {count} athlètes",
+    "trialOf": "Vous commencez par un essai gratuit de {days} jours de {plan}. Choisissez une facturation mensuelle ou annuelle à tout moment.",
+    "youTitle": "Vous (premier administrateur)",
+    "yourName": "Votre nom",
+    "workEmail": "E-mail professionnel",
+    "emailPlaceholder": "vous@votreclub.ch",
+    "terms": "J'accepte les conditions d'utilisation et l'accord de traitement des données au nom de mon organisation (RGPD / nLPD).",
+    "sendingLink": "Envoi du lien…",
+    "creating": "Création de votre espace…",
+    "startTrial": "Commencer l'essai gratuit",
+    "create": "Créer {name}",
+    "organisation": "l'organisation"
+  },
+  "systemPages": {
+    "notFound": {
+      "code": "Erreur 404",
+      "title": "Cette page est introuvable",
+      "body": "Le lien est peut-être périmé, ou la page a été déplacée ou supprimée. Rien n'a été modifié.",
+      "home": "Aller à l'accueil",
+      "areaHome": "Retour à mon tableau de bord"
+    },
+    "globalError": {
+      "reload": "Recharger la page"
+    }
+  },
+  "termPresets": {
+    "team": {
+      "one": "Équipe",
+      "other": "Équipes"
+    },
+    "player": {
+      "one": "Joueur",
+      "other": "Joueurs"
+    },
+    "squad": {
+      "one": "Effectif",
+      "other": "Effectifs"
+    },
+    "practice": {
+      "one": "Entraînement",
+      "other": "Entraînements"
+    },
+    "school": {
+      "one": "École",
+      "other": "Écoles"
+    },
+    "student": {
+      "one": "Élève",
+      "other": "Élèves"
+    },
+    "teacher": {
+      "one": "Enseignant",
+      "other": "Enseignants"
+    },
+    "class": {
+      "one": "Classe",
+      "other": "Classes"
+    },
+    "lesson": {
+      "one": "Cours",
+      "other": "Cours"
+    },
+    "term": {
+      "one": "Trimestre",
+      "other": "Trimestres"
+    },
+    "household": {
+      "one": "Foyer",
+      "other": "Foyers"
+    },
+    "parentGuardian": {
+      "one": "Parent ou tuteur",
+      "other": "Parents ou tuteurs"
+    },
+    "academy": {
+      "one": "Académie",
+      "other": "Académies"
+    },
+    "trainee": {
+      "one": "Stagiaire",
+      "other": "Stagiaires"
+    },
+    "trainer": {
+      "one": "Formateur",
+      "other": "Formateurs"
+    },
+    "course": {
+      "one": "Cours",
+      "other": "Cours"
+    }
+  },
+  "themePreference": {
+    "label": "Thème de couleur",
+    "system": "Système",
+    "dark": "Sombre",
+    "light": "Clair",
+    "hint": "Système suit le réglage de votre appareil. Le choix est enregistré sur cet appareil.",
+    "cardTitle": "Apparence"
   }
 }

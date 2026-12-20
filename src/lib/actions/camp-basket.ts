@@ -54,7 +54,7 @@ export type BasketQuoteView = {
   promoMessage?: string;
 };
 /** On success the client empties the basket, then opens redirectTo (invoice / confirmation page). */
-export type BasketSubmitResult = { ok: true; invoiceId: string; invoiceNumber: string; redirectTo?: string } | { ok: false; error: string; lineErrors?: Record<string, string> };
+export type BasketSubmitResult = { ok: true; invoiceId: string; invoiceNumber: string; redirectTo?: string } | { ok: false; error: string; lineErrors?: Record<string, string>; signIn?: boolean };
 
 const E = (k: string) => `camps.errors.${k}`;
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, E("invalidDate"));
@@ -318,6 +318,8 @@ async function checkout(ctxInput: BasketContext, input: BasketInput, extras: Che
     if (/BASKET_INVALID/.test(error.message)) {
       return { ok: false, error: t("camps.basket.errors.fixLines"), lineErrors: parseBasketErrors(error.details, t) };
     }
+    // The family behind this e-mail has an account (SEC-01): sign in and come back.
+    if (/SIGN_IN_REQUIRED/.test(error.message ?? "")) return { ok: false, error: t("camps.errors.db.SIGN_IN_REQUIRED"), signIn: true };
     logError("camp.basketCheckout", error, { orgId: r.orgId });
     return { ok: false, error: t.dynamic(campErrorKey(error.message), undefined, t("camps.errors.generic")) };
   }

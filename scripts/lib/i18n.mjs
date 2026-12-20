@@ -165,6 +165,11 @@ export function placeholderDiff(source, target) {
  * words, pure placeholders). Shared by the checker and the coverage report.
  */
 export const SAME_AS_EN_OK = new Set([
+  // UX audit fixes 2026-12-20: words spelled the same in English and French / German.
+  "de:adminReports.colTeam", "de:adminSchedule.result.optional", "fr:adminDocuments.title", "fr:adminInvitations.title",
+  "fr:adminNotifications.title", "fr:adminNotifications.fieldMessage", "it:settingsStaff.area", "fr:teamForm.sport", "it:teamForm.sport", "it:parentAccount.shortTitle",
+  "adminConsents.keyPlaceholder", "de:termPresets.team.one", "de:termPresets.team.other", "fr:termPresets.class.other", "es:systemPages.notFound.code", "de:themePreference.system", "fr:signupForm.sport", "it:signupForm.sport", "es:signupForm.plan", "fr:adminDocuments.fallbackName", "it:adminDocuments.file", "fr:adminReports.programsHint", "fr:adminReports.colProgram",
+  "de:smallForms.season.name", "fr:attendanceSheet.note", "fr:smallForms.medical.allergies",
   // Role switcher: "Admin" is the label in every language, "Coach" in French.
   "roleMode.modes.admin", "fr:roleMode.modes.coach", "fr:roleMode.modes.parent",
   // "Team" is German too.

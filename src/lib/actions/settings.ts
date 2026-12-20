@@ -1,4 +1,5 @@
 "use server";
+import { paymentAccountError } from "@/lib/payments/account-validation";
 import { hasFeature } from "@/lib/upgrades/server";
 import { getTranslations } from "@/lib/i18n/server";
 
@@ -94,7 +95,14 @@ export async function updateLocalization(input: { currency: string; defaultLocal
 export async function updatePaymentInstructions(input: { creditor: string; iban: string; qrIban: string; twint: string; referenceType: string; referencePrefix: string }): Promise<ActionResult> {
   const me = await getAdmin();
   if (!me) return { ok: false, error: "Admins only" };
-  const { error } = await patchSettings(me.orgId, { payments: { creditor: input.creditor, iban: input.iban, qr_iban: input.qrIban, twint: input.twint, reference_type: input.referenceType, reference_prefix: input.referencePrefix } });
+  // PAY-15 / PAY-16: reject sample / placeholder details and a normal IBAN stored as QR-IBAN.
+  const accountErr = paymentAccountError({ iban: input.iban, qrIban: input.qrIban, twintNumber: input.twint, creditorName: input.creditor });
+  if (accountErr) return { ok: false, error: (await getTranslations(me.orgId))(`billing.errors.${accountErr}`) };
+  // Canonical keys (creditor_name, twint_number) are what payers' pages read; the short keys stay for older readers.
+  const { error } = await patchSettings(me.orgId, { payments: {
+    creditor: input.creditor, creditor_name: input.creditor, iban: input.iban, qr_iban: input.qrIban,
+    twint: input.twint, twint_number: input.twint, reference_type: input.referenceType, reference_prefix: input.referencePrefix,
+  } });
   if (error) return { ok: false, error };
   await audit(me.orgId, me.id, "settings.payments", { creditor: input.creditor });
   revalidatePath("/admin/settings/billing");

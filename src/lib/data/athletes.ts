@@ -1,5 +1,6 @@
 import { asBillingClient } from "@/lib/people/billing-athletes";
 import { createClient } from "@/lib/supabase/server";
+import { auditSensitiveRead } from "@/lib/audit/sensitive-read";
 import { licenceFromRow, type Licence } from "@/lib/people/licence";
 import { sponsorshipFromRow, type Sponsorship } from "@/lib/people/sponsorship";
 
@@ -167,6 +168,8 @@ export async function getAthleteDetail(id: string): Promise<Result<AthleteDetail
 
   const m = medicalRes.data;
   const s = safetyRes.data?.[0] ?? null;
+  // OPS-25 / SEC-19: viewing a child's medical record (full) or safety summary (coach) is audit-logged; no content is copied.
+  if (m || s) await auditSensitiveRead("medical.view", "athlete_medical", a.id, a.org_id, { scope: m ? "full" : "safety", view: "athlete_detail" });
 
   return ok({
     athlete: {
@@ -215,4 +218,36 @@ export async function getAthleteDetail(id: string): Promise<Result<AthleteDetail
     })),
     timeline,
   });
+}
+
+/** SEC-01b: medical details a parent typed on a public form for this (existing) child, pending admin review. */
+export type MedicalSubmission = {
+  flagId: string;
+  allergies: string | null;
+  conditions: string | null;
+  notes: string | null;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  programIds: string[];
+  submissionCount: number;
+  updatedAt: string;
+};
+
+/**
+ * The open medical submission of an athlete (athlete_medical_submissions; RLS:
+ * admin of the club only, so finance / coach / parent get null). The read is
+ * audit-logged like a medical record view (no content copied).
+ */
+export async function getPendingMedicalSubmission(athleteId: string): Promise<MedicalSubmission | null> {
+  const db = await createClient();
+  const { data, error } = await db.from("athlete_medical_submissions")
+    .select("flag_id,org_id,allergies,conditions,notes,emergency_contact_name,emergency_contact_phone,program_ids,submission_count,updated_at")
+    .eq("athlete_id", athleteId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  if (error || !data) return null;
+  await auditSensitiveRead("medical.view", "athlete_medical", athleteId, data.org_id, { scope: "submission", view: "athlete_edit" });
+  return {
+    flagId: data.flag_id, allergies: data.allergies, conditions: data.conditions, notes: data.notes,
+    emergencyContactName: data.emergency_contact_name, emergencyContactPhone: data.emergency_contact_phone,
+    programIds: data.program_ids ?? [], submissionCount: data.submission_count, updatedAt: data.updated_at,
+  };
 }

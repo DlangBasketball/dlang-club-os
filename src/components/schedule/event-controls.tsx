@@ -71,6 +71,7 @@ export function RsvpButtons({ eventId, athleteId, current, label, compact, large
 
 export function ResultForm({ eventId, scoreFor, scoreAgainst, notes }: { eventId: string; scoreFor?: number; scoreAgainst?: number; notes?: string | null }) {
   const router = useRouter();
+  const t = useT();
   const [a, setA] = React.useState(scoreFor?.toString() ?? "");
   const [b, setB] = React.useState(scoreAgainst?.toString() ?? "");
   const [n, setN] = React.useState(notes ?? "");
@@ -78,7 +79,7 @@ export function ResultForm({ eventId, scoreFor, scoreAgainst, notes }: { eventId
   const [busy, setBusy] = React.useState(false);
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (a === "" || b === "") return setErr("Enter both scores.");
+    if (a === "" || b === "") return setErr(t("adminSchedule.result.enterBoth"));
     setBusy(true); setErr(null);
     const res = await recordResult(eventId, Number(a), Number(b), n);
     setBusy(false);
@@ -87,13 +88,13 @@ export function ResultForm({ eventId, scoreFor, scoreAgainst, notes }: { eventId
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <div className="flex items-end gap-2">
-        <div><Label htmlFor="r-for">Us</Label><Input id="r-for" className="w-20 text-center tnum" inputMode="numeric" value={a} onChange={(e) => setA(e.target.value.replace(/\D/g, "").slice(0, 5))} /></div>
+        <div><Label htmlFor="r-for">{t("adminSchedule.result.us")}</Label><Input id="r-for" className="w-20 text-center tnum" inputMode="numeric" value={a} onChange={(e) => setA(e.target.value.replace(/\D/g, "").slice(0, 5))} /></div>
         <span className="pb-2 text-ink-3">–</span>
-        <div><Label htmlFor="r-ag">Them</Label><Input id="r-ag" className="w-20 text-center tnum" inputMode="numeric" value={b} onChange={(e) => setB(e.target.value.replace(/\D/g, "").slice(0, 5))} /></div>
+        <div><Label htmlFor="r-ag">{t("adminSchedule.result.them")}</Label><Input id="r-ag" className="w-20 text-center tnum" inputMode="numeric" value={b} onChange={(e) => setB(e.target.value.replace(/\D/g, "").slice(0, 5))} /></div>
       </div>
-      <div><Label htmlFor="r-notes">Notes</Label><Input id="r-notes" maxLength={500} value={n} onChange={(e) => setN(e.target.value)} placeholder="Optional" /></div>
+      <div><Label htmlFor="r-notes">{t("adminSchedule.result.notes")}</Label><Input id="r-notes" maxLength={500} value={n} onChange={(e) => setN(e.target.value)} placeholder={t("adminSchedule.result.optional")} /></div>
       <FormError message={err} />
-      <Button type="submit" size="sm" disabled={busy}>{busy ? "Saving…" : "Save result"}</Button>
+      <Button type="submit" size="sm" disabled={busy}>{busy ? t("adminSchedule.result.saving") : t("adminSchedule.result.save")}</Button>
     </form>
   );
 }

@@ -17,7 +17,7 @@ export function FinTable<T>({ title, subtitle, actions, cols, rows, rowKey, empt
           {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
         </CardHeader>
       )}
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
+      <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>

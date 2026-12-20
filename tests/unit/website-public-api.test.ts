@@ -58,6 +58,11 @@ function seed(): Record<string, Row[]> {
       option(ORG_B, "b2000000-0000-4000-8000-000000000001", "b0000000-0000-4000-8000-000000000001", 999),
       option(ORG_B, "b2000000-0000-4000-8000-000000000002", "a0000000-0000-4000-8000-000000000001", 1),
     ],
+    // OPS-13: a week is listed only when the camp has an active age group (and a price option).
+    camp_age_groups: [
+      { id: "a3000000-0000-4000-8000-000000000001", org_id: ORG_A, program_id: "a0000000-0000-4000-8000-000000000001", label: "8-14", min_age: 8, max_age: 14, time_slot_id: null, is_active: true, sort: 0 },
+      { id: "b3000000-0000-4000-8000-000000000001", org_id: ORG_B, program_id: "b0000000-0000-4000-8000-000000000001", label: "8-14", min_age: 8, max_age: 14, time_slot_id: null, is_active: true, sort: 0 },
+    ],
     registrations: [],
     venues: [],
   };

@@ -5,6 +5,7 @@ import { getLegalTenant } from "@/lib/compliance/tenant";
 import { LEGAL_DOCS, LEGAL_DOC_TITLES } from "@/lib/compliance/legal-templates";
 import { frameworkLabel } from "@/lib/compliance/profile";
 import { CookieSettingsButton } from "@/components/compliance/cookie-consent-banner";
+import { getTranslations } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function LegalIndex({ params }: Params) {
   const { orgSlug } = await params;
   const t = await getLegalTenant(orgSlug);
   if (!t) notFound();
+  const tr = await getTranslations();
 
   return (
     <div className="space-y-8">
@@ -38,7 +40,7 @@ export default async function LegalIndex({ params }: Params) {
           </li>
         ))}
       </ul>
-      <CookieSettingsButton className="text-sm text-maroon underline underline-offset-2" label="Change cookie settings" />
+      <CookieSettingsButton className="text-sm text-maroon underline underline-offset-2" label={tr("cookieConsent.changeSettings")} />
     </div>
   );
 }

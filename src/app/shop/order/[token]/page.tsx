@@ -39,14 +39,14 @@ export default async function GuestOrderPage({ params, searchParams }: { params:
       try { online = new Intl.ListFormat(f.locale, { type: "disjunction" }).format(stripe.map((m) => m.label)); } catch { online = stripe.map((m) => m.label).join(", "); }
     }
     if (methods.some((m) => m.key === "bank_transfer" || m.key === "qr_bill")) {
-      const account = profile.region === "CH" ? resolveQrBillAccount(profile.swiss, reference) : null;
+      const account = profile.region === "CH" ? resolveQrBillAccount(profile.swiss, reference, { invoiceNumber }) : null;
       const iban = account?.iban ?? (profile.swiss.iban || profile.settings.iban || "");
       let qr: string | null = null;
       if (account && (o.currency === "CHF" || o.currency === "EUR")) {
         try {
           qr = await QRCode.toDataURL(buildSpcPayload({
             settings: profile.swiss, amount: o.total, currency: o.currency as "CHF" | "EUR", reference: reference ?? "",
-            debtorName: o.buyer_name, message: invoiceNumber,
+            debtorName: o.buyer_name, invoiceNumber, message: invoiceNumber,
           }), { errorCorrectionLevel: "M", margin: 1, width: 220 });
         } catch { qr = null; }
       }

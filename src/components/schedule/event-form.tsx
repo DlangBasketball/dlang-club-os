@@ -6,9 +6,8 @@ import { Button, Input, Label } from "@/components/ui";
 import { FormError, Select, Textarea } from "@/components/teams/fields";
 import { checkEventConflicts, saveEvent, type ConflictWarning, type EventInput } from "@/lib/sportsops/actions";
 import { EVENT_TYPES } from "@/lib/sportsops/labels";
-import { CLUB_TZ } from "@/lib/sportsops/time";
 import { zonedWallTimeToUtc } from "@/lib/format";
-import { useFormat, useT } from "@/lib/i18n/client";
+import { useFormat, useLocaleContext, useT } from "@/lib/i18n/client";
 import type { EventScope } from "@/lib/club-ops/validation";
 
 type Opt = { id: string; name: string };
@@ -31,10 +30,14 @@ export type EventFormValues = {
   repeatUntil?: string;
 };
 
-/** Club wall-clock (club time zone) -> ISO instant. */
-function toIso(date: string, time: string) {
+/**
+ * Club wall-clock -> ISO instant, in the club's own time zone (org settings,
+ * resolved on the server into the I18nProvider context), not a deployment-wide
+ * default: a Chicago club's 18:00 is 18:00 America/Chicago (SCALE-17).
+ */
+function toIso(date: string, time: string, timeZone: string) {
   if (!date || !time) return "";
-  return zonedWallTimeToUtc(date, time, CLUB_TZ)?.toISOString() ?? "";
+  return zonedWallTimeToUtc(date, time, timeZone)?.toISOString() ?? "";
 }
 
 export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo, lockTeam, canCreateVenue, allowClubWide = true }: {
@@ -46,6 +49,7 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
 }) {
   const t = useT();
   const fmt = useFormat();
+  const { timeZone } = useLocaleContext();
   const router = useRouter();
   const [f, setF] = React.useState<EventFormValues>({
     teamId: teams.length === 1 ? teams[0].id : "", type: "training", title: "", venueId: "", spaceId: "", locationText: "", locationName: "",
@@ -63,10 +67,10 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
   const venueId = place !== NEW_VENUE && place !== OTHER ? place : "";
   const venue = venues.find((v) => v.id === venueId);
   const isGame = f.type === "game" || f.type === "tournament";
-  const startsAt = toIso(f.date, f.start);
+  const startsAt = toIso(f.date, f.start, timeZone);
   // An end time earlier than the start rolls over to the next day (late sessions).
   const endsAt = (() => {
-    const e = toIso(f.date, f.end);
+    const e = toIso(f.date, f.end, timeZone);
     if (!e || !startsAt) return "";
     return Date.parse(e) > Date.parse(startsAt) ? e : new Date(Date.parse(e) + 864e5).toISOString();
   })();

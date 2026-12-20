@@ -128,7 +128,7 @@ export async function revenueByProgram(range: Range): Promise<Result<RevenueRow[
   return ok(Array.from(rows.values()).sort((a, b) => b.invoiced - a.invoiced));
 }
 
-export type ReceivableRow = { invoiceId: string; number: string; family: string; program: string; total: number; paid: number; balance: number; status: string; dueDate: string | null; daysOverdue: number; bucket: "current" | "1-30" | "31-60" | "61-90" | "90+" };
+export type ReceivableRow = { invoiceId: string; number: string; family: string; program: string; total: number; paid: number; balance: number; status: string; currency: string; dueDate: string | null; daysOverdue: number; bucket: "current" | "1-30" | "31-60" | "61-90" | "90+" };
 
 export async function outstandingReceivables(): Promise<Result<ReceivableRow[]>> {
   const db = await sportsDb();
@@ -152,7 +152,7 @@ export async function outstandingReceivables(): Promise<Result<ReceivableRow[]>>
     const bucket: ReceivableRow["bucket"] = days === 0 ? "current" : days <= 30 ? "1-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "90+";
     return {
       invoiceId: i.id, number: i.number, family: fName.get(i.family_id) ?? "—", program: i.program_id ? pName.get(i.program_id) ?? "—" : "—",
-      total, paid: p, balance: Math.max(total - p, 0), status: i.status, dueDate: i.due_date, daysOverdue: days, bucket,
+      total, paid: p, balance: Math.max(total - p, 0), status: i.status, currency: i.currency, dueDate: i.due_date, daysOverdue: days, bucket,
     };
   }).filter((r) => r.balance > 0));
 }

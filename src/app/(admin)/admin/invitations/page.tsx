@@ -1,10 +1,12 @@
 import { Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, DataTable, EmptyState, Badge, statusTone, type Column } from "@/components/ui";
-import { getFormatter } from "@/lib/i18n/server";
+import { getFormatter, getTranslations } from "@/lib/i18n/server";
+import type { Translator } from "@/lib/i18n/translator";
 import type { Formatter } from "@/lib/format";
 import { listUnlinkedCoaches } from "@/lib/data/coaches";
 import { InviteForm } from "./invite-form";
+import { InviteRowActions } from "./invite-row-actions";
 
 type Invite = {
   id: string;
@@ -15,17 +17,19 @@ type Invite = {
   expires_at: string;
 };
 
-const columnsFor = (f: Formatter): Column<Invite>[] => [
-  { key: "email", header: "Email", render: (r) => <span className="font-medium text-ink">{r.email}</span> },
-  { key: "role", header: "Role" },
-  { key: "created_at", header: "Sent", render: (r) => f.date(r.created_at) },
-  { key: "expires_at", header: "Expires", render: (r) => f.date(r.expires_at) },
-  { key: "status", header: "Status", render: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+const columnsFor = (f: Formatter, t: Translator): Column<Invite>[] => [
+  { key: "email", header: t("common.email"), render: (r) => <span className="font-medium text-ink">{r.email}</span> },
+  { key: "role", header: t("adminInvitations.colRole"), render: (r) => t.dynamic(`roles.${r.role}`, undefined, r.role) },
+  { key: "created_at", header: t("adminInvitations.colSent"), render: (r) => f.date(r.created_at) },
+  { key: "expires_at", header: t("adminInvitations.colExpires"), render: (r) => f.date(r.expires_at) },
+  { key: "status", header: t("common.status"), render: (r) => <Badge tone={statusTone(r.status)}>{t.dynamic(`status.${r.status}`, undefined, r.status)}</Badge> },
+  { key: "actions", header: t("common.actions"), render: (r) => (r.status === "pending" ? <InviteRowActions id={r.id} /> : null) },
 ];
 
 export default async function InvitationsPage({ searchParams }: { searchParams: Promise<{ role?: string; coachId?: string }> }) {
   const sp = await searchParams;
-  const columns = columnsFor(await getFormatter());
+  const t = await getTranslations();
+  const columns = columnsFor(await getFormatter(), t);
   const supabase = await createClient();
   // RLS returns only this org's invitations, and only to admins.
   const { data } = await supabase
@@ -49,8 +53,8 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
   return (
     <div className="animate-fade-up">
       <PageHeader
-        title="Invitations"
-        description="Invite parents and staff by email. They're auto-linked to their family or role on first sign-in."
+        title={t("adminInvitations.title")}
+        description={t("adminInvitations.description")}
       />
       <div className="mb-6">
         <InviteForm
@@ -64,7 +68,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
         columns={columns}
         rows={rows}
         getRowKey={(r) => r.id}
-        empty={<EmptyState icon={<Mail className="h-5 w-5" />} title="No invitations yet" description="Invite a parent to get started." />}
+        empty={<EmptyState icon={<Mail className="h-5 w-5" />} title={t("adminInvitations.empty")} description={t("adminInvitations.emptyHint")} />}
       />
     </div>
   );

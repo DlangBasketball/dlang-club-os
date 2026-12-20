@@ -26,7 +26,10 @@ describe("issuing entity on the QR-bill (applyBillingEntity)", () => {
     // The entity's account replaces both club accounts: never mix one entity's address with another's QR-IBAN.
     expect(s.iban).toBe("CH5604835012345678009");
     expect(s.qrIban).toBe("");
-    expect(resolveQrBillAccount(s, "210000000003139471430009017")).toBeNull();
+    // QRR invoice + entity with only a normal IBAN: no QRR (banks reject it) but the
+    // normal IBAN with the invoice's RF reference (PAY-15), or no reference without a number.
+    expect(resolveQrBillAccount(s, "210000000003139471430009017")).toEqual({ iban: "CH5604835012345678009", referenceType: "NON", reference: "" });
+    expect(resolveQrBillAccount(s, "210000000003139471430009017", { invoiceNumber: "CAMP-2026-0007" })?.referenceType).toBe("SCOR");
     expect(s.twintNumber).toBe(club.twintNumber);
   });
 

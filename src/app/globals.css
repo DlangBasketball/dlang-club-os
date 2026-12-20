@@ -48,6 +48,7 @@
   /* ---- Status ----------------------------------------------------------- */
   --success:                #4FAE5F;
   --success-text:           #4FAE5F;
+  --success-contrast:       #0A0A0A; /* text on a filled success surface: 7.1:1 (white is 2.8:1) */
   --warning:                #D4A352;
   --warning-text:           #D4A352;
   --danger:                 #DA2627;
@@ -191,6 +192,7 @@
   --text-inverse:           #FFFFFF;
   --success:                #2E8540;
   --success-text:           #2A7339;
+  --success-contrast:       #FFFFFF; /* 4.6:1 on #2E8540 */
   --warning:                #B7791F;
   --warning-text:           #8F5F0E;
   --danger:                 #C42B2C;
@@ -230,6 +232,7 @@
     --text-inverse:           #FFFFFF;
     --success:                #2E8540;
     --success-text:           #2A7339;
+  --success-contrast:       #FFFFFF; /* 4.6:1 on #2E8540 */
     --warning:                #B7791F;
     --warning-text:           #8F5F0E;
     --danger:                 #C42B2C;

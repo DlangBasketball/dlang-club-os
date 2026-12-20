@@ -116,6 +116,7 @@ const config: Config = {
         danger: token("danger-text"),
         info: token("info-text"),
         "on-brand": token("brand-primary-contrast"),
+        "on-success": token("success-contrast"),
         "on-accent": token("brand-accent-contrast"),
       },
       fontFamily: {

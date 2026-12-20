@@ -215,6 +215,8 @@ const DB_CODES = [
   // camp age approval band (20250420105100)
   "APPROVAL_REQUIRED", "ALREADY_REQUESTED", "NOT_APPROVAL_AGE", "APPROVAL_NOT_ENABLED", "ALREADY_DECIDED",
   "REQUEST_NOT_FOUND", "APPROVAL_LOCKED", "USE_CAMP_APPROVAL",
+  // public entry hardening (20250420107900)
+  "SIGN_IN_REQUIRED",
 ] as const;
 export type CampDbCode = (typeof DB_CODES)[number];
 

@@ -8,7 +8,7 @@ import { ALLOWED_COUNTS, PRODUCT_TYPES, type PlanSettings } from "@/lib/payments
 import { usePlanAction } from "./plan-widgets";
 
 /** Club rules for instalments, reminders and autopay. */
-export function PlanSettingsForm({ initial, currency, stripeReady }: { initial: PlanSettings; currency: string; stripeReady: boolean }) {
+export function PlanSettingsForm({ initial, currency, stripeReady, autopayAvailable = false }: { initial: PlanSettings; currency: string; stripeReady: boolean; autopayAvailable?: boolean }) {
   const t = useT();
   const { busy, run, note } = usePlanAction();
   const [s, setS] = React.useState(initial);
@@ -93,9 +93,12 @@ export function PlanSettingsForm({ initial, currency, stripeReady }: { initial: 
 
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-ink">{t("plans.settings.autopay")}</h2>
+        {/* PAY-27: without the platform switch there is no automatic charging to configure. */}
+        {!autopayAvailable ? <p className="text-xs text-ink-3">{t("plans.settings.autopayPlatformOff")}</p> : <>
         {check("ps-ap", s.autopayEnabled, (v) => set("autopayEnabled", v), t("plans.settings.autopayEnabled"))}
         {!stripeReady && <p className="text-xs text-warning">{t("plans.settings.stripeNotReady")}</p>}
         <p className="text-xs text-ink-3">{t("plans.autopay.twintNote")}</p>
+        </>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div><Label htmlFor="ps-retry">{t("plans.settings.retryDays")}</Label>
             <Input id="ps-retry" value={s.retryDays.join(", ")} onChange={(e) => set("retryDays", e.target.value.split(/[\s,;]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0))} />

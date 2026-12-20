@@ -190,22 +190,72 @@ export async function listWaitlists(orgId: string, includeClosed = false): Promi
     }
     g.entries.push({ ...r, athleteName: an.get(r.athlete_id) ?? "—", familyName: fn.get(r.family_id) ?? "—" });
   }
-  // taken spots per list (service count; no personal data)
-  const admin = caAdminDb();
-  for (const g of groups.values()) {
+  // taken spots per list (service counts, grouped; no personal data)
+  const list = [...groups.values()];
+  const progTargets = list.filter((g) => g.kind === "program" && g.entries[0].program_id).map((g) => g.entries[0].program_id as string);
+  const edTargets = list.filter((g) => g.kind === "camp_edition" && g.entries[0].camp_edition_id).map((g) => g.entries[0].camp_edition_id as string);
+  const slotEntries = list
+    .filter((g) => g.kind !== "program" && g.kind !== "camp_edition")
+    .map((g) => g.entries[0])
+    .filter((e) => e.service_id && e.coach_id && e.slot_start);
+  const [taken, slotTaken] = await Promise.all([
+    capacityTaken(orgId, progTargets, edTargets),
+    trainingSlotTaken(orgId, slotEntries.map((e) => ({ serviceId: e.service_id as string, coachId: e.coach_id as string, slotStart: e.slot_start as string }))),
+  ]);
+  for (const g of list) {
     const e = g.entries[0];
-    if (g.kind === "program" && e.program_id) {
-      const { count } = await admin.from("registrations").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("program_id", e.program_id).is("camp_edition_id", null).in("status", ["pending", "confirmed"]);
-      g.taken = count ?? 0;
-    } else if (g.kind === "camp_edition" && e.camp_edition_id) {
-      const { count } = await admin.from("registrations").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("camp_edition_id", e.camp_edition_id).in("status", ["pending", "confirmed"]);
-      g.taken = count ?? 0;
-    } else if (e.service_id && e.coach_id && e.slot_start) {
-      const { count } = await admin.from("training_bookings").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("service_id", e.service_id).eq("coach_id", e.coach_id).eq("slot_start", e.slot_start).in("status", ["booked", "completed"]);
-      g.taken = count ?? 0;
-    }
+    if (g.kind === "program" && e.program_id) g.taken = taken.program.get(e.program_id) ?? 0;
+    else if (g.kind === "camp_edition" && e.camp_edition_id) g.taken = taken.camp_edition.get(e.camp_edition_id) ?? 0;
+    else if (e.service_id && e.coach_id && e.slot_start) g.taken = slotTaken.get(slotKey(e.service_id, e.coach_id, e.slot_start)) ?? 0;
   }
-  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return list.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
+
+/**
+ * Pending + confirmed registrations per programme (no camp week) and per camp
+ * week, for one org, in one grouped query (public.ca_capacity_taken, service
+ * role only). Throws on a database error so a page never shows a list as
+ * "not full" because the count failed.
+ */
+export async function capacityTaken(orgId: string, programIds: string[], editionIds: string[]): Promise<{ program: Map<string, number>; camp_edition: Map<string, number> }> {
+  const out = { program: new Map<string, number>(), camp_edition: new Map<string, number>() };
+  if (!programIds.length && !editionIds.length) return out;
+  const { data, error } = await (caAdminDb() as unknown as RpcClient).rpc("ca_capacity_taken", {
+    p_org: orgId,
+    p_programs: Array.from(new Set(programIds)),
+    p_editions: Array.from(new Set(editionIds)),
+  });
+  if (error) throw new Error(`capacity counts: ${error.message}`);
+  for (const r of (data ?? []) as { kind: string; target_id: string; taken: number | string }[]) {
+    if (r.kind === "program" || r.kind === "camp_edition") out[r.kind].set(r.target_id, Number(r.taken) || 0);
+  }
+  return out;
+}
+
+export function slotKey(serviceId: string, coachId: string, slotStart: string): string {
+  return `${serviceId}|${coachId}|${new Date(slotStart).toISOString()}`;
+}
+
+/** Booked / completed training bookings per (service, coach, slot), one query for all slots of one org. */
+async function trainingSlotTaken(orgId: string, slots: { serviceId: string; coachId: string; slotStart: string }[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!slots.length) return out;
+  const wanted = new Set(slots.map((s) => slotKey(s.serviceId, s.coachId, s.slotStart)));
+  const { data } = await caAdminDb()
+    .from("training_bookings")
+    .select("service_id,coach_id,slot_start")
+    .eq("org_id", orgId)
+    .in("service_id", Array.from(new Set(slots.map((s) => s.serviceId))))
+    .in("slot_start", Array.from(new Set(slots.map((s) => s.slotStart))))
+    .in("status", ["booked", "completed"])
+    .limit(5000);
+  for (const b of (data ?? []) as { service_id: string; coach_id: string; slot_start: string }[]) {
+    const k = slotKey(b.service_id, b.coach_id, b.slot_start);
+    if (wanted.has(k)) out.set(k, (out.get(k) ?? 0) + 1);
+  }
+  return out;
 }
 
 export type JoinTarget = { kind: "program" | "camp_edition"; id: string; name: string; detail: string | null; programId: string; full: boolean };
@@ -218,23 +268,22 @@ export async function waitlistTargets(orgId: string, today: string): Promise<{ t
     admin.from("camp_editions").select("id,program_id,name,starts_on,ends_on,capacity,status").eq("org_id", orgId).eq("status", "published").gte("ends_on", today).not("capacity", "is", null).limit(500),
   ]);
   const targets: JoinTarget[] = [];
-  for (const p of (progs ?? []) as { id: string; name: string; capacity: number; ends_on: string | null }[]) {
-    if (p.ends_on && p.ends_on < today) continue;
-    const { count } = await admin.from("registrations").select("id", { count: "exact", head: true }).eq("program_id", p.id).is("camp_edition_id", null).in("status", ["pending", "confirmed"]);
-    targets.push({ kind: "program", id: p.id, name: p.name, detail: null, programId: p.id, full: (count ?? 0) >= p.capacity });
-  }
+  const progRows = ((progs ?? []) as { id: string; name: string; capacity: number; ends_on: string | null }[]).filter((p) => !(p.ends_on && p.ends_on < today));
   const edRows = (eds ?? []) as { id: string; program_id: string; name: string | null; starts_on: string; ends_on: string; capacity: number }[];
   const progIds = Array.from(new Set(edRows.map((e) => e.program_id)));
-  const [{ data: campProgs }, { data: opts }, { data: grps }] = await Promise.all([
-    progIds.length ? admin.from("programs").select("id,name").in("id", progIds).eq("status", "published") : Promise.resolve({ data: [] as Named[] }),
-    progIds.length ? admin.from("camp_price_options").select("id,program_id,edition_id,label,is_active,sort").in("program_id", progIds).eq("is_active", true).order("sort") : Promise.resolve({ data: [] }),
-    progIds.length ? admin.from("camp_age_groups").select("id,program_id,label,is_active,sort").in("program_id", progIds).eq("is_active", true).order("sort") : Promise.resolve({ data: [] }),
+  const [{ data: campProgs }, { data: opts }, { data: grps }, taken] = await Promise.all([
+    progIds.length ? admin.from("programs").select("id,name").eq("org_id", orgId).in("id", progIds).eq("status", "published") : Promise.resolve({ data: [] as Named[] }),
+    progIds.length ? admin.from("camp_price_options").select("id,program_id,edition_id,label,is_active,sort").eq("org_id", orgId).in("program_id", progIds).eq("is_active", true).order("sort") : Promise.resolve({ data: [] }),
+    progIds.length ? admin.from("camp_age_groups").select("id,program_id,label,is_active,sort").eq("org_id", orgId).in("program_id", progIds).eq("is_active", true).order("sort") : Promise.resolve({ data: [] }),
+    capacityTaken(orgId, progRows.map((p) => p.id), edRows.map((e) => e.id)),
   ]);
+  for (const p of progRows) {
+    targets.push({ kind: "program", id: p.id, name: p.name, detail: null, programId: p.id, full: (taken.program.get(p.id) ?? 0) >= p.capacity });
+  }
   const pn = new Map(((campProgs ?? []) as Named[]).map((p) => [p.id, p.name]));
   for (const e of edRows) {
     if (!pn.has(e.program_id)) continue;
-    const { count } = await admin.from("registrations").select("id", { count: "exact", head: true }).eq("camp_edition_id", e.id).in("status", ["pending", "confirmed"]);
-    targets.push({ kind: "camp_edition", id: e.id, name: pn.get(e.program_id)!, detail: `${e.starts_on}/${e.ends_on}`, programId: e.program_id, full: (count ?? 0) >= e.capacity });
+    targets.push({ kind: "camp_edition", id: e.id, name: pn.get(e.program_id)!, detail: `${e.starts_on}/${e.ends_on}`, programId: e.program_id, full: (taken.camp_edition.get(e.id) ?? 0) >= e.capacity });
   }
   const options: Record<string, { id: string; label: string }[]> = {};
   for (const o of (opts ?? []) as { id: string; program_id: string; edition_id: string | null; label: string }[]) (options[o.program_id] ??= []).push({ id: o.id, label: o.label });
@@ -252,16 +301,22 @@ export async function parentWaitlist(orgId: string) {
   const athIds = Array.from(new Set(rows.map((r) => r.athlete_id)));
   const { data: aths } = athIds.length ? await db.from("athletes").select("id,first_name,last_name").in("id", athIds) : { data: [] };
   const an = new Map(((aths ?? []) as { id: string; first_name: string; last_name: string }[]).map((a) => [a.id, fullName(a)]));
-  // place in line: count open entries ahead (service count, no names)
-  const admin = caAdminDb();
+  // place in line: open entries ahead (service read of positions only, no names; one query)
+  const waitingKeys = Array.from(new Set(rows.filter((r) => r.status === "waiting").map((r) => r.target_key)));
+  const { data: queue } = waitingKeys.length
+    ? await caAdminDb().from("waitlist_entries").select("target_key,position")
+        .eq("org_id", orgId).eq("status", "waiting").in("target_key", waitingKeys).limit(10000)
+    : { data: [] };
+  const positions = new Map<string, number[]>();
+  for (const q of (queue ?? []) as { target_key: string; position: number }[]) {
+    const arr = positions.get(q.target_key) ?? [];
+    arr.push(q.position);
+    positions.set(q.target_key, arr);
+  }
   const out = [];
   for (const r of rows) {
     let ahead: number | null = null;
-    if (r.status === "waiting") {
-      const { count } = await admin.from("waitlist_entries").select("id", { count: "exact", head: true })
-        .eq("org_id", orgId).eq("target_key", r.target_key).eq("status", "waiting").lt("position", r.position);
-      ahead = count ?? 0;
-    }
+    if (r.status === "waiting") ahead = (positions.get(r.target_key) ?? []).filter((p) => p < r.position).length;
     const ed = r.camp_edition_id ? t.eds.get(r.camp_edition_id) : undefined;
     out.push({
       ...r,

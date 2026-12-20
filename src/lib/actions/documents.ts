@@ -13,6 +13,8 @@ import {
   type DocumentScope,
 } from "@/lib/people/validation";
 import { logError } from "@/lib/log";
+import { getTranslations } from "@/lib/i18n/server";
+import { auditSensitiveRead } from "@/lib/audit/sensitive-read";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 const BUCKET = "documents";
@@ -150,11 +152,17 @@ export async function replaceDocumentFile(formData: FormData): Promise<PeopleRes
 
 /** Mint a short-lived signed URL — authorization piggybacks on documents RLS. */
 export async function getDocumentUrl(id: string): Promise<ActionResult<{ url: string }>> {
+  const t = await getTranslations();
   const session = await createClient();
-  const { data: doc } = await session.from("documents").select("storage_path").eq("id", id).maybeSingle();
-  if (!doc?.storage_path) return { ok: false, error: "Not found or not permitted" };
+  const { data: doc } = await session.from("documents").select("storage_path,org_id").eq("id", id).maybeSingle();
+  if (!doc?.storage_path) return { ok: false, error: t("adminDocuments.errors.notFound") };
+  // OPS-25 / SEC-19: every signed download link leaves one audit row (actor, acting mode, document, time), written before signing.
+  await auditSensitiveRead("document.download", "documents", id, doc.org_id, { ttl_s: 60 });
   const sb = createAdminClient();
   const signed = await sb.storage.from(BUCKET).createSignedUrl(doc.storage_path, 60);
-  if (signed.error || !signed.data) return { ok: false, error: "Could not generate link" };
+  if (signed.error || !signed.data) {
+    logError("getDocumentUrl.sign", signed.error);
+    return { ok: false, error: t("adminDocuments.errors.linkFailed") };
+  }
   return { ok: true, data: { url: signed.data.signedUrl } };
 }

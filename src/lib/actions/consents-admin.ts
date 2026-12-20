@@ -12,6 +12,8 @@ import {
   type ConsentRecordInput,
 } from "@/lib/people/validation";
 import { logError } from "@/lib/log";
+import { getTranslations } from "@/lib/i18n/server";
+import { isMediaConsentKey } from "@/lib/consents/media";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -29,6 +31,8 @@ export async function publishConsentVersion(input: z.input<typeof schema>): Prom
   if (!me) return { ok: false, error: "Admins only" };
   const p = schema.safeParse(input);
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Invalid input" };
+  // OPS-27: media / photo consent is separate and optional; it can never be made a condition of booking.
+  if (p.data.required && isMediaConsentKey(p.data.key)) return { ok: false, error: (await getTranslations())("adminConsents.errors.mediaOptional") };
   const sb = createAdminClient();
   const { data: existing } = await sb.from("consent_forms").select("version").eq("org_id", me.orgId).eq("key", p.data.key).order("version", { ascending: false }).limit(1);
   const nextVersion = ((existing?.[0]?.version as number | undefined) ?? 0) + 1;
@@ -124,6 +128,14 @@ export async function toggleConsentForm(id: string, field: "is_active" | "is_req
   const me = await admin();
   if (!me) return { ok: false, error: "Admins only" };
   const sb = createAdminClient();
+  if (field === "is_required" && value) {
+    const { data: form } = await sb.from("consent_forms").select("key,body").eq("id", id).eq("org_id", me.orgId).maybeSingle();
+    const t = await getTranslations();
+    if (!form) return { ok: false, error: t("adminConsents.errors.notFound") };
+    // OPS-27: media consent stays optional; a required form must carry the wording the family accepts.
+    if (isMediaConsentKey(form.key)) return { ok: false, error: t("adminConsents.errors.mediaOptional") };
+    if ((form.body ?? "").trim().length < 10) return { ok: false, error: t("adminConsents.errors.bodyRequired") };
+  }
   const patch: Record<string, unknown> = { [field]: value };
   const { error } = await sb.from("consent_forms").update(patch).eq("id", id).eq("org_id", me.orgId);
   if (error) return { ok: false, error: error.message };

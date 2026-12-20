@@ -13,6 +13,7 @@ import { NotificationBell } from "./notification-bell";
 import type { NavNotification } from "@/lib/data/notifications";
 import { useT } from "@/lib/i18n/client";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { RoleModeSwitcher } from "./role-mode-switcher";
 import { CommandPalette } from "@/components/search/command-palette";
 import { OrgSwitcher, type SwitcherOrg } from "@/components/family/org-switcher";
@@ -305,6 +306,7 @@ function SidebarShell({
           <ShellOrgSwitcher />
           <CommandPalette />
           <LanguageSwitcher variant="compact" />
+          <ThemeSwitcher />
           {notifications && (
             <NotificationBell initial={notifications.data} viewAllHref={notifications.viewAllHref} />
           )}
@@ -356,6 +358,7 @@ function BottomShell({
           <ShellOrgSwitcher className="max-sm:[&_svg]:hidden" />
           <CommandPalette />
           <LanguageSwitcher variant="compact" />
+          <ThemeSwitcher />
           {notifications && (
             <NotificationBell initial={notifications.data} viewAllHref={notifications.viewAllHref} />
           )}
@@ -461,7 +464,8 @@ function TabLink({
         <span aria-hidden className="absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-brand-primary shadow-glow" />
       )}
       <Icon className="h-5 w-5" aria-hidden />
-      <span className="max-w-full truncate px-1">{navLabel(labelKey)}</span>
+      {/* Tiles in the "More" sheet wrap to two lines instead of cutting labels off (UX-20). */}
+      <span className={cn("max-w-full px-1", tile ? "line-clamp-2 text-center leading-tight [overflow-wrap:anywhere]" : "truncate")}>{navLabel(labelKey)}</span>
     </Link>
   );
 }

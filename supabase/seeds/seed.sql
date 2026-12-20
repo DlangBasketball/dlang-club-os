@@ -37,7 +37,7 @@ insert into public.training_services (id, org_id, slug, name, tagline, duration_
 
 -- Consent forms (versioned; v1)
 insert into public.consent_forms (id, org_id, key, title, version, locale, is_required) values
-  ('00000000-0000-0000-0000-000000000031', '00000000-0000-0000-0000-000000000001', 'media',     'Media consent',                 1, 'en', true),
+  ('00000000-0000-0000-0000-000000000031', '00000000-0000-0000-0000-000000000001', 'media',     'Media consent',                 1, 'en', false), -- OPS-27: photo consent is optional
   ('00000000-0000-0000-0000-000000000032', '00000000-0000-0000-0000-000000000001', 'transport', 'Transport consent',             1, 'en', true),
   ('00000000-0000-0000-0000-000000000033', '00000000-0000-0000-0000-000000000001', 'health',    'Health declaration',            1, 'en', true),
   ('00000000-0000-0000-0000-000000000034', '00000000-0000-0000-0000-000000000001', 'terms',     'Terms & cancellation policy',   1, 'en', true),

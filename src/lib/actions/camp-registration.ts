@@ -56,7 +56,8 @@ export type QuoteView = {
   promoMessage?: string;
 };
 
-export type CampSubmitResult = { ok: false; error: string; errors?: Record<string, string> };
+/** signIn: the e-mail belongs to a family with an account (SIGN_IN_REQUIRED) — show a sign-in link. */
+export type CampSubmitResult = { ok: false; error: string; errors?: Record<string, string>; signIn?: boolean };
 
 const quoteChild = z.object({
   key: z.string().max(40),
@@ -357,6 +358,8 @@ export async function submitCampPublic(input: CampPublicRegistrationInput, accou
   };
   const { data, error } = await campsAdminDb().rpc("register_camp", { p_payload: payload as unknown as Json });
   if (error) {
+    // The family behind this e-mail has an account (SEC-01): sign in and come back.
+    if (/SIGN_IN_REQUIRED/.test(error.message ?? "")) return { ok: false, error: t("camps.errors.db.SIGN_IN_REQUIRED"), signIn: true };
     logError("camp.registerPublic", error);
     return { ok: false, error: t.dynamic(campErrorKey(error.message), undefined, t("camps.errors.generic")) };
   }

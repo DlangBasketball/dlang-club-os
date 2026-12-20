@@ -3,6 +3,7 @@ import { BarChart3, CreditCard, IdCard, Medal, Search, type LucideIcon } from "l
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getTranslations } from "@/lib/i18n/server";
 import { getTenant } from "@/lib/tenant/server";
+import { localizeTerminology } from "@/lib/tenant/terms";
 import { labelsFor } from "@/lib/sportsops/labels";
 import { getAdminNavContext, getCurrentSeasonId } from "@/lib/data/admin-nav";
 import { buildDashboardShortcuts, type ShortcutKey } from "@/components/layout/admin-nav";
@@ -24,7 +25,7 @@ export async function DashboardShortcuts() {
   ]);
   const shortcuts = buildDashboardShortcuts({ ...nav, currentSeasonId: seasonId });
   if (!shortcuts.length) return null;
-  const labels = labelsFor(tenant.terminology);
+  const labels = labelsFor(localizeTerminology(tenant.terminology, t));
   const label = (s: (typeof shortcuts)[number]) => {
     switch (s.key) {
       case "findPlayer": return t("dashboard.widgets.shortcuts.findPlayer", { label: labels.athletes });

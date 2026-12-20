@@ -1,0 +1,14 @@
+Tables only in production (not in repo migrations / local):
+attendance_sheet_reminders
+growth_months
+growth_notes
+member_offers
+player_badges
+problem_reports
+ride_passengers
+ride_vehicles
+session_pulses
+skill_tags
+
+Counts: prod tables 269, local 259; prod security-definer functions 1038, local 988; anon-executable secdef prod 106, local 94
+Prod-only anon-exec secdef: billing_entity_set_online_payments member_offers_check_program my_coach_program_ids my_coach_team_ids my_coached_athlete_ids my_guarded_athlete_ids my_guarded_family_ids my_guardian_program_ids my_guardian_team_ids my_linked_athlete_ids my_readable_event_ids my_viewer_session_ids

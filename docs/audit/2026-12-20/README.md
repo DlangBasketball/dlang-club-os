@@ -1,0 +1,126 @@
+# DLang OS — audit and production-readiness report (2026-12-20)
+
+**Verdict: NOT production-ready for open sales yet.** The fixes below close every P0 the audit found in the code. Several release blockers sit outside the code (backups, payment set-up between the two legal entities, legal texts, live payment test) and need founder action.
+
+## 1. How the audit was done
+- Seven specialist reviews: security, payments, website sync, UI/UX, workflows and authentication, performance and reliability, engagement and scalability. Each one tested on a full local staging copy: the production build of the app, its own Supabase stack and synthetic users and data.
+- Production was only read: public pages, plus read-only SQL limited to catalogue, configuration and counts. The one production change is listed in §4.
+- The real staging site (dlang-staging.vercel.app) could not be used: this session has no Vercel or Supabase access to it.
+- Classification rule: VERIFIED only when the reviewer exercised the feature and it worked. Code existing, or a screen rendering, does not count.
+
+**Registers**
+- `00-REGISTER.md`: index of all 255 checks, sorted by priority.
+- `01-…07-*.md`: full registers, with implementation status, deployment, verified test result, defects, recommended fix, acceptance criteria and evidence (`evidence/`).
+- `fixes/*.md`: what was changed, test results, production steps and rollback.
+
+## 2. Results as found (before fixes)
+
+| Area | VERIFIED | PARTIAL | FAILED | NOT IMPL. | BLOCKED |
+|---|---|---|---|---|---|
+| Security & privacy (SEC) | 12 | 10 | 8 | 2 | 1 |
+| Payments (PAY) | 12 | 8 | 9 | 1 | 1 |
+| Websites ↔ app sync (WEB) | 1 | 9 | 15 | 2 | 0 |
+| UI/UX (UX) | 4 | 13 | 13 | 0 | 1 |
+| Workflows & auth (OPS/AUTH) | 26 | 12 | 6 | 7 | 3 |
+| Performance & reliability (PERF/OPSX) | 7 | 17 | 12 | 0 | 4 |
+| Engagement & scalability (ENG/SCALE) | 14 | 13 | 4 | 3 | 5 |
+| **Total (255)** | **76** | **82** | **67** | **15** | **15** |
+
+**P0 found (5)**
+- SEC-01: anyone could change a family's contact details and add children and invoices by knowing the parent's e-mail.
+- PAY-16: parent invoice page showed demo bank details.
+- PAY-15: no QR-bill on any invoice.
+- PAY-18: club and SARL card/TWINT money go into one Stripe account.
+- PAY-13: online payment never tested in production.
+
+## 3. Fixed in staging (awaiting release approval)
+See `fixes/` for files, tests and rollback of each item.
+
+**Security**
+- SEC-01, PAY-03: anonymous sign-up never edits an existing family. A family with a login must sign in first. Re-sending the same child creates no duplicate. New medical details on a re-sign-up are flagged for staff review, not dropped.
+- SEC-02: 58 more internal functions removed from anonymous access.
+- SEC-22: open redirect after login closed.
+
+**Payments**
+- PAY-16: invoice page uses the invoice's own legal entity and never shows sample or placeholder bank details.
+- PAY-15: QR-bill uses the normal IBAN with an RF reference.
+- PAY-10: one checkout per invoice, with an idempotency key.
+- PAY-27: automatic card charging is impossible unless a platform flag is switched on.
+- PAY-20: a club without its own Stripe account is never charged on the platform account.
+- OPS-21: payment recording is safe under parallel webhooks.
+
+**Accounts and tenants**
+- ENG-10: parents can never count as staff in messaging.
+- SCALE-04: signing in on another club's address is blocked.
+- SCALE-09: new-club settings are consistent.
+- Announcement e-mails respect opt-out; scheduled alerts are now scheduled.
+
+**Sign-in and workflows**
+- Invitation errors, expired sign-in links and raw English errors are handled.
+- A camp cannot be published without a bookable age group.
+- A camp stays open while any of its weeks is open.
+- Document and medical views are audit-logged.
+- Photo consent is never mandatory.
+
+**UI/UX**
+- French translation of the cookie banner and about 40 screens.
+- Translated 404 and error pages.
+- Phone overflow fixed; contrast fixed (15 of 20 screens → 0 contrast issues on the pages touched).
+- Labels added; duplicate menu entry removed; club terms translated.
+- Light / dark / system theme switch.
+- Event times use the club's own time zone; reports use the club currency.
+
+**Performance and dependencies**
+- Next.js 15.5.31 fixes the critical advisory. `npm audit --omit=dev`: 1 critical + 8 high → 0 critical + 1 high (zod; mitigated, upgrade planned).
+- Smaller translation payload per page.
+- CI i18n check is green again.
+
+### Regression results (local staging, final combined build)
+- `npx tsc --noEmit`: pass.
+- `npm run build`: pass.
+- Unit tests: see §6.
+- i18n strict check: 0 errors, 0 warnings.
+- DB suite: see §6.
+- Click-through tests:
+  - Parent, coach and admin homes: 34/34.
+  - Sponsorship, fees, back button and archived teams: 18/18.
+  - Coach club visibility: 13/13 in English and 13/13 in French.
+  - Coach walkthrough: functional steps pass. The "listed on team page / parent calendar" checks depend on the test date window.
+- Security review of the full diff: no blockers.
+
+## 4. Production changes already made (founder-approved)
+- 2026-12-20: demo programme "Winter Skills Clinic" archived and hidden (0 registrations). Audit row written. It can be restored.
+
+## 5. Waiting for approval: production release package
+1. Deploy the code (this branch) to app.dlangbasketball.ch.
+2. Apply the 4 database migrations (`20250420107900` … `108200`), in order. Rollback SQL: `fixes/rollback/`.
+3. Data fixes:
+   - `fixes/prod-data-pay.sql`: clear the demo payment settings; correct the QR-IBAN fields; autopay off.
+   - `fixes/prod-data-camps.sql`: Easter, Summer and October camps to match the websites, with the founder's answers on lunch, Zurich 8134, U8 minimum age 6 and 10% siblings. Dry-run passed; it stops itself if anything has changed.
+4. After deploy: smoke test (`scripts/deploy/smoke-test.sh`), then a check of the parent invoice page, a camp page and login.
+
+Rollback:
+- Code: Vercel "promote previous deployment" (the current production deployment id is recorded at release).
+- Database: `fixes/rollback/*.sql`.
+- Data: rollback blocks inside each data script.
+
+## 6. Outstanding blockers before open sales (owner)
+1. **Backups (SEC-04 / OPSX-12) — founder.** Point-in-time recovery is off and there are 0 backups. Enable them in Supabase, then run and log a restore drill.
+2. **Money separation (PAY-18) — founder, finance and counsel.** Choose one Stripe account per legal entity, or two organisations. Design: `fixes/PAY-18-entity-stripe-accounts.md`. Also confirm the entity mapping and VAT (PAY-17) and the legal name "Swiss Preparatory Sports Academy Sàrl".
+3. **First real payment (PAY-13) — founder.** Run a test-mode card and TWINT payment on the real staging site, then one live TWINT payment.
+4. **Legal texts (SEC-06, UX-07) — counsel.** Review the privacy notice (and add the AI provider), fill in the imprint e-mail, and correct the sub-processor region. Provide FR and DE legal pages.
+5. **Monitoring (OPSX-01/03) — devops.** Set SENTRY_DSN (EU region) and uptime monitors on health, login and the webhook.
+6. **GitHub (OPSX-07) — founder.** Turn on branch protection for `main`.
+7. **Websites (WEB-01, WEB-11, WEB-18) — web editor.**
+   - Fix the French Christmas and Back-to-School pages.
+   - Unpublish the duplicate WooCommerce camp products and the CHF 0 Pro Camp.
+   - Add app booking links if wanted (decision: WooCommerce and the app run in parallel for now).
+   - Full list: `fixes/camps-sync-table.md`.
+8. **Storage (PERF-08) — devops.** Move the logo and cover images off the staging storage. Steps: `fixes/PERF-08-storage-move.md`.
+9. **Not built yet:**
+   - Google and Apple sign-in, passkeys, MFA for staff, password reset for password accounts (production uses e-mail links).
+   - Bug reporting, camp recommendations.
+   - Offline-safe attendance sync.
+   - Finance report per legal entity (PAY-19).
+   - Per-route Lighthouse targets on mobile (public pages scored 47–69 before the fixes).
+10. **Coach invites — founder.** Send to Eric, Ademir, Vincent and Paulo after a test invite confirms e-mail delivery.

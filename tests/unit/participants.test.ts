@@ -133,3 +133,16 @@ describe("data review flags (people group)", () => {
     expect(flagHref({ entityTable: "athletes", entityId: athleteId, reasonCode: "POSSIBLE_DUPLICATE", details: {} })).toBe(`/admin/athletes/${athleteId}`);
   });
 });
+
+describe("data review flags (medical update submitted)", () => {
+  const athleteId = "00000000-0000-0000-0000-0000000000ab";
+  it("is admin only and links to the athlete's medical editor", () => {
+    expect(flagGroup("MEDICAL_UPDATE_SUBMITTED")).toBe("people");
+    expect(canSeeFlag("MEDICAL_UPDATE_SUBMITTED", { admin: false, finance: true })).toBe(false);
+    expect(canSeeFlag("MEDICAL_UPDATE_SUBMITTED", { admin: true, finance: false })).toBe(true);
+    expect(decidedInPanel("MEDICAL_UPDATE_SUBMITTED")).toBe(false);
+    expect(flagHref({ entityTable: "athletes", entityId: athleteId, reasonCode: "MEDICAL_UPDATE_SUBMITTED", details: {} }))
+      .toBe(`/admin/athletes/${athleteId}/edit#medical`);
+    expect(flagHref({ entityTable: "athletes", entityId: null, reasonCode: "MEDICAL_UPDATE_SUBMITTED", details: {} })).toBeNull();
+  });
+});

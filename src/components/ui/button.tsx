@@ -33,7 +33,7 @@ const buttonVariants = cva(
         accent:
           "border-transparent bg-gradient-to-br from-brand-accent to-brand-accent-dark text-on-accent hover:shadow-md",
         success:
-          "border-success bg-success text-on-brand hover:brightness-110",
+          "border-success bg-success text-on-success hover:brightness-110",
         link: "h-auto border-transparent px-0 text-brand-primary underline-offset-4 hover:underline",
       },
       size: {

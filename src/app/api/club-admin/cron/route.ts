@@ -18,8 +18,8 @@ function authorized(req: Request): boolean {
  * GET /api/club-admin/cron — membership expiry, waiting-list offers (expire
  * overdue offers, offer freed spots) and certificate expiry reminders for
  * every club. Call with `Authorization: Bearer $CRON_SECRET` (vercel.json:
- * hourly, so an expired offer passes on within the hour). Service role;
- * idempotent.
+ * daily at 06:15 UTC, so an expired offer passes on by the next run).
+ * Service role; idempotent.
  */
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

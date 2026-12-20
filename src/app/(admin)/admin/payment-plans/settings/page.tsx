@@ -6,6 +6,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { loadPlanSettings } from "@/lib/plans/settings";
 import { getOrgPaymentProfile } from "@/lib/payments/settings";
 import { PlanSettingsForm } from "@/components/plans/settings-form";
+import { autopayPlatformEnabled } from "@/lib/plans/autopay-gate";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -22,7 +23,7 @@ export default async function PlanSettingsPage() {
       <PageHeader title={t("plans.settings.title")} description={t("plans.settings.description")}
         actions={<Link href="/admin/payment-plans" className="text-sm text-maroon hover:underline">{t("plans.admin.backToPlans")}</Link>} />
       <Card><CardBody>
-        <PlanSettingsForm initial={settings} currency={profile.currency ?? ctx.currency} stripeReady={profile.stripeReady} />
+        <PlanSettingsForm initial={settings} currency={profile.currency ?? ctx.currency} stripeReady={profile.stripeReady} autopayAvailable={autopayPlatformEnabled()} />
       </CardBody></Card>
     </div>
   );

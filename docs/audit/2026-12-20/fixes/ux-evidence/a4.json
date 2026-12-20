@@ -1,0 +1,31 @@
+[
+ {
+  "path": "/admin/dashboard",
+  "status": 200,
+  "sw": 390,
+  "unlabeled": 0,
+  "enLines": 5,
+  "en": [
+   "Total des élèves",
+   "Élèves (12 mois)\tTotal des élèves\tÉlèves actifs",
+   "SPSA Summer Camp 2026 · Week 1",
+   "Open the app to read it."
+  ],
+  "contrast": 0,
+  "serious": 1,
+  "errScreen": false
+ },
+ {
+  "path": "/coach",
+  "status": 200,
+  "sw": 390,
+  "unlabeled": 0,
+  "enLines": 1,
+  "en": [
+   "Open the app to read it."
+  ],
+  "contrast": 0,
+  "serious": 1,
+  "errScreen": false
+ }
+]

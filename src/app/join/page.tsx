@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { Card, CardBody } from "@/components/ui";
 import { getSessionUser } from "@/lib/auth/get-user";
@@ -41,7 +40,12 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
         {!club ? (
           <Card><CardBody className="space-y-2 py-5">
             <p className="text-sm text-text">{t("entry.join.noClub")}</p>
-            {me && <Link href="/auth/signout" className="text-sm text-brand-primary hover:underline">{t("entry.join.signOut")}</Link>}
+            {me && (
+              // POST only: the sign-out route does not accept GET (AUTH-13).
+              <form action="/auth/signout" method="post">
+                <button type="submit" className="text-sm text-brand-primary hover:underline">{t("entry.join.signOut")}</button>
+              </form>
+            )}
           </CardBody></Card>
         ) : me ? (
           <ContinueAsMember email={me.email ?? ""} intent={intent} next={next} club={club} />

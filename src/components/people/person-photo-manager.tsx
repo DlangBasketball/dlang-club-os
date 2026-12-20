@@ -157,6 +157,7 @@ export function PersonPhotoManager({
         accept={PHOTO_INPUT_ACCEPT}
         className="sr-only"
         id={`photo-${variant}-${subject}-${id}`}
+        aria-label={label}
         onChange={onPick}
         disabled={busy}
       />

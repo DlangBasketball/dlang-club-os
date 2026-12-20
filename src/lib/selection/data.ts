@@ -3,6 +3,8 @@ import { cache } from "react";
 import { selectionAdminDb, selectionDb, type ApplicationRow, type DivisionRow, type PackageRow, type ReportRow, type ReviewRow, type SelectionClient } from "./db";
 import { normaliseCounts, type ApplicationStatus, type DivisionRule, type PackageRule } from "./rules";
 import { getPublicProgram, type PublicConsent } from "@/lib/data/public-registration";
+import { getTenant } from "@/lib/tenant/server";
+import { hostPinnedOrgId } from "@/lib/tenant/public-scope";
 import type { ReportFilters } from "./report";
 
 /** Server-side reads for selection programmes. Org always from the caller (session) or the public slug. */
@@ -272,7 +274,11 @@ export type PublicSelection = SelectionSetup & { consents: PublicConsent[] };
 
 export const getPublicSelection = cache(async (slug: string): Promise<PublicSelection | null> => {
   const db = selectionAdminDb();
-  const { data } = await db.from("programs").select(PROGRAM_COLS).eq("slug", slug).eq("is_public", true).eq("selection_enabled", true).maybeSingle();
+  // WEB-27: on a club host only that club's programme is found.
+  const pinned = hostPinnedOrgId(await getTenant());
+  let q = db.from("programs").select(PROGRAM_COLS).eq("slug", slug).eq("is_public", true).eq("selection_enabled", true);
+  if (pinned) q = q.eq("org_id", pinned);
+  const { data } = await q.maybeSingle();
   if (!data) return null;
   const program = toProgram(data as unknown as ProgramDb);
   if (!program.open) return null;

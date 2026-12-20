@@ -16,6 +16,7 @@ import { Pager, pageParam } from "@/components/ui/pager";
 import { Input } from "@/components/ui";
 import { getCurrentAssignments, type Assignment } from "@/lib/data/team-attendance-admin";
 import { zonedDayKey } from "@/lib/staff/hours";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 type Row = { id: string; name: string; family: string; dob: string; status: string; photoUrl: string | null; licence: string | null; licenceCategory: string | null; sponsorship: SponsorshipKind; sponsorshipPercent: number | null; sponsor: string | null; teams: Assignment[] };
 
@@ -28,8 +29,8 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
   const licenceFilter = parseLicenceFilter(sp.licence);
   const sponsoredFilter = parseSponsoredFilter(sp.sponsored);
   const [{ t, f }, tenant, user] = await Promise.all([getI18n(), getTenant(), getSessionUser()]);
-  const title = termOr(tenant.terminology, "athlete", t("nav.athletes"), { plural: true });
-  const singular = termOr(tenant.terminology, "athlete", t("editPeople.athlete.singular"));
+  const title = termOr(localizeTerminology(tenant.terminology, t), "athlete", t("nav.athletes"), { plural: true });
+  const singular = termOr(localizeTerminology(tenant.terminology, t), "athlete", t("editPeople.athlete.singular"));
   const isAdmin = !!user?.roles.includes("admin");
   const supabase = await createClient();
   let query = supabase

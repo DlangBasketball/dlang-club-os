@@ -1,0 +1,28 @@
+Workflow + auth audit run log, 2026-12-20 (LOCAL app http://localhost:3000, local Supabase, synthetic data only)
+Scripts: /tmp/claude-0/s/967011967647/scratchpad/e2e/*.mjs (existing) and /tmp/claude-0/s/967011967647/scratchpad/audit/workflows/*.mjs (new)
+
+npx vitest run                         -> Tests 1583 passed (1583), exit 0
+scripts/db-test.sh (DB_TEST_PREFIX=zzops) -> 77/78 suites pass, 6143 assertions passed, 1 FAIL:
+    tests/db/messaging_tenant_hardening.sql:253 "programme ...043: 2 taken (confirmed)" (untracked WIP suite + untracked migrations 20250420107900/108000/108100)
+homes.mjs                              -> 34/34 passed
+clubview.mjs                           -> 7/8 (admin switch for coach2 is disabled: coach2 is now head coach of U12 Girls/U16 Boys in local data -> locked ON by design)
+coach.mjs DAYS=47                      -> 2/4 (training series submit disabled: "Venue conflict: Gymnase Demo is already booked" -> clash guard works; date already used by earlier runs)
+coach.mjs DAYS=160                     -> 4/7 (game + 8-week series created in DB; team page/parent schedule show only next 12 events; Mia already on U12 Boys)
+enrol.mjs (after reset-te.sql)         -> run1 14/20 (reset-te.sql failed: payment_plans_invoice_id_fkey), run2/run3 with pre-reset of payment plans 20/20
+round3.mjs                             -> 18/18
+flows.mjs                              -> 1/2 (obsolete: waits for "Send request"; app now uses "Join team")
+auth.mjs                               -> 17/28 (see report AUTH rows)
+onboard.mjs                            -> 11/13 (both fails = local mail not configured: magic link / invite e-mail)
+survey.mjs                             -> 43/44 (/admin/export is a CSV download, not a page)
+attend.mjs + reload.mjs                -> 6/7 + 1/1 (the 1 fail was a wrong URL in the script; reload on /attendance shows both marks)
+invoice.mjs + pay.mjs + pay2.mjs + pdfx.mjs -> create/send/PDF/partial/credit/paid/isolation all pass (window.confirm must be accepted)
+team.mjs                               -> 4/4
+camp.mjs/camp2/campag/camp4/camp5      -> camp create/edition/price/age group, booking + invoice DL-2026-0238, duplicate blocked
+dev3.mjs                               -> development booking + invoice DL-2026-0239 (bookings_enabled toggled on for the test, restored to false)
+misc.mjs/doc2/doc3                     -> sponsor CRM, document upload/guardian view/signed URL, messages both ways, notifications
+prodpub.mjs (production, read-only GET) -> public home lists 6 camps with /register links; /book/dlang; /login = magic link only, no password, no SSO
+
+GoTrue (local) settings: external google=false apple=false; passkeys_enabled=false; mfa totp/webauthn disabled; mailer_autoconfirm=true;
+  SMTP host unreachable (no mail catcher on 54324) -> /recover and /otp return HTTP 500 "Error sending ... email"; JWT_EXP=3600; refresh rotation on.
+Session cookie sb-127-auth-token: httpOnly=false (required by browser client), SameSite=Lax, expires ~400 days.
+email_logs (local): failed=22 (email-not-configured), sent=1.

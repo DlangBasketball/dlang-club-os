@@ -1,5 +1,6 @@
 import { DEFAULT_TERMINOLOGY } from "./defaults";
 import { TERM_KEYS, type TermForms, type TermKey, type Terminology } from "./types";
+import type { Translator } from "@/lib/i18n/translator";
 
 /**
  * Configurable vocabulary. `term(t, "athlete")` -> "Player" for a club that
@@ -100,4 +101,35 @@ export const NAV_TERM: Partial<Record<string, { key: TermKey; plural: boolean }>
  */
 export function myAthletesLabel(terminology: Terminology | undefined, translated: string, template: (termPlural: string) => string): string {
   return isCustomTerm(terminology, "athlete") ? template(term(terminology, "athlete", { plural: true })) : translated;
+}
+
+/** Preset words (TERMINOLOGY_PRESETS in ./defaults) -> catalog key under "termPresets". */
+const PRESET_WORDS: Record<string, string> = {
+  team: "team", player: "player", squad: "squad", practice: "practice", school: "school", student: "student",
+  teacher: "teacher", class: "class", lesson: "lesson", term: "term", household: "household",
+  "parent/guardian": "parentGuardian", academy: "academy", trainee: "trainee", trainer: "trainer", course: "course",
+};
+
+type TermTranslator = Pick<Translator, "dynamic" | "locale">;
+
+/**
+ * Terminology for the UI language (UX-08). Terms are stored once per org,
+ * usually in English ("Player"), so a French page showed "Mes Players". When
+ * the UI is not English and a stored term is one of the built-in preset
+ * words, it is replaced by that word's catalog translation ("Joueurs"). A
+ * term the club typed itself ("Ballers") is left as is. The full fix is
+ * per-locale terminology in org settings (see docs/audit/2026-12-20/fixes/UX-fixes.md).
+ */
+export function localizeTerminology(terminology: Terminology, t: TermTranslator): Terminology {
+  if (!t.locale || t.locale.toLowerCase().startsWith("en")) return terminology;
+  const out = { ...terminology };
+  for (const k of TERM_KEYS) {
+    const forms = terminology[k];
+    const slug = forms && PRESET_WORDS[forms.one.trim().toLowerCase()];
+    if (!slug) continue;
+    const one = t.dynamic(`termPresets.${slug}.one`);
+    const other = t.dynamic(`termPresets.${slug}.other`);
+    if (one && other && one !== `termPresets.${slug}.one`) out[k] = { one, other };
+  }
+  return out;
 }

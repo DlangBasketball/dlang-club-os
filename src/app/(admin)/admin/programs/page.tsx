@@ -12,6 +12,7 @@ import type { ProgramListItem } from "@/lib/data/programs-admin";
 import { countPendingApprovals } from "@/lib/camps/approval-data";
 import { ShieldQuestion } from "lucide-react";
 import { ProgramDeleteButton, ProgramRestoreButton } from "@/components/admin/program-actions";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 const TONE = { draft: "warning", published: "success", archived: "neutral" } as const;
 
@@ -21,7 +22,7 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
   const showArchived = view === "archived";
   const kindFilter = (PROGRAM_KINDS as readonly string[]).includes(kind ?? "") ? kind : null;
   const [me, tenant, { t, f }] = await Promise.all([getSessionUser(), getTenant(), getI18n()]);
-  const title = termOr(tenant.terminology, "program", t("nav.programs"), { plural: true });
+  const title = termOr(localizeTerminology(tenant.terminology, t), "program", t("nav.programs"), { plural: true });
   if (!me?.orgId) return (<div className="animate-fade-up"><PageHeader title={title} /><ErrorState title={t("editOps.common.noOrgTitle")} message={t("editOps.common.noOrg")} /></div>);
   const { data: allPrograms, error } = await listPrograms(me.orgId);
   if (error) return (<div className="animate-fade-up"><PageHeader title={title} /><ErrorState title={t("editOps.common.loadFailed")} message={error} /></div>);

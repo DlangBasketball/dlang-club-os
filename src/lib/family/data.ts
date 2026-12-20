@@ -142,7 +142,15 @@ export async function getCarpoolEvents(me: Me): Promise<CarpoolEventItem[]> {
     logError("family.carpoolEvents", error);
     return [];
   }
-  const rows = (events ?? []).filter((e) => e.type !== "training" || e.home_away === "away");
+  const candidates = (events ?? []).filter((e) => e.type !== "training" || e.home_away === "away");
+  // List only events whose board the caller can open (same check as
+  // carpool_board): a coach no longer sees other teams' events that would
+  // open as a not-found page (UX-02).
+  const allowed = await Promise.all(candidates.map(async (e) => {
+    const { data } = await db.rpc("carpool_can_view", { p_event: e.id });
+    return data === true;
+  }));
+  const rows = candidates.filter((_, i) => allowed[i]);
   const teamIds = Array.from(new Set(rows.map((e) => e.team_id).filter((x): x is string => Boolean(x))));
   const evIds = rows.map((e) => e.id);
   const [{ data: teams }, { data: offers }, { data: reqs }] = await Promise.all([

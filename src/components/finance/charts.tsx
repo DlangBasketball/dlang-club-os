@@ -36,7 +36,10 @@ function SrTable({ caption, labels, series, values, format }: {
   caption: string; labels: string[]; series: Series[]; values: Record<string, number[]>; format: (n: number) => string;
 }) {
   return (
-    <table className="sr-only">
+    // sr-only does not clip a <table> (it keeps its intrinsic width and pushed the
+    // dashboard to 463 px on phones, UX-05): clip a wrapper div instead.
+    <div className="sr-only">
+    <table>
       <caption>{caption}</caption>
       <thead><tr><th scope="col">{caption}</th>{series.map((s) => <th key={s.key} scope="col">{s.label}</th>)}</tr></thead>
       <tbody>
@@ -45,6 +48,7 @@ function SrTable({ caption, labels, series, values, format }: {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 

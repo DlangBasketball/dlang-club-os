@@ -87,16 +87,16 @@ export function TeamForm({ teamId, initial, slugAuto = true, seasons, programs, 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Label htmlFor="t-name">Team name</Label><Input id="t-name" required maxLength={120} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. U12 Girls A" /></div>
+        <div className="sm:col-span-2"><Label htmlFor="t-name">{tr("teamForm.name")}</Label><Input id="t-name" required maxLength={120} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder={tr("teamForm.namePlaceholder")} /></div>
         <div className="sm:col-span-2"><Label htmlFor="t-slug">{tr("editOps.teams.slug")}{slugAuto && !slugTouched && f.slug ? ` (${tr("editOps.teams.slugAuto")})` : ""}</Label>
           <Input id="t-slug" maxLength={TEAM_SLUG_MAX} value={f.slug} aria-invalid={slugInvalid || undefined} aria-describedby="t-slug-hint"
             onChange={(e) => set("slug", e.target.value.toLowerCase())} placeholder={slugifyText(f.name)} spellCheck={false} autoCapitalize="none" />
           <p id="t-slug-hint" className={slugInvalid ? "mt-1 text-xs text-danger" : "mt-1 text-xs text-ink-3"}>
             {slugInvalid ? tr("editOps.teams.slugInvalid") : tr("editOps.teams.slugHint")}
           </p></div>
-        <div><Label htmlFor="t-season">Season</Label>
+        <div><Label htmlFor="t-season">{tr("teamForm.season")}</Label>
           <Select id="t-season" value={f.seasonId} onChange={(e) => set("seasonId", e.target.value)}>
-            <option value="">No season</option>
+            <option value="">{tr("teamForm.noSeason")}</option>
             {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select></div>
         <div><Label htmlFor="t-program">{tr("teamAdmin.form.programme")}</Label>
@@ -109,40 +109,40 @@ export function TeamForm({ teamId, initial, slugAuto = true, seasons, programs, 
           <Input id="t-fee" type="number" inputMode="decimal" min={0} max={1000000} step="0.01" value={f.seasonFee}
             onChange={(e) => set("seasonFee", e.target.value)} placeholder={tr("teamAdmin.form.seasonFeeNone")} aria-describedby="t-fee-hint" />
           <p id="t-fee-hint" className="mt-1 text-xs text-ink-3">{tr("teamAdmin.form.seasonFeeHint")}</p></div>
-        <div><Label htmlFor="t-sport">Sport</Label><Input id="t-sport" maxLength={60} value={f.sport} onChange={(e) => set("sport", e.target.value)} placeholder="Basketball, soccer, swimming…" /></div>
-        <div><Label htmlFor="t-age">Age group</Label><Input id="t-age" maxLength={40} value={f.ageGroup} onChange={(e) => set("ageGroup", e.target.value)} placeholder="U12, Varsity, Seniors" /></div>
-        <div><Label htmlFor="t-gender">Gender</Label>
+        <div><Label htmlFor="t-sport">{tr("teamForm.sport")}</Label><Input id="t-sport" maxLength={60} value={f.sport} onChange={(e) => set("sport", e.target.value)} placeholder={tr("teamForm.sportPlaceholder")} /></div>
+        <div><Label htmlFor="t-age">{tr("teamForm.ageGroup")}</Label><Input id="t-age" maxLength={40} value={f.ageGroup} onChange={(e) => set("ageGroup", e.target.value)} placeholder={tr("teamForm.ageGroupPlaceholder")} /></div>
+        <div><Label htmlFor="t-gender">{tr("teamForm.gender")}</Label>
           <Select id="t-gender" value={f.gender} onChange={(e) => set("gender", e.target.value)}>
-            <option value="">—</option><option value="girls">Girls</option><option value="boys">Boys</option><option value="mixed">Mixed</option>
-            <option value="women">Women</option><option value="men">Men</option><option value="open">Open</option>
+            <option value="">—</option>
+            {(["girls", "boys", "mixed", "women", "men", "open"] as const).map((g) => <option key={g} value={g}>{tr(`teamForm.genders.${g}`)}</option>)}
           </Select></div>
-        <div><Label htmlFor="t-level">Level / league</Label><Input id="t-level" maxLength={80} value={f.level} onChange={(e) => set("level", e.target.value)} placeholder="Competitive, Recreational, league name" /></div>
-        <div><Label htmlFor="t-color">Calendar colour</Label>
+        <div><Label htmlFor="t-level">{tr("teamForm.level")}</Label><Input id="t-level" maxLength={80} value={f.level} onChange={(e) => set("level", e.target.value)} placeholder={tr("teamForm.levelPlaceholder")} /></div>
+        <div><Label htmlFor="t-color">{tr("teamForm.colour")}</Label>
           <div className="flex items-center gap-2">
             <input id="t-color" type="color" value={f.color || "#961f1f"} onChange={(e) => set("color", e.target.value)} className="h-10 w-14 cursor-pointer rounded border border-line bg-surface-input" />
-            {f.color && <button type="button" className="text-xs text-ink-3 hover:text-ink" onClick={() => set("color", "")}>Clear</button>}
+            {f.color && <button type="button" className="text-xs text-ink-3 hover:text-ink" onClick={() => set("color", "")}>{tr("teamForm.clear")}</button>}
           </div></div>
-        <label className="flex items-center gap-2 self-end text-sm text-ink-2"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} className="h-4 w-4 accent-[var(--red-primary)]" /> Active</label>
+        <label className="flex items-center gap-2 self-end text-sm text-ink-2"><input type="checkbox" checked={f.isActive} onChange={(e) => set("isActive", e.target.checked)} className="h-4 w-4 accent-[var(--red-primary)]" /> {tr("teamForm.active")}</label>
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="mb-1.5 text-xs font-medium text-ink-2">Coaches</legend>
+        <legend className="mb-1.5 text-xs font-medium text-ink-2">{tr("teamForm.coaches")}</legend>
         {f.coaches.map((c, i) => (
           <div key={i} className="flex gap-2">
-            <Select aria-label="Coach" value={c.coachId} onChange={(e) => set("coaches", f.coaches.map((x, j) => (j === i ? { ...x, coachId: e.target.value } : x)))}>
-              <option value="">Select coach…</option>
+            <Select aria-label={tr("teamForm.coach")} value={c.coachId} onChange={(e) => set("coaches", f.coaches.map((x, j) => (j === i ? { ...x, coachId: e.target.value } : x)))}>
+              <option value="">{tr("teamForm.selectCoach")}</option>
               {coachOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             </Select>
-            <Select aria-label="Role" className="w-40" value={c.role} onChange={(e) => set("coaches", f.coaches.map((x, j) => (j === i ? { ...x, role: e.target.value as CoachRole } : x)))}>
+            <Select aria-label={tr("teamForm.role")} className="w-40" value={c.role} onChange={(e) => set("coaches", f.coaches.map((x, j) => (j === i ? { ...x, role: e.target.value as CoachRole } : x)))}>
               <option value="head">{tr("coaches.roles.head")}</option><option value="assistant">{tr("coaches.roles.assistant")}</option>
               <option value="manager">{tr("coaches.roles.manager")}</option><option value="trainer">{tr("coaches.roles.trainer")}</option>
             </Select>
-            <Button type="button" variant="ghost" size="icon" aria-label="Remove coach" onClick={() => set("coaches", f.coaches.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" aria-label={tr("teamForm.removeCoach")} onClick={() => set("coaches", f.coaches.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button>
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={() => set("coaches", [...f.coaches, { coachId: "", role: f.coaches.length ? "assistant" : "head" }])}>
-            <Plus className="h-4 w-4" /> Add coach
+            <Plus className="h-4 w-4" /> {tr("teamForm.addCoach")}
           </Button>
           <Button type="button" variant="ghost" size="sm" aria-expanded={quick.open} aria-controls="quick-coach"
             onClick={() => setQuick((q) => ({ ...q, open: !q.open, msg: null }))}>
@@ -174,11 +174,11 @@ export function TeamForm({ teamId, initial, slugAuto = true, seasons, programs, 
         {quick.msg && <p role={quick.msg.ok ? "status" : "alert"} className={quick.msg.ok ? "text-sm text-success" : "text-sm text-danger"}>{quick.msg.text}</p>}
       </fieldset>
 
-      <div><Label htmlFor="t-notes">Notes</Label><Textarea id="t-notes" maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></div>
+      <div><Label htmlFor="t-notes">{tr("teamForm.notes")}</Label><Textarea id="t-notes" maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></div>
       <FormError message={err} />
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : teamId ? "Save team" : "Create team"}</Button>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>Cancel</Button>
+        <Button type="submit" disabled={pending}>{pending ? tr("teamForm.saving") : teamId ? tr("teamForm.save") : tr("teamForm.create")}</Button>
+        <Button type="button" variant="ghost" onClick={() => router.back()}>{tr("teamForm.cancel")}</Button>
       </div>
     </form>
   );

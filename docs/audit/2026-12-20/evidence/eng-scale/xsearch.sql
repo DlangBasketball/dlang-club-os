@@ -1,0 +1,10 @@
+begin;
+insert into families(id,org_id,name) values ('99999999-0000-0000-0000-0000000000f1','10000000-0000-0000-0000-000000000002','Zzcross family');
+insert into athletes(org_id,family_id,first_name,last_name,dob) values ('10000000-0000-0000-0000-000000000002','99999999-0000-0000-0000-0000000000f1','Zzcross','Kid','2014-01-01');
+select set_config('request.jwt.claims', json_build_object('sub',(select id from profiles where email='admin@dlang.test'),'role','authenticated')::text, true);
+set local role authenticated;
+select 'admin_dlang_hits', count(*) from public.global_search('Zzcross', null, 20);
+select 'admin_dlang_leo_control', count(*) from public.global_search('Leo', null, 20);
+select 'admin_dlang_direct_select', count(*) from athletes where first_name='Zzcross';
+reset role;
+rollback;

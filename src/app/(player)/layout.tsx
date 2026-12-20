@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth/get-user";
 import { AppShell } from "@/components/layout/app-shell";
 import { getMyOrgs } from "@/lib/family/orgs";
 import { getNavNotifications } from "@/lib/data/notifications";
+import { ScopedI18nProvider } from "@/lib/i18n/scoped-provider";
 
 /**
  * Player portal (/player): an athlete's own login. Same mobile shell as the
@@ -13,9 +14,12 @@ import { getNavNotifications } from "@/lib/data/notifications";
 export default async function PlayerGroupLayout({ children }: { children: React.ReactNode }) {
   const user = await requireRole(["player"]);
   const [notifs, orgs] = await Promise.all([getNavNotifications(), getMyOrgs()]);
+  // Client catalog for this route group only (PERF-05).
   return (
-    <AppShell navKey="player" user={user} orgs={orgs} notifications={{ data: notifs }}>
-      {children}
-    </AppShell>
+    <ScopedI18nProvider scope="player">
+      <AppShell navKey="player" user={user} orgs={orgs} notifications={{ data: notifs }}>
+        {children}
+      </AppShell>
+    </ScopedI18nProvider>
   );
 }

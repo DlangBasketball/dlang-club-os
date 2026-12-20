@@ -39,7 +39,7 @@ export async function getClubSettings(): Promise<ClubSettings | null> {
     profile: { name: org?.name ?? "", legalName: str(profile.legal_name), address: str(profile.address), contactEmail: str(profile.contact_email), contactPhone: str(profile.contact_phone), website: str(profile.website), country: org?.country ?? "" },
     brand: { primaryColor: str(brand.primary_color, "#DA2627"), logoUrl: str(brand.logo_url) },
     venues,
-    payments: { creditor: str(pay.creditor), iban: str(pay.iban), qrIban: str(pay.qr_iban), twint: str(pay.twint), referenceType: str(pay.reference_type, "QRR"), referencePrefix: str(pay.reference_prefix) },
+    payments: { creditor: str(pay.creditor_name) || str(pay.creditor), iban: str(pay.iban), qrIban: str(pay.qr_iban), twint: str(pay.twint_number) || str(pay.twint), referenceType: str(pay.reference_type, "QRR"), referencePrefix: str(pay.reference_prefix) },
     invoicing: { pattern: as?.invoice_pattern ?? "INV-{YYYY}-{####}", nextCounter: (as?.invoice_counter ?? 0) + 1 },
     tax: { vatRate: typeof tax.vat_rate === "number" ? tax.vat_rate : 0, vatNumber: str(tax.vat_number), inclusive: Boolean(tax.inclusive) },
     localization: { currency: as?.currency ?? org?.currency ?? "CHF", defaultLocale: as?.default_locale ?? "en", languages },

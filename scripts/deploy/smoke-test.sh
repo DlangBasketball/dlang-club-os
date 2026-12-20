@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Post-deploy smoke test. Usage:
 #   scripts/deploy/smoke-test.sh https://app.example.com [HEALTH_CHECK_TOKEN]
-# Exits non-zero on the first failed check. Read-only: creates no data.
+# Exits non-zero on the first failed check. Read-only: creates no data
+# (the only POST is the unsigned Stripe webhook, which must be rejected).
+#
+# Env:
+#   EXPECT_VERSION=<sha|tag>  fail unless /api/health reports this version
+#                             (deploy with --build-env APP_VERSION=<same>)
+#   REGISTER_SLUG=<slug>      also check /register/<slug> renders (200)
+#   ALLOW_DEGRADED=1          accept a "degraded" readiness (local checks only)
 set -euo pipefail
 
 BASE="${1:?usage: smoke-test.sh <base-url> [health-token]}"
@@ -21,12 +28,36 @@ if [ -n "$TOKEN" ]; then
 else
   body=$(curl -s "$BASE/api/health")
 fi
-echo "$body" | grep -q '"status":"ok"' || { echo "$body"; fail "readiness is not ok"; }
-echo "$body" | grep -q '"database":{"status":"ok"' || fail "database check not ok"
-ok "readiness: $(echo "$body" | grep -o '"version":"[^"]*"' | head -1) $(echo "$body" | grep -o '"region":"[^"]*"' | head -1)"
+# Read one top-level/nested field of the JSON body (jq, else node). Prints "" when absent.
+field() {
+  if command -v jq >/dev/null 2>&1; then
+    printf '%s' "$body" | jq -r "$1 // empty" 2>/dev/null || true
+  else
+    printf '%s' "$body" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const v=process.argv[1].split(".").filter(Boolean).reduce((o,k)=>o==null?o:o[k],JSON.parse(s));process.stdout.write(v==null?"":String(v))}catch{}})' "$1" || true
+  fi
+}
+status=$(field '.status')
+db_status=$(field '.checks.database.status')
+version=$(field '.version')
+if [ "$status" != "ok" ]; then
+  if [ "$status" = "degraded" ] && [ "${ALLOW_DEGRADED:-0}" = "1" ]; then
+    echo "WARN  readiness is degraded (ALLOW_DEGRADED=1)"
+  else
+    echo "$body"; fail "readiness status is '${status:-missing}' (expected ok)"
+  fi
+fi
+[ "$db_status" = "ok" ] || fail "database check is '${db_status:-missing}' (expected ok)"
+if [ -n "${EXPECT_VERSION:-}" ]; then
+  [ "$version" = "$EXPECT_VERSION" ] || fail "health version is '$version' (expected $EXPECT_VERSION)"
+elif [ "$version" = "dev" ] || [ -z "$version" ]; then
+  echo "WARN  health version is '${version:-missing}': deploy with --build-env APP_VERSION=\$(git rev-parse --short HEAD)"
+fi
+ok "readiness: status=$status version=$version region=$(field '.region')"
 
 # 3. Public pages render
-for path in /login; do
+paths="/login /join"
+[ -n "${REGISTER_SLUG:-}" ] && paths="$paths /register/$REGISTER_SLUG"
+for path in $paths; do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE$path")
   [ "$code" = "200" ] || fail "$path returned $code"
   ok "$path"

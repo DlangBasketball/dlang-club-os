@@ -1,0 +1,5 @@
+before|00000000-0000-0000-0000-000000000001
+psql:orgswitch.sql:10: ERROR:  NO_MEMBERSHIP
+after denied switch (riverside, no membership)|00000000-0000-0000-0000-000000000001
+after allowed switch (seeblick)|20000000-0000-0000-0000-000000000002
+dlang athletes visible after switch|0

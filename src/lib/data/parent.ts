@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { auditSensitiveRead } from "@/lib/audit/sensitive-read";
 import { listInvoices } from "@/lib/data/invoices";
 import { licenceFromRow, type Licence } from "@/lib/people/licence";
 import { sponsorshipFromRow, type Sponsorship } from "@/lib/people/sponsorship";
@@ -106,7 +107,7 @@ export type ChildProfile = {
 
 export async function getChildProfile(athleteId: string): Promise<Result<ChildProfile | null>> {
   const supabase = await createClient();
-  const { data: a, error } = await supabase.from("athletes").select("id,first_name,last_name,dob,gender,licence_number,licence_category,licence_federation,licence_issued_on,sponsorship_kind,sponsorship_percent,sponsor_name").eq("id", athleteId).maybeSingle();
+  const { data: a, error } = await supabase.from("athletes").select("id,org_id,first_name,last_name,dob,gender,licence_number,licence_category,licence_federation,licence_issued_on,sponsorship_kind,sponsorship_percent,sponsor_name").eq("id", athleteId).maybeSingle();
   if (error) return fail(error.message);
   if (!a) return ok(null);
 
@@ -125,6 +126,8 @@ export async function getChildProfile(athleteId: string): Promise<Result<ChildPr
   ]);
   const pName = new Map((progs.data ?? []).map((p) => [p.id, p.name]));
   const fTitle = new Map((forms.data ?? []).map((f) => [f.id, f.title]));
+  // OPS-25 / SEC-19: a guardian viewing the child's medical record is audit-logged (no content copied).
+  if (medRes.data) await auditSensitiveRead("medical.view", "athlete_medical", a.id, a.org_id, { scope: "full", view: "parent_child" });
 
   return ok({
     id: a.id,

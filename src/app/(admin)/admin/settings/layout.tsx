@@ -1,10 +1,12 @@
 import { PageHeader } from "@/components/ui";
 import { SettingsNav } from "@/components/admin/settings-nav";
+import { getTranslations } from "@/lib/i18n/server";
 
-export default function SettingsLayout({ children }: { children: React.ReactNode }) {
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const t = await getTranslations();
   return (
     <div className="animate-fade-up">
-      <PageHeader title="Settings" description="Club configuration, billing, staff, privacy and audit." />
+      <PageHeader title={t("settingsLayout.title")} description={t("settingsLayout.description")} />
       <SettingsNav />
       {children}
     </div>

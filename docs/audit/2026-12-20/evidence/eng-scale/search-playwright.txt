@@ -1,0 +1,21 @@
+## admin@dlang.test landed /admin/dashboard
+  q=Mü -> 3 hits: Müller family / FAMILY | Lucas Müller / ATHLETE | Sophia Müller / ATHLETE
+  q=Leo -> 1 hits: Leo Testa / ATHLETE
+  q=Noah -> 1 hits: Noah Testb / ATHLETE
+  q=inv -> 4 hits: Invoices / PAGE | Invitations / PAGE | INV-2026-0182 / Big Ballers · April / INVOICE | INV-2026-0211 / SPSA Summer Camp · Week 1 / INVOICE
+  q=camp -> 2 hits: SPSA Summer Camp 2026 · Week 1 / camp / CAMP | SPSA Summer Camp 2026 · Week 2 / camp / CAMP
+  q=Riverside -> 0 hits: 
+## parent1@dlang.test landed /parent/home
+  q=Mü -> 0 hits: 
+  q=Leo -> 1 hits: Leo Testa / ATHLETE
+  q=Noah -> 0 hits: 
+  q=Testb -> 0 hits: 
+  q=inv -> 1 hits: Invoices / PAGE
+  q=camp -> 3 hits: Camps / PAGE | SPSA Summer Camp 2026 · Week 1 / camp / CAMP | SPSA Summer Camp 2026 · Week 2 / camp / CAMP
+## coach2@dlang.test landed /coach/schedule
+  q=Mü -> 0 hits: 
+  q=Leo -> 0 hits: 
+  q=inv -> 0 hits: 
+## finance@dlang.test landed /admin/dashboard
+  q=Leo -> 1 hits: Leo Testa / ATHLETE
+  q=inv -> 3 hits: Invoices / PAGE | INV-2026-0182 / Big Ballers · April / INVOICE | INV-2026-0211 / SPSA Summer Camp · Week 1 / INVOICE

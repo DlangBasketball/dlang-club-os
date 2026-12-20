@@ -1,0 +1,15 @@
+/api/billing/cron noauth=401 badauth=401
+/api/attendance/cron noauth=401 badauth=401
+/api/consent/cron noauth=401 badauth=401
+/api/platform/cron/usage noauth=401 badauth=401
+/api/club-admin/cron noauth=401 badauth=401
+unauth /admin -> 307 http://localhost:3000/login?redirect=%2Fadmin
+unauth /admin/invoices -> 307 http://localhost:3000/login?redirect=%2Fadmin%2Finvoices
+unauth /parent/home -> 307 http://localhost:3000/login?redirect=%2Fparent%2Fhome
+unauth /coach -> 307 http://localhost:3000/login?redirect=%2Fcoach
+callback next=/%09/example.com -> 307 http://localhost:3000/login
+callback next=//example.com -> 307 http://localhost:3000/login
+callback next=/%5Cexample.com -> 307 http://localhost:3000/login
+callback next=https://example.com -> 307 http://localhost:3000/login
+join/complete next=/%09/example.com -> 307 http://localhost:3000/join?intent=camp
+join/complete next=//example.com -> 307 http://localhost:3000/join?intent=camp

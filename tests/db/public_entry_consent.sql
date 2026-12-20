@@ -220,9 +220,11 @@ begin
                 like 'ERR:%ALREADY_REGISTERED%', 'register_public: the same child twice in a programme refused');
   perform pe.ok(pe.run(null, format('select public.register_public(%L)::text', pe.reg('00000000-0000-0000-0000-0000000ee053', pe.get('NEW'), 'pe-new@example.test')), 'svc')
                 like 'ERR:%CLUB_APPROVAL_REQUIRED%', 'register_public: a club-approval programme is refused (club request path)');
-  -- account_profile_id from a non-service caller is ignored (anonymous path).
+  -- A non-service caller cannot call register_public at all (20250420107900,
+  -- SEC-02), so a client-supplied account_profile_id can never be honoured.
   r1 := pe.run(pe.get('WRONG'), format('select public.register_public(%L)::text', pe.reg('00000000-0000-0000-0000-0000000ee051', pe.get('NEW'), 'pe-anon-path@example.test')));
-  perform pe.ok((pe.j(r1)->>'family_id')::uuid <> pe.get('NEWFAM'), 'register_public: account id from a client is never trusted');
+  perform pe.ok(r1 like 'ERR:%permission denied%' and not exists (select 1 from public.families where contact_email = 'pe-anon-path@example.test'),
+                'register_public: account id from a client is never trusted (non-service caller refused)');
   r1 := pe.run(null, format('select public.register_public(%L)::text', pe.reg('00000000-0000-0000-0000-0000000ee052', null, 'pe-anon@example.test')), 'svc');
   perform pe.ok(pe.j(r1)->>'family_id' is not null and exists (select 1 from public.invitations where email = 'pe-anon@example.test'),
                 'register_public: anonymous guest path unchanged (family by e-mail + invitation)');

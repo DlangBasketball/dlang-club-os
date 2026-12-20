@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil, Plus, UserCircle, FileText, FolderOpen, ClipboardList } from "lucide-react";
+import { localizeTerminology } from "@/lib/tenant/terms";
 import {
   PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, statusTone,
   StatCard, EmptyState, ErrorState,
@@ -19,8 +20,8 @@ import { totalsList } from "@/lib/payments/open-invoices";
 
 export default async function FamilyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ t, f }, me, tenant] = await Promise.all([getI18n(), getSessionUser(), getTenant()]);
-  const athletesLabel = term(tenant.terminology, "athlete", { plural: true });
-  const athleteLabel = term(tenant.terminology, "athlete", { case: "lower" });
+  const athletesLabel = term(localizeTerminology(tenant.terminology, t), "athlete", { plural: true });
+  const athleteLabel = term(localizeTerminology(tenant.terminology, t), "athlete", { case: "lower" });
   const { id } = await params;
   const [{ data, error }, user] = await Promise.all([getFamily(id), getSessionUser()]);
   const canSponsor = !!user && (user.roles.includes("admin") || user.roles.includes("finance"));
@@ -67,7 +68,7 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
             </CardHeader>
             <CardBody className="p-0">
               {data.athletes.length === 0 ? (
-                <div className="p-5"><EmptyState icon={<UserCircle className="h-5 w-5" />} title={t("editPeople.familyDetail.noAthletes", { label: term(tenant.terminology, "athlete", { plural: true, case: "lower" }) })} /></div>
+                <div className="p-5"><EmptyState icon={<UserCircle className="h-5 w-5" />} title={t("editPeople.familyDetail.noAthletes", { label: term(localizeTerminology(tenant.terminology, t), "athlete", { plural: true, case: "lower" }) })} /></div>
               ) : (
                 <ul>
                   {data.athletes.map((a) => (

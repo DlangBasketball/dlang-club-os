@@ -132,6 +132,16 @@ describe("admin nav: plan gating", () => {
   });
 });
 
+describe("admin nav: no duplicate hrefs", () => {
+  it("every href appears once, for every selection shape", () => {
+    for (const selection of [[], one, two]) {
+      const m = buildAdminNav({ roles: ["admin", "finance", "coach"], selection });
+      const hrefs = [...m.pinned, ...m.groups.flatMap((g) => g.items)].map((e) => e.href);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+    }
+  });
+});
+
 describe("admin nav: selection programmes from data", () => {
   it("one entry per division of the current programme, labelled programme short name + division", () => {
     const sel = group(buildAdminNav({ roles: ["admin"], selection: one }), "selection")!;
@@ -147,12 +157,14 @@ describe("admin nav: selection programmes from data", () => {
     expect(div).toHaveLength(3);
     expect(new Set(div.map((i) => i.text)).size).toBe(3);
     expect(div.find((i) => i.key === `division:${D2}`)!.text).toBe("Elite League U16");
-    expect(sel.items.find((i) => i.key === "selectionTournaments")!.href).toBe("/admin/selection");
+    // Tournaments would duplicate the rosters href (the programme list): dropped (UX-19).
+    expect(sel.items.find((i) => i.key === "selectionTournaments")).toBeUndefined();
+    expect(sel.items.find((i) => i.key === "selectionRosters")!.href).toBe("/admin/selection");
   });
 
   it("no programmes: only the static entries", () => {
     const sel = group(buildAdminNav({ roles: ["admin"], selection: [] }), "selection")!;
-    expect(sel.items.map((i) => i.key)).toEqual(["selectionRosters", "selectionTournaments"]);
+    expect(sel.items.map((i) => i.key)).toEqual(["selectionRosters"]);
     expect(tournamentsHref([])).toBe("/admin/selection");
     expect(currentSelectionProgram(null)).toBeNull();
   });

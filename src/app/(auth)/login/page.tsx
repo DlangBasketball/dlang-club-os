@@ -11,6 +11,7 @@ import { MailCheck } from "lucide-react";
 import { useTenant } from "@/lib/tenant/context";
 import { useT } from "@/lib/i18n/client";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { isSafeNextPath, safeRedirectPath } from "@/lib/auth/safe-next";
 
 /**
  * Optional email + password sign-in, for staging/demo deployments whose demo
@@ -19,10 +20,6 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
  */
 const PASSWORD_LOGIN = process.env.NEXT_PUBLIC_AUTH_PASSWORD_LOGIN === "true";
 
-/** Same-origin relative path only (blocks //host and /\\host open redirects). */
-function safeRedirect(path: string | null): string {
-  return path && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\") ? path : "/";
-}
 
 export default function LoginPage() {
   // useSearchParams must be inside a Suspense boundary in Next 15.
@@ -44,7 +41,10 @@ function LoginInner() {
   const [status, setStatus] = React.useState<"idle" | "loading" | "sent" | "error">(
     "idle",
   );
-  const [error, setError] = React.useState<string | null>(null);
+  // AUTH-15: /auth/callback sends an expired or invalid e-mail link here with ?error=link.
+  const [error, setError] = React.useState<string | null>(() =>
+    params.get("error") === "link" ? t("auth.linkExpired") : null,
+  );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,18 +63,20 @@ function LoginInner() {
         return;
       }
       // Full navigation so the server sees the new session cookies.
-      window.location.assign(safeRedirect(redirect));
+      window.location.assign(safeRedirectPath(redirect));
       return;
     }
     const emailRedirectTo = `${SITE_URL}/auth/callback${
-      redirect ? `?redirect=${encodeURIComponent(redirect)}` : ""
+      isSafeNextPath(redirect) ? `?redirect=${encodeURIComponent(redirect)}` : ""
     }`;
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { emailRedirectTo },
     });
     if (error) {
-      setError(error.message || t("auth.errorGeneric"));
+      // AUTH-09: never show GoTrue's raw (English) text; keep it in the console for support.
+      console.warn("[auth] magic link not sent:", error.status ?? "", error.message);
+      setError(t(error.status === 429 ? "auth.errorRateLimited" : "auth.errorGeneric"));
       setStatus("error");
     } else {
       setStatus("sent");

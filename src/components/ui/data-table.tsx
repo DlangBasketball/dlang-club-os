@@ -33,7 +33,7 @@ export function DataTable<T extends Record<string, unknown>>({
   return (
     <Card className="overflow-hidden">
       <div
-        className="overflow-x-auto"
+        className="relative overflow-x-auto"
         tabIndex={0}
         role="region"
         aria-label={caption ?? "Table"}

@@ -24,6 +24,9 @@ import {
   type RegistrationCreateInput,
 } from "@/lib/people/validation";
 import { logError } from "@/lib/log";
+import { consentRequired } from "@/lib/consents/media";
+import { getTenant } from "@/lib/tenant/server";
+import { hostPinnedOrgId } from "@/lib/tenant/public-scope";
 import { getRegistrationConfig, storeRegistrationExtras, type ChildAnswers } from "@/lib/registration-form/server";
 import { validateRegistrationExtras, type BuiltinField, type ChildExtras } from "@/lib/registration-form/config";
 import { issueContractsForRegistrations } from "@/lib/contracts/server";
@@ -66,7 +69,8 @@ const schema = z.object({
 });
 
 export type RegistrationInput = z.infer<typeof schema>;
-export type SubmitResult = { ok: false; formError?: string; errors?: Record<string, string> };
+/** signIn: the e-mail belongs to a family with an account (SIGN_IN_REQUIRED) — show a sign-in link. */
+export type SubmitResult = { ok: false; formError?: string; errors?: Record<string, string>; signIn?: boolean };
 
 function flatten(err: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
@@ -85,13 +89,16 @@ export async function submitRegistration(input: RegistrationInput): Promise<Subm
   const supabase = createAdminClient();
 
   // Re-resolve the program server-side (never trust client price/id).
-  const { data: program } = await supabase
+  // WEB-27: on a club host only that club's programme matches the slug.
+  const pinned = hostPinnedOrgId(await getTenant());
+  let programQuery = supabase
     .from("programs")
     .select("id,org_id,name,price_chf,is_public,is_active")
-    .eq("slug", data.programSlug)
-    .maybeSingle();
+    .eq("slug", data.programSlug);
+  if (pinned) programQuery = programQuery.eq("org_id", pinned);
+  const { data: program } = await programQuery.maybeSingle();
   if (!program || !program.is_public || !program.is_active) {
-    return { ok: false, formError: "This program is no longer open for registration." };
+    return { ok: false, formError: (await getTranslations())("editOps.registration.closed") };
   }
   if (await parentSignupsPaused(program.org_id)) {
     return { ok: false, formError: (await getTranslations(program.org_id))("teamRequests.errors.paused") };
@@ -103,11 +110,12 @@ export async function submitRegistration(input: RegistrationInput): Promise<Subm
     .select("key,is_required")
     .eq("org_id", program.org_id)
     .eq("is_active", true);
-  const required = (forms ?? []).filter((f) => f.is_required).map((f) => f.key);
+  // OPS-27: media / photo consent is never required to register.
+  const required = (forms ?? []).filter((f) => consentRequired(f.key, f.is_required)).map((f) => f.key);
   const accepted = new Set(data.consents);
   const missing = required.filter((k) => !accepted.has(k));
   if (missing.length > 0) {
-    return { ok: false, formError: `Please accept all required agreements: ${missing.join(", ")}.` };
+    return { ok: false, formError: (await getTranslations(program.org_id))("registration.consents.missing") };
   }
 
   // Registration form editor: configured built-ins and custom questions
@@ -182,19 +190,19 @@ export async function submitRegistration(input: RegistrationInput): Promise<Subm
     p_payload: payload as unknown as Json,
   });
   if (error) {
-    console.error("[register] rpc error:", error);
-    if (/REGISTRATION_CLOSED|PROGRAM_NOT_OPEN|AGE_OUT_OF_RANGE/.test(error.message ?? "")) {
-      const t = await getTranslations();
-      const key = /AGE_OUT_OF_RANGE/.test(error.message ?? "") ? "editOps.registration.ageOutOfRange" : "editOps.registration.closed";
+    const msg = error.message ?? "";
+    const t = await getTranslations(program.org_id);
+    // The family behind this e-mail has an account: it is never changed from
+    // an anonymous form (SEC-01); the parent signs in and comes back here.
+    if (/SIGN_IN_REQUIRED/.test(msg)) return { ok: false, formError: t("registration.errors.signInRequired"), signIn: true };
+    if (/ALREADY_REGISTERED/.test(msg)) return { ok: false, formError: t("registration.errors.alreadyRegistered") };
+    logError("register.rpc", error, { orgId: program.org_id });
+    if (/REGISTRATION_CLOSED|PROGRAM_NOT_OPEN|AGE_OUT_OF_RANGE/.test(msg)) {
+      const key = /AGE_OUT_OF_RANGE/.test(msg) ? "editOps.registration.ageOutOfRange" : "editOps.registration.closed";
       return { ok: false, formError: t(key) };
     }
-    if (/VPC_REQUIRED/.test(error.message ?? "")) {
-      return {
-        ok: false,
-        formError: "Children under 13 can't be registered online for this club. Please contact the club to register them.",
-      };
-    }
-    return { ok: false, formError: "We couldn't complete your registration. Please try again." };
+    if (/VPC_REQUIRED/.test(msg)) return { ok: false, formError: t("registration.errors.vpcRequired") };
+    return { ok: false, formError: t("registration.errors.generic") };
   }
 
   const r = (result ?? {}) as {

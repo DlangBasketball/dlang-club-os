@@ -1,0 +1,17 @@
+parent1@dlang.test /parent/athletes/ee000000-0000-4000-8000-0000000000a1 -> status=200 final=/parent/children/ee000000-0000-4000-8000-0000000000a1 containsTargetData=true
+parent1@dlang.test /parent/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058 -> status=200 final=/parent/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058 containsTargetData=true
+parent1@dlang.test /parent/children/ee000000-0000-4000-8000-0000000000a1 -> status=200 final=/parent/children/ee000000-0000-4000-8000-0000000000a1 containsTargetData=true
+parent2@dlang.test /parent/athletes/ee000000-0000-4000-8000-0000000000a1 -> status=200 final=/parent/children/ee000000-0000-4000-8000-0000000000a1 containsTargetData=false
+parent2@dlang.test /parent/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058 -> status=200 final=/parent/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058 containsTargetData=false
+parent2@dlang.test /parent/children/ee000000-0000-4000-8000-0000000000a1 -> status=200 final=/parent/children/ee000000-0000-4000-8000-0000000000a1 containsTargetData=false
+parent2@dlang.test /api/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058/pdf -> status=404 final=/api/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058/pdf containsTargetData=false
+parent2@dlang.test /parent/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058/pdf -> status=404 final=/parent/invoices/fe41c18f-639e-4265-b764-1dabbb1b1058/pdf containsTargetData=false
+parent2@dlang.test /admin -> status=200 final=/parent/home containsTargetData=false
+parent2@dlang.test /admin/athletes -> status=200 final=/parent/home containsTargetData=false
+parent2@dlang.test /coach -> status=200 final=/parent/home containsTargetData=false
+admin@dlang.test /admin/athletes/99999999-0000-0000-0000-0000000000a1 -> status=200 final=/admin/athletes/99999999-0000-0000-0000-0000000000a1 containsTargetData=false
+admin@dlang.test /admin/invoices/99999999-0000-0000-0000-0000000000e1 -> status=200 final=/admin/invoices/99999999-0000-0000-0000-0000000000e1 containsTargetData=false
+admin@dlang.test /admin/families/99999999-0000-0000-0000-0000000000f1 -> status=200 final=/admin/families/99999999-0000-0000-0000-0000000000f1 containsTargetData=false
+coach2@dlang.test /admin/athletes/ee000000-0000-4000-8000-0000000000a1 -> status=200 final=/coach/schedule containsTargetData=false
+coach2@dlang.test /coach/athletes/ee000000-0000-4000-8000-0000000000a1 -> status=404 final=/coach/athletes/ee000000-0000-4000-8000-0000000000a1 containsTargetData=false
+coach2@dlang.test /admin/invoices -> status=200 final=/coach/schedule containsTargetData=false

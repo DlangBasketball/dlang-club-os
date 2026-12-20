@@ -1,0 +1,3 @@
+Riverside (America/Chicago) admin entered 2027-01-15 18:00-19:30 in /admin/schedule/new (browser tz America/Chicago):
+stored|ZZ AUDIT TZ EVENT|2027-01-15 17:00:00|2027-01-15 11:00:00
+expected utc 2027-01-16 00:00:00 (chicago 18:00)

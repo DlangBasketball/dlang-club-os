@@ -8,6 +8,7 @@ import { getTenant } from "@/lib/tenant/server";
 import { term, termOr } from "@/lib/tenant/terms";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { BulkCheckbox, BulkDeleteBar, BulkSelect, DeletePersonButton } from "@/components/people/delete-person";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 export default async function FamiliesPage({ searchParams }: { searchParams: Promise<{ membership?: string; q?: string }> }) {
   const { membership: m, q: rawQ } = await searchParams;
@@ -15,7 +16,7 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
   const membership = m === "guest" || m === "member" ? m : null;
   const [{ t, f }, tenant, me] = await Promise.all([getI18n(), getTenant(), getSessionUser()]);
   const isAdmin = !!me?.roles.includes("admin");
-  const title = termOr(tenant.terminology, "family", t("nav.families"), { plural: true });
+  const title = termOr(localizeTerminology(tenant.terminology, t), "family", t("nav.families"), { plural: true });
   const { data, error } = await listFamilies(membership, q);
   if (error) return (
     <div className="animate-fade-up">
@@ -26,13 +27,13 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
   const rows = data!;
   const columns: Column<FamilyListItem>[] = [
     ...(isAdmin ? [{ key: "select", header: "", render: (r: FamilyListItem) => <BulkCheckbox id={r.id} name={r.name} /> }] : []),
-    { key: "name", header: term(tenant.terminology, "family"), render: (r) => (
+    { key: "name", header: term(localizeTerminology(tenant.terminology, t), "family"), render: (r) => (
       <span className="flex flex-wrap items-center gap-2">
         <Link href={`/admin/families/${r.id}`} className="font-medium text-ink hover:text-maroon">{r.name}</Link>
         {r.membership === "guest" && <Badge tone="info">{t("camps.membership.guest")}</Badge>}
       </span>
     ) },
-    { key: "athleteCount", header: term(tenant.terminology, "athlete", { plural: true }) },
+    { key: "athleteCount", header: term(localizeTerminology(tenant.terminology, t), "athlete", { plural: true }) },
     { key: "phone", header: t("editPeople.familyList.phone"), render: (r) => r.phone ?? "—" },
     { key: "openInvoices", header: t("editPeople.familyList.open"), render: (r) => <span className="tnum">{f.number(r.openInvoices)}</span> },
     { key: "balance", header: t("editPeople.familyList.balance"), align: "right", render: (r) => <span className="tnum">{totalsList(r.balance, f.currency).map((m) => f.money(m.amount, m.currency)).join(" + ")}</span> },
@@ -54,8 +55,8 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
     <div className="animate-fade-up">
       <PageHeader
         title={title}
-        description={t("editPeople.familyList.description", { athletes: term(tenant.terminology, "athlete", { plural: true, case: "lower" }) })}
-        actions={<Link href="/admin/families/new"><Button><Plus className="h-4 w-4" /> {t("editPeople.familyList.new", { label: term(tenant.terminology, "family", { case: "lower" }) })}</Button></Link>}
+        description={t("editPeople.familyList.description", { athletes: term(localizeTerminology(tenant.terminology, t), "athlete", { plural: true, case: "lower" }) })}
+        actions={<Link href="/admin/families/new"><Button><Plus className="h-4 w-4" /> {t("editPeople.familyList.new", { label: term(localizeTerminology(tenant.terminology, t), "family", { case: "lower" }) })}</Button></Link>}
       />
       <nav aria-label={t("camps.membership.filter")} className="mb-4 flex flex-wrap gap-2">
         {([null, "member", "guest"] as const).map((k) => (
@@ -76,7 +77,7 @@ export default async function FamiliesPage({ searchParams }: { searchParams: Pro
           columns={columns}
           rows={rows}
           getRowKey={(r) => r.id}
-          empty={q ? <EmptyState icon={<Users className="h-5 w-5" />} title={t("editPeople.familyList.noMatch", { q })} /> : <EmptyState icon={<Users className="h-5 w-5" />} title={t("editPeople.familyList.emptyTitle")} description={t("editPeople.familyList.emptyBody", { athletes: term(tenant.terminology, "athlete", { plural: true, case: "lower" }) })} action={<Link href="/admin/families/new"><Button size="sm">{t("editPeople.familyList.new", { label: term(tenant.terminology, "family", { case: "lower" }) })}</Button></Link>} />}
+          empty={q ? <EmptyState icon={<Users className="h-5 w-5" />} title={t("editPeople.familyList.noMatch", { q })} /> : <EmptyState icon={<Users className="h-5 w-5" />} title={t("editPeople.familyList.emptyTitle")} description={t("editPeople.familyList.emptyBody", { athletes: term(localizeTerminology(tenant.terminology, t), "athlete", { plural: true, case: "lower" }) })} action={<Link href="/admin/families/new"><Button size="sm">{t("editPeople.familyList.new", { label: term(localizeTerminology(tenant.terminology, t), "family", { case: "lower" }) })}</Button></Link>} />}
         />
       </BulkSelect>
       {isAdmin && (

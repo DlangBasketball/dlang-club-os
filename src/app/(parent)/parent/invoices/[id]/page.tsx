@@ -5,7 +5,8 @@ import { PageHeader, Card, CardHeader, CardTitle, CardBody, Badge, statusTone, E
 import { getInvoiceDetail } from "@/lib/data/invoices";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
 import { buildEpcQrPayload } from "@/lib/payments/epc-qr";
-import { formatQrReference, resolveQrBillAccount } from "@/lib/swiss-payments";
+import { formatQrReference, groupBy4, hasQrCreditorAddress, resolveQrBillAccount } from "@/lib/swiss-payments";
+import { invoicePaymentSettings } from "@/lib/payments/invoice-settings";
 import { PaymentMethods } from "@/components/invoice/payment-methods";
 import { PayButton } from "../pay-button";
 import { getI18n } from "@/lib/i18n/server";
@@ -30,9 +31,12 @@ export default async function ParentInvoiceDetailPage({
   if (!data) notFound();
 
   const profile = await getOrgPaymentProfile(data.orgId);
-  const methods = methodsForInvoice(profile, data.currency);
+  // PAY-16: the invoice's issuing entity (snapshot) applied exactly as on the
+  // PDF, with sample / placeholder values removed. The invoice was authorised
+  // above through the caller's own RLS-scoped read.
+  const settings = await invoicePaymentSettings(data.id, data.orgId, profile.swiss);
+  const methods = methodsForInvoice(profile, data.currency, settings);
   const money = (n: number) => f.money(n, data.currency);
-  const settings = profile.swiss;
   const payable = data.balance > 0 && !["cancelled", "void", "paid", "written_off"].includes(data.status);
   const activeAdjustments = data.adjustments.filter((a) => !a.voidedAt);
   // Sponsored players on this invoice, when a sponsored line or credit note is on it.
@@ -44,20 +48,28 @@ export default async function ParentInvoiceDetailPage({
   // Swiss clubs: pair the invoice's own reference with the account kind it
   // needs (QRR -> QR-IBAN, RF/none -> normal IBAN). Without a matching account
   // the structured reference is dropped and the invoice number is used instead.
-  const swissAccount = isSwiss ? resolveQrBillAccount(settings, data.reference) : null;
+  // A QRR invoice whose entity only has a normal IBAN gets its RF reference (PAY-15).
+  const swissAccount = isSwiss ? resolveQrBillAccount(settings, data.reference, { invoiceNumber: data.number }) : null;
   const reference = isSwiss
     ? swissAccount?.reference
-      ? swissAccount.referenceType === "QRR" ? formatQrReference(swissAccount.reference) : swissAccount.reference
+      ? swissAccount.referenceType === "QRR" ? formatQrReference(swissAccount.reference) : groupBy4(swissAccount.reference)
       : null
     : data.reference ?? null;
-  const payIban = isSwiss
+  const payIbanRaw = isSwiss
     ? swissAccount?.iban ?? (settings.iban || profile.settings.iban || "")
     : profile.settings.iban || settings.iban;
+  const payIban = payIbanRaw ? groupBy4(payIbanRaw) : "";
+  const creditorName = settings.creditorName || profile.settings.creditor?.name || profile.name;
+  const qrBillAvailable = isSwiss && Boolean(swissAccount) && hasQrCreditorAddress(settings);
 
   const online = methods.filter((m) => m.via === "stripe");
   const offline = methods.filter((m) => m.via === "offline" && m.key !== "manual");
   const twint = offline.find((m) => m.key === "twint");
   const bank = offline.find((m) => m.key === "bank_transfer" || m.key === "qr_bill");
+  // Only real details are ever shown; otherwise the payer is asked to contact the club.
+  const showTwint = Boolean(twint && settings.twintNumber);
+  const showBank = Boolean(bank && payIban);
+  const noValidOffline = !showTwint && !showBank;
   const delayed = online.some((m) => m.delayedSettlement);
 
   // Optional EPC ("GiroCode") QR for SEPA credit transfers (EUR, EU clubs).
@@ -66,8 +78,8 @@ export default async function ParentInvoiceDetailPage({
     try {
       epcQr = await QRCode.toDataURL(
         buildEpcQrPayload({
-          name: profile.settings.creditor?.name ?? profile.name,
-          iban: payIban,
+          name: creditorName,
+          iban: payIbanRaw,
           bic: profile.settings.bic,
           amountEur: data.balance,
           reference: data.reference?.startsWith("RF") ? data.reference : null,
@@ -153,7 +165,7 @@ export default async function ParentInvoiceDetailPage({
           <CardBody className="space-y-3">
             {installment && <p className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning">{t("plans.invoice.highlightHint")}</p>}
             <p className="text-sm text-ink-2">{t("plans.invoice.planSummary", { count: plan.count, total: money(plan.total), outstanding: money(plan.outstanding) })}</p>
-            <InstalmentTable plan={plan} pdfBase={isSwiss ? `/parent/invoices/${data.id}/pdf` : null} canPayOnline={online.length > 0 && payable} showQr={isSwiss && payable} highlight={installment ?? null} />
+            <InstalmentTable plan={plan} pdfBase={isSwiss ? `/parent/invoices/${data.id}/pdf` : null} canPayOnline={online.length > 0 && payable} showQr={qrBillAvailable && payable} highlight={installment ?? null} />
             <p className="text-xs text-ink-3">{t("plans.invoice.allocationHint")}</p>
           </CardBody>
         </Card>
@@ -184,7 +196,13 @@ export default async function ParentInvoiceDetailPage({
             </Card>
           )}
 
-          {offline.length > 0 && (
+          {offline.length > 0 && noValidOffline && online.length === 0 && (
+            <Card>
+              <CardBody className="text-sm text-ink-2">{t("payments.noValidInstructions")}</CardBody>
+            </Card>
+          )}
+
+          {offline.length > 0 && !noValidOffline && (
             <Card>
               <CardHeader><CardTitle>{isSwiss && twint ? t("payments.manualTitle") : t("payments.bankTitle")}</CardTitle></CardHeader>
               <CardBody className="space-y-4 text-sm text-ink-2">
@@ -195,17 +213,17 @@ export default async function ParentInvoiceDetailPage({
                     <div className="mt-1 flex items-center gap-1 text-xs text-ink-3"><Copy className="h-3 w-3" /> {t("payments.referenceHint")}</div>
                   </div>
                 )}
-                {twint && settings.twintNumber && (
+                {showTwint && (
                   <div className="flex items-start gap-2"><Smartphone className="mt-0.5 h-4 w-4 text-ink-3" />
                     <span>{t("payments.twintTo", { number: settings.twintNumber, reference: reference ?? data.number })}</span>
                   </div>
                 )}
-                {bank && payIban && (
+                {showBank && (
                   <div className="flex items-start gap-2"><Landmark className="mt-0.5 h-4 w-4 text-ink-3" />
                     <span className="tnum">
                       {profile.settings.bic
-                        ? t("payments.bankToBic", { creditor: profile.settings.creditor?.name ?? settings.creditorName, iban: payIban, bic: profile.settings.bic, reference: reference ?? data.number })
-                        : t("payments.bankTo", { creditor: profile.settings.creditor?.name ?? settings.creditorName, iban: payIban, reference: reference ?? data.number })}
+                        ? t("payments.bankToBic", { creditor: creditorName, iban: payIban, bic: profile.settings.bic, reference: reference ?? data.number })
+                        : t("payments.bankTo", { creditor: creditorName, iban: payIban, reference: reference ?? data.number })}
                     </span>
                   </div>
                 )}
@@ -216,7 +234,7 @@ export default async function ParentInvoiceDetailPage({
                     <span className="text-xs text-ink-3">{t("payments.epcHint")}</span>
                   </div>
                 )}
-                {isSwiss && (
+                {qrBillAvailable && (
                   <div className="border-t border-line pt-3">
                     <a href={`/parent/invoices/${data.id}/pdf`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-maroon hover:underline">
                       <FileDown className="h-4 w-4" /> {t("invoices.downloadQrBill")}

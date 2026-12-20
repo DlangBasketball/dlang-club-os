@@ -10,6 +10,7 @@ import { mapsUrl } from "@/lib/sportsops/location";
 import { useFormat, useT } from "@/lib/i18n/client";
 import type { Translator } from "@/lib/i18n/translator";
 import { ChildExtrasFields, requiredMark, shows } from "@/components/forms/registration-extras";
+import { SignInRequiredLink } from "@/components/forms/sign-in-required";
 import { resolveConfig, validateRegistrationExtras, type BuiltinField, type RegistrationConfig } from "@/lib/registration-form/config";
 import { InstalmentChooser } from "@/components/plans/instalment-chooser";
 import type { PlanSettings } from "@/lib/payments/plans";
@@ -77,6 +78,7 @@ export function CampRegister(props:
   const [password, setPassword] = React.useState("");
   const [quote, setQuote] = React.useState<QuoteView | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [signIn, setSignIn] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [instalments, setInstalments] = React.useState(0);
   // One id per form: a double click / retry of the same submission never duplicates a request.
@@ -179,7 +181,7 @@ export function CampRegister(props:
   async function submit() {
     const v = validate();
     if (v) { setError(v); return; }
-    setSubmitting(true); setError(null);
+    setSubmitting(true); setError(null); setSignIn(false);
     const consents = Array.from(accepted);
     const res = props.mode === "public"
       ? await submitCampPublic({
@@ -194,6 +196,7 @@ export function CampRegister(props:
     if (res && !res.ok) {
       setSubmitting(false);
       setError(res.error);
+      setSignIn(!!res.signIn);
       if (res.errors) setFieldErrors(res.errors);
     }
   }
@@ -475,7 +478,7 @@ export function CampRegister(props:
               )}
             </div>
           )}
-          {error && <div role="alert" className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>}
+          {error && <div role="alert" className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}{signIn && <SignInRequiredLink />}</div>}
           <Button onClick={submit} disabled={submitting || !edition.open}>
             {submitting ? t("registration.submitting")
               : approvalCount > 0 && approvalCount === kids.length ? t("camps.approval.parent.submit")

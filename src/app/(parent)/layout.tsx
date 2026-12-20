@@ -11,6 +11,7 @@ import { programOnlyHiddenHrefs } from "@/lib/selection/visibility";
 import { getActiveAthleteState } from "@/lib/participants/my-athletes";
 import { ALL_ATHLETES } from "@/lib/participants/active-athlete";
 import { ActiveAthleteSwitcher } from "@/components/participants/active-athlete-switcher";
+import { ScopedI18nProvider } from "@/lib/i18n/scoped-provider";
 
 export default async function ParentGroupLayout({
   children,
@@ -33,10 +34,13 @@ export default async function ParentGroupLayout({
     <ActiveAthleteSwitcher athletes={switchable.map((a) => ({ id: a.id, firstName: a.firstName, lastName: a.lastName, kind: a.kind }))}
       active={athleteState.active === ALL_ATHLETES ? null : athleteState.active} />
   ) : null;
+  // Client catalog for this route group only (PERF-05).
   return (
-    <AppShell navKey="parent" user={user} orgs={orgs} notifications={{ data: notifs, viewAllHref: "/parent/notifications" }} hiddenHrefs={[...opsHidden, ...upg.hidden, ...guestHidden]} subHeader={switcher}>
-      <AlertBanner alerts={alerts} />
-      {children}
-    </AppShell>
+    <ScopedI18nProvider scope="parent">
+      <AppShell navKey="parent" user={user} orgs={orgs} notifications={{ data: notifs, viewAllHref: "/parent/notifications" }} hiddenHrefs={[...opsHidden, ...upg.hidden, ...guestHidden]} subHeader={switcher}>
+        <AlertBanner alerts={alerts} />
+        {children}
+      </AppShell>
+    </ScopedI18nProvider>
   );
 }

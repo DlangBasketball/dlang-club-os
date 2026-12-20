@@ -18,10 +18,11 @@ import { TeamRequestButton } from "@/components/teams/team-request-dialog";
 import { getMyTeamRequests, getSignupsPaused, type MyTeamRequest } from "@/lib/data/team-requests";
 import { getMyEnrolmentPayments, type MyEnrolmentPayment } from "@/lib/data/enrolment-payments";
 import { PaymentStatusBadge } from "@/components/teams/payment-status-badge";
+import { localizeTerminology } from "@/lib/tenant/terms";
 
 export async function generateMetadata() {
   const [{ t }, tenant] = await Promise.all([getI18n(), getTenant()]);
-  return { title: myAthletesLabel(tenant.terminology, t("myAthletes.title"), (term) => t("myAthletes.titleTerm", { term })) };
+  return { title: myAthletesLabel(localizeTerminology(tenant.terminology, t), t("myAthletes.title"), (term) => t("myAthletes.titleTerm", { term })) };
 }
 
 /**
@@ -34,7 +35,7 @@ export default async function MyAthletesPage({ searchParams }: { searchParams: P
   const [me, { t, f }, tenant, state, sp, requests, paused, payments] = await Promise.all([
     getSessionUser(), getI18n(), getTenant(), getActiveAthleteState(), searchParams, getMyTeamRequests(), getSignupsPaused(), getMyEnrolmentPayments(),
   ]);
-  const title = myAthletesLabel(tenant.terminology, t("myAthletes.title"), (term) => t("myAthletes.titleTerm", { term }));
+  const title = myAthletesLabel(localizeTerminology(tenant.terminology, t), t("myAthletes.title"), (term) => t("myAthletes.titleTerm", { term }));
   const athletes = state.athletes;
   const today = todayIn(f.timeZone);
   const [photos, choices] = await Promise.all([
@@ -56,7 +57,7 @@ export default async function MyAthletesPage({ searchParams }: { searchParams: P
       <PageHeader title={title} description={t("myAthletes.description")}
         actions={
           <div className="flex flex-wrap gap-2">
-            {!paused && <AddParticipantButton variant="primary" pickTeamAfter label={isCustomTerm(tenant.terminology, "athlete") ? t("myAthletes.addChildTerm", { term: term(tenant.terminology, "athlete") }) : t("myAthletes.addChild")} />}
+            {!paused && <AddParticipantButton variant="primary" pickTeamAfter label={isCustomTerm(localizeTerminology(tenant.terminology, t), "athlete") ? t("myAthletes.addChildTerm", { term: term(localizeTerminology(tenant.terminology, t), "athlete") }) : t("myAthletes.addChild")} />}
             {!paused && canAddSelf && choices && <AddMyselfButton self={choices.self} today={today} />}
           </div>
         } />

@@ -5,7 +5,7 @@ import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeBranding } from "@/lib/tenant/normalize";
 import { APP_NAME } from "@/lib/constants";
-import { applyBillingEntity, buildSpcPayload, formatQrReference, resolveQrBillAccount } from "@/lib/swiss-payments";
+import { buildSpcPayload, formatQrReference, groupBy4, hasQrCreditorAddress, resolveInvoicePaymentSettings, resolveQrBillAccount } from "@/lib/swiss-payments";
 import { getI18n } from "@/lib/i18n/server";
 import { plansDb } from "@/lib/plans/db";
 import { categoryLabelKey } from "@/lib/billing/activities";
@@ -44,15 +44,23 @@ export async function renderInvoicePdf(id: string, opts: { installmentId?: strin
   const [profile, { data: org }, { data: billing }] = await Promise.all([
     getOrgPaymentProfile(data.orgId),
     admin.from("organizations").select("branding").eq("id", data.orgId).maybeSingle(),
-    admin.from("invoices").select("billing_entity_snapshot,payer_name,payer_kind,payer_id,payer_address,activity,source_label,program_id,programs(series,name)").eq("id", id).eq("org_id", data.orgId).maybeSingle(),
+    admin.from("invoices").select("billing_entity_snapshot,payer_name,payer_kind,payer_id,payer_address,activity,source_label,program_id,family_id,programs(series,name)").eq("id", id).eq("org_id", data.orgId).maybeSingle(),
   ]);
-  const settings = applyBillingEntity(profile.swiss, billing?.billing_entity_snapshot ?? null);
+  // Issuing entity applied, sample / placeholder values removed (same as the parent invoice page).
+  const settings = resolveInvoicePaymentSettings(profile.swiss, billing?.billing_entity_snapshot ?? null);
   // A sponsor / third-party share is addressed to that payer, not the family.
   // A payer record (booking workflow, 20250420104400) is addressed by its snapshot name + address.
   const payerName = billing && (billing.payer_kind === "sponsor" || billing.payer_kind === "other" || billing.payer_id)
     ? billing.payer_name : null;
   const debtor = payerName ?? data.family.contactName ?? data.family.name;
-  const addr = (billing?.payer_id ? billing.payer_address : null) as { street?: string | null; postal_code?: string | null; city?: string | null } | null;
+  // Debtor address: the payer record's snapshot, else the family's own address (same org).
+  let addr = (billing?.payer_id ? billing.payer_address : null) as { street?: string | null; postal_code?: string | null; city?: string | null; country?: string | null } | null;
+  const familyId = (billing as { family_id?: string | null } | null)?.family_id ?? null;
+  if (!addr && !payerName && familyId) {
+    const { data: fam } = await admin.from("families").select("address,postal_code,city").eq("id", familyId).eq("org_id", data.orgId).maybeSingle();
+    const fa = fam as { address?: string | null; postal_code?: string | null; city?: string | null } | null;
+    if (fa) addr = { street: fa.address ?? null, postal_code: fa.postal_code ?? null, city: fa.city ?? null };
+  }
   const debtorAddress = addr ? [addr.street ?? "", `${addr.postal_code ?? ""} ${addr.city ?? ""}`.trim()].filter(Boolean) : [];
   let qrBill: QrBillSection | null = null;
   // Swiss QR-bill: CHF or EUR only, CH/LI account matching the invoice's own
@@ -64,15 +72,21 @@ export async function renderInvoicePdf(id: string, opts: { installmentId?: strin
   const instOpen = inst && !["paid", "cancelled", "skipped"].includes(inst.status)
     ? Math.min(Math.round((inst.amount - inst.amount_paid) * 1000) / 1000, data.balance) : null;
   const payable = data.balance > 0 && !["paid", "cancelled", "void", "written_off"].includes(data.status) && (inst === null || (instOpen ?? 0) > 0);
-  const account = resolveQrBillAccount(settings, data.reference);
-  if (payable && account && (currency === "CHF" || currency === "EUR")) {
+  const account = resolveQrBillAccount(settings, data.reference, { invoiceNumber: data.number });
+  if (payable && account && hasQrCreditorAddress(settings) && (currency === "CHF" || currency === "EUR")) {
     const amount = instOpen ?? data.balance;
     qrBill = {
-      payload: buildSpcPayload({ settings, amount, currency: currency as "CHF" | "EUR", reference: data.reference ?? "", debtorName: debtor, message: data.number }),
-      iban: account.iban,
-      reference: account.referenceType === "QRR" ? formatQrReference(account.reference) : account.reference,
+      payload: buildSpcPayload({
+        settings, amount, currency: currency as "CHF" | "EUR", reference: data.reference ?? "", invoiceNumber: data.number,
+        debtorName: debtor, debtorAddress: addr ? { street: addr.street, zip: addr.postal_code, city: addr.city, country: addr.country } : null,
+        message: data.number,
+      }),
+      iban: groupBy4(account.iban),
+      reference: account.referenceType === "QRR" ? formatQrReference(account.reference) : groupBy4(account.reference),
       creditorLines: [settings.creditorName, `${settings.creditorStreet} ${settings.creditorBuilding}`.trim(), `${settings.creditorZip} ${settings.creditorCity}`.trim()].filter(Boolean),
-      debtorLines: [debtor, ...debtorAddress].filter(Boolean) as string[],
+      // The slip shows exactly what the QR code carries: no debtor without postcode + town (SIX).
+      debtorLines: addr?.postal_code?.trim() && addr?.city?.trim() ? [debtor, ...debtorAddress].filter(Boolean) as string[] : [],
+      additionalInfo: data.number,
       amount,
       currency,
     };
@@ -96,7 +110,7 @@ export async function renderInvoicePdf(id: string, opts: { installmentId?: strin
       label: `${t.dynamic(`editMoney.adjust.kinds.${a.kind}`, undefined, a.kind)} ${a.number}`,
       amount: a.kind === "debit_note" ? a.amount : -a.amount,
     }));
-  const paymentNote = payable ? paymentFooterText(methodsForInvoice(profile, currency), t) : null;
+  const paymentNote = payable ? paymentFooterText(methodsForInvoice(profile, currency, settings), t) : null;
 
   const bytes = await buildInvoicePdf({
     number: data.number, issuedAt: data.issuedAt, dueDate: data.dueDate, status: data.status,

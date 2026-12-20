@@ -1,0 +1,79 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import fs from "node:fs";
+import { execSync } from "node:child_process";
+import Stripe from "stripe";
+
+for (const l of fs.readFileSync("/home/user/dlang-club-os/.env.local", "utf8").split("\n")) {
+  const m = l.match(/^(NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY)=(.*)$/); if (m) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
+}
+process.env.STRIPE_WEBHOOK_SECRET = "whsec_audit_local_only";
+const sql = (q: string) => execSync(`PGPASSWORD=postgres psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -Atc "${q.replace(/"/g, '\\"')}"`).toString().trim();
+const { handleStripeEvent, verifyStripeEvent } = await import("@/lib/payments/stripe-webhook");
+
+const real = new Stripe("sk_test_dummy_not_used");
+const INV = sql("select id from invoices where number='DL-2026-0228'");
+const run = Date.now().toString(36);
+const pis: Record<string, any> = {};
+const stub = {
+  webhooks: real.webhooks,
+  paymentIntents: { retrieve: async (id: string) => pis[id] },
+  charges: { retrieve: async (id: string) => ({ id, payment_method_details: { type: "twint" } }) },
+  refunds: { list: async () => ({ data: [{ id: `re_${run}`, status: "succeeded", amount: 50000, currency: "chf", payment_intent: `pi_${run}_1` }] }) },
+} as unknown as Stripe;
+const ev = (id: string, type: string, object: any, account?: string) => ({ id: `evt_${run}_${id}`, object: "event", type, account, livemode: false, data: { object } });
+const signed = (e: any) => { const raw = JSON.stringify(e); const sig = real.webhooks.generateTestHeaderString({ payload: raw, secret: "whsec_audit_local_only" }); return verifyStripeEvent(stub, raw, sig)!; };
+const pays = () => sql(`select count(*)||':'||coalesce(sum(amount_chf),0) from payments where invoice_id='${INV}'`);
+const status = () => sql(`select status from invoices where id='${INV}'`);
+
+describe("webhook against local DB", () => {
+  beforeAll(() => { expect(INV).toMatch(/^[0-9a-f-]{36}$/); pis[`pi_${run}_1`] = { id: `pi_${run}_1`, object: "payment_intent", status: "succeeded", amount: 149000, amount_received: 149000, currency: "chf", metadata: { invoice_id: INV }, latest_charge: `ch_${run}_1` }; pis[`pi_${run}_2`] = { ...pis[`pi_${run}_1`], id: `pi_${run}_2`, latest_charge: `ch_${run}_2` }; });
+
+  it("rejects a bad signature", () => {
+    const raw = JSON.stringify(ev("bad", "payment_intent.succeeded", pis[`pi_${run}_1`]));
+    expect(verifyStripeEvent(stub, raw, "t=1,v1=deadbeef")).toBeNull();
+    const tampered = real.webhooks.generateTestHeaderString({ payload: raw, secret: "whsec_other" });
+    expect(verifyStripeEvent(stub, raw, tampered)).toBeNull();
+  });
+
+  it("checkout.session.completed + payment_intent.succeeded for the same PI concurrently -> one payment", async () => {
+    const before = pays();
+    const sess = { id: `cs_${run}_1`, object: "checkout.session", mode: "payment", payment_status: "paid", payment_intent: `pi_${run}_1`, metadata: { invoice_id: INV, org_id: "x" } };
+    const [a, b] = await Promise.all([
+      handleStripeEvent(stub, signed(ev("cs1", "checkout.session.completed", sess))),
+      handleStripeEvent(stub, signed(ev("pi1", "payment_intent.succeeded", pis[`pi_${run}_1`]))),
+    ]);
+    console.log("concurrent outcomes", before, a, b, pays(), status());
+    expect(pays().split(":")[0]).toBe(String(Number(before.split(":")[0]) + 1));
+    expect(status()).toBe("paid");
+  });
+
+  it("redelivery of the same event id is a no-op", async () => {
+    const sess = { id: `cs_${run}_1`, object: "checkout.session", mode: "payment", payment_status: "paid", payment_intent: `pi_${run}_1`, metadata: { invoice_id: INV } };
+    const out = await handleStripeEvent(stub, signed(ev("cs1", "checkout.session.completed", sess)));
+    console.log("redelivery", out, pays());
+    expect(out.status).toBe("duplicate");
+  });
+
+  it("a second checkout session paid for the same invoice is recorded as an overpayment", async () => {
+    const out = await handleStripeEvent(stub, signed(ev("pi2", "payment_intent.succeeded", pis[`pi_${run}_2`])));
+    console.log("second PI", out, pays(), status(), sql(`select count(*) from audit_logs where action='INVOICE_OVERPAID' and target_id='${INV}'`));
+  });
+
+  it("wrong connected account and wrong currency are acknowledged without a payment", async () => {
+    const before = pays();
+    const o1 = await handleStripeEvent(stub, signed(ev("acct", "payment_intent.succeeded", { ...pis[`pi_${run}_1`], id: `pi_${run}_3` }, "acct_someone_else")));
+    const o2 = await handleStripeEvent(stub, signed(ev("cur", "payment_intent.succeeded", { ...pis[`pi_${run}_1`], id: `pi_${run}_4`, currency: "eur" })));
+    console.log("mismatch", o1, o2);
+    expect(o1.status).toBe("failed"); expect(o1.retry).toBe(false);
+    expect(o2.status).toBe("failed"); expect(o2.retry).toBe(false);
+    expect(pays()).toBe(before);
+  });
+
+  it("refund is recorded once (charge.refunded delivered twice with different event ids)", async () => {
+    const ch = { id: `ch_${run}_1`, object: "charge", payment_intent: `pi_${run}_1` };
+    const r1 = await handleStripeEvent(stub, signed(ev("rf1", "charge.refunded", ch)));
+    const r2 = await handleStripeEvent(stub, signed(ev("rf2", "charge.refunded", ch)));
+    console.log("refund", r1, r2, pays(), status(), sql(`select string_agg(status||' '||amount_chf, ', ' order by created_at) from payments where invoice_id='${INV}'`));
+    expect(sql(`select count(*) from payments where stripe_refund_id='re_${run}'`)).toBe("1");
+  });
+});

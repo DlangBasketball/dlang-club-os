@@ -1,4 +1,5 @@
 import "server-only";
+import { autopayPlatformEnabled } from "./autopay-gate";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { applicationFee, connectOptions } from "@/lib/stripe-connect";
@@ -74,6 +75,8 @@ export async function chargeOffSession(input: {
   profile: OrgPaymentProfile; chargeId: string; idempotencyKey: string; amount: number; currency: string;
   customerId: string; paymentMethodId: string; invoiceId: string; installmentId: string; description: string;
 }): Promise<OffSessionResult> {
+  // PAY-27 defence in depth: never an off-session charge while the platform switch is off.
+  if (!autopayPlatformEnabled()) throw new Error("AUTOPAY_DISABLED: off-session charges are switched off (AUTOPAY_ENABLED)");
   const stripe = getStripe();
   if (!stripe) return { outcome: "failed", paymentIntentId: null, code: "stripe_not_configured", declineCode: null };
   const { profile } = input;

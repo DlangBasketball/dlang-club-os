@@ -39,6 +39,9 @@ export const PEOPLE_FLAG_CODES = [
   "POSSIBLE_SELF_LINK",
   // 20250420106300: staff-created athlete without a guardian login (informational: invite a guardian)
   "NO_GUARDIAN_LOGIN",
+  // 20250420107900 (SEC-01b): new medical details typed on a public form for an
+  // existing child; values are kept admin-only (athlete_medical_submissions).
+  "MEDICAL_UPDATE_SUBMITTED",
 ] as const;
 
 /** Flags decided in the participant review panel (approve / decline), not with the generic resolve form. */
@@ -86,6 +89,7 @@ export function flagHref(f: FlagLike): string | null {
     case "teams":
       return id ? `/admin/teams/${id}?tab=coaches` : null;
     case "athletes":
+      if (f.reasonCode === "MEDICAL_UPDATE_SUBMITTED") return id ? `/admin/athletes/${id}/edit#medical` : null;
       return id ? `/admin/athletes/${id}${f.reasonCode === "ATHLETE_WITHOUT_GUARDIAN" || f.reasonCode === "NO_GUARDIAN_LOGIN" || f.reasonCode === "POSSIBLE_DUPLICATE" || f.reasonCode === "POSSIBLE_SELF_LINK" ? "" : "?tab=billing"}` : null;
     case "athlete_change_requests":
     case "athlete_link_requests": {
