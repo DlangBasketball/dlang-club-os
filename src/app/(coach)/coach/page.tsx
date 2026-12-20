@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Bell, CalendarPlus, CalendarRange, CalendarDays, CalendarClock, CheckSquare, ChevronRight, ClipboardCheck, ClipboardList, MapPin, NotebookPen, Timer } from "lucide-react";
-import { PageHeader, Card, CardHeader, CardTitle, CardBody, Badge, EmptyState, statusTone, buttonVariants } from "@/components/ui";
+import { Bell, MessageSquare, CalendarPlus, CalendarRange, CalendarDays, CalendarClock, CheckSquare, ChevronRight, ClipboardCheck, ClipboardList, MapPin, NotebookPen, Timer } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardBody, Badge, EmptyState, statusTone } from "@/components/ui";
 import { ClockWidget } from "@/components/staff/clock-widget";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getI18n } from "@/lib/i18n/server";
@@ -14,6 +14,8 @@ import { groupByDay, type CalendarItem } from "@/lib/calendar/aggregate";
 import { COACH_EVALUATIONS_HREF } from "@/lib/staff/features";
 import { Suspense } from "react";
 import { NeedsYouCard } from "@/components/teams/needs-you-card";
+import { HomeHeader, dayLabel } from "@/components/athletic/home-header";
+import { getReplyCounts } from "@/lib/sportsops/reply-counts";
 
 /**
  * Employee dashboard (coach app home): clock-in, today's classes with the
@@ -26,7 +28,7 @@ export async function generateMetadata() {
 }
 
 export default async function CoachHomePage() {
-  const [{ t, f }, me] = await Promise.all([getI18n(), getSessionUser()]);
+  const [{ t, f, ctx }, me] = await Promise.all([getI18n(), getSessionUser()]);
   if (!me?.orgId) return null;
   const tz = f.timeZone;
   const today = zonedDayKey(new Date(), tz);
@@ -48,6 +50,17 @@ export default async function CoachHomePage() {
   });
   const first = me.fullName?.split(" ")[0];
   const open = clock.data?.open ?? null;
+  /** Where the roll call for a calendar item lives (null = nothing to take). */
+  const rollCallHref = (i: CalendarItem) => {
+    const booked = i.kind === "team_event" && !!i.bookedSessionId;
+    return booked ? `/coach/trainings/${i.sourceId}/attendance`
+      : i.kind === "session" ? `/coach/attendance/${i.sourceId}` : i.kind === "team_event" ? `/coach/team/events/${i.sourceId}` : null;
+  };
+  // Hero: the next thing the coach runs (today first, else the coming days).
+  const hero = [...todays, ...upcoming].find((i) => i.status !== "cancelled" && (i.kind === "session" || i.kind === "team_event")) ?? null;
+  const heroIsToday = !!hero && todays.includes(hero);
+  const counts = hero && hero.kind === "team_event" && !hero.bookedSessionId ? await getReplyCounts(hero.sourceId, hero.teamId) : null;
+  const heroHref = hero ? rollCallHref(hero) ?? hero.href ?? "/coach/calendar" : null;
 
   const links = [
     { href: "/coach/trainings", icon: ClipboardCheck, title: t("nav.todaysTrainings"), hint: t("coachTrainings.homeHint") },
@@ -59,11 +72,40 @@ export default async function CoachHomePage() {
 
   return (
     <div className="animate-fade-up space-y-5">
-      <PageHeader title={first ? t("staff.dashboard.greeting", { name: first }) : t("staff.dashboard.greetingAnon")} description={t("staff.dashboard.description")}
-        actions={<div className="flex flex-wrap gap-2">
-          <Link href="/coach/team/weekly" className={buttonVariants({ size: "sm" })}><CalendarRange className="h-4 w-4" aria-hidden /> {t("coachHome.schedulePractice")}</Link>
-          <Link href="/coach/team/events/new" className={buttonVariants({ size: "sm", variant: "secondary" })}><CalendarPlus className="h-4 w-4" aria-hidden /> {t("coachHome.addEvent")}</Link>
-        </div>} />
+      <HomeHeader eyebrow={dayLabel(new Date(), ctx.intlLocale, tz)} title={first ? t("staff.dashboard.greeting", { name: first }) : t("staff.dashboard.greetingAnon")} />
+
+      {hero && heroHref && (
+        <section aria-label={t("coachHome.nextUp")} className="card-hero space-y-4 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="athletic-eyebrow">{heroIsToday ? t("staff.dashboard.today") : dayLabel(hero.start, ctx.intlLocale, tz)}</p>
+            <span className={heroIsToday ? "pill-tag pill-tag-solid" : "pill-tag"}>{t.dynamic(`staff.calendar.kinds.${hero.kind}`)}</span>
+          </div>
+          <div>
+            <h2 className="athletic-title text-[38px] text-text">{hero.title}</h2>
+            <p className="mt-1 text-sm text-text-secondary tnum">
+              {hero.allDay ? t("staff.calendar.allDay") : `${f.time(hero.start)}–${f.time(hero.end)}`}{hero.location ? ` · ${hero.location}` : ""}
+            </p>
+          </div>
+          {counts && (
+            <dl className="grid grid-cols-3 gap-2">
+              <div><dt className="sr-only">{t("rsvpButtons.going")}</dt><dd className="athletic-num text-[36px] text-success">{counts.going}</dd><p className="text-xs text-text-secondary">{t("rsvpButtons.going")}</p></div>
+              <div><dt className="sr-only">{t("rsvpButtons.notGoing")}</dt><dd className="athletic-num text-[36px] text-danger">{counts.out}</dd><p className="text-xs text-text-secondary">{t("rsvpButtons.notGoing")}</p></div>
+              <div><dt className="sr-only">{t("coachHome.noReply")}</dt><dd className="athletic-num text-[36px] text-text-muted">{counts.noReply + counts.maybe}</dd><p className="text-xs text-text-secondary">{t("coachHome.noReply")}</p></div>
+            </dl>
+          )}
+          <Link href={heroHref} className="btn-pill btn-pill-solid w-full">
+            <CheckSquare className="h-4 w-4" aria-hidden /> {heroIsToday ? t("staff.dashboard.rollCall") : t("coachHome.open")}
+          </Link>
+        </section>
+      )}
+
+      <div className="space-y-2">
+        <Link href="/coach/team/weekly" className="btn-pill btn-pill-brand w-full"><CalendarRange className="h-5 w-5" aria-hidden /> {t("coachHome.schedulePractice")}</Link>
+        <div className="grid grid-cols-2 gap-2">
+          <Link href="/coach/team/events/new" className="btn-pill btn-pill-outline"><CalendarPlus className="h-4 w-4" aria-hidden /> {t("coachHome.addEvent")}</Link>
+          <Link href="/coach/messages" className="btn-pill btn-pill-outline"><MessageSquare className="h-4 w-4" aria-hidden /> {t("coachHome.messageTeam")}</Link>
+        </div>
+      </div>
       <Suspense fallback={null}><NeedsYouCard href="/coach/approvals#needs-you" /></Suspense>
 
       <Card>
@@ -88,8 +130,7 @@ export default async function CoachHomePage() {
           todays.map((i) => {
             // A booked private / group session: attendance on the trainings sheet (roster = its bookings).
             const booked = i.kind === "team_event" && !!i.bookedSessionId;
-            const rollCall = booked ? `/coach/trainings/${i.sourceId}/attendance`
-              : i.kind === "session" ? `/coach/attendance/${i.sourceId}` : i.kind === "team_event" ? `/coach/team/events/${i.sourceId}` : null;
+            const rollCall = rollCallHref(i);
             const planKind = booked ? null : i.kind === "session" ? "session" : i.kind === "team_event" ? "event" : null;
             const status = i.kind === "session" ? attendance.get(i.sourceId) : undefined;
             const hasPlan = plans.has(i.sourceId);

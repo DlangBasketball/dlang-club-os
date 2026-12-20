@@ -395,7 +395,8 @@
     "noChildrenHint": "Melde dein Kind für ein Angebot an, um es hinzuzufügen.",
     "upcomingSessions": "Nächste Trainings",
     "noUpcomingSessions": "Keine Trainings geplant.",
-    "shortcuts": "Schnellzugriff"
+    "shortcuts": "Schnellzugriff",
+    "allSettled": "Alles beglichen"
   },
   "registration": {
     "secure": "Sichere Anmeldung",
@@ -15107,7 +15108,8 @@
     "title": "Als Nächstes",
     "needReply": "{count, plural, one {# Antwort offen} other {# Antworten offen}}",
     "empty": "Keine Trainings oder Spiele in den nächsten zwei Wochen.",
-    "fullSchedule": "Ganzer Plan"
+    "fullSchedule": "Ganzer Plan",
+    "later": "Danach"
   },
   "rosterSync": {
     "title": "Teamkader → Clubmitgliedschaft",
@@ -15133,6 +15135,34 @@
   },
   "coachHome": {
     "schedulePractice": "Training planen",
-    "addEvent": "Spiel oder Termin hinzufügen"
+    "addEvent": "Spiel oder Termin hinzufügen",
+    "nextUp": "Als Nächstes",
+    "noReply": "Keine Antwort",
+    "open": "Öffnen",
+    "messageTeam": "Team schreiben"
+  },
+  "adminToday": {
+    "title": "Club heute",
+    "members": "Mitglieder",
+    "membersHint": "Aktive Mitgliedschaften",
+    "collected": "Eingenommen",
+    "outstanding": "Offen",
+    "sponsored": "Gesponsert",
+    "sponsoredHint": "{currency} · {count, plural, one {# Spieler} other {# Spieler}}",
+    "week": "Diese Woche",
+    "fullCalendar": "Ganzer Kalender",
+    "nothing": "Nichts geplant",
+    "more": "+{count} weitere",
+    "quick": {
+      "title": "Schnellaktionen",
+      "addPlayer": "Spieler hinzufügen",
+      "addPlayerHint": "Neuer Spieler und Familie",
+      "placeOnTeam": "Ins Team einteilen",
+      "placeOnTeamHint": "Mitgliedschaft und Beitrag folgen automatisch",
+      "sponsor": "Spieler sponsern",
+      "sponsorHint": "Schreibt offene Rechnungen gut",
+      "schedule": "Training planen",
+      "scheduleHint": "Wöchentliche Teamtrainings"
+    }
   }
 }

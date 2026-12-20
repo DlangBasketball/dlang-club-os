@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Athletic home mocks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#000;--s1:#111;--s2:#1a1a1a;--line:#262626;--t:#fff;--t2:#bdbdbd;--t3:#8a8a8a;--acc:#E0262A;--ok:#22C55E;--warn:#F5B301}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2a2a;font-family:Inter,system-ui,sans-serif;color:var(--t);padding:40px;display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
+.h{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.01em;line-height:.9}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;border:10px solid #0d0d0d;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.scroll{height:100%;overflow:hidden;padding:56px 20px 110px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center;font-weight:900}
+.ic{width:36px;height:36px;border-radius:50%;background:var(--s2);display:grid;place-items:center;color:var(--t2);font-size:15px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--t3)}
+.hero{font-size:54px;margin:6px 0 18px}
+.card{background:var(--s1);border-radius:22px;padding:18px;margin-bottom:12px;border:1px solid var(--line)}
+.big{background:#fff;color:#000;border:none}
+.big .eyebrow{color:#555}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:999px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.b{height:52px;border-radius:999px;font-weight:800;font-size:15px;display:grid;place-items:center;border:2px solid #000}
+.b.go{background:#000;color:#fff}.b.no{background:#fff;color:#000}
+.kid{display:flex;align-items:center;gap:10px;margin-top:12px}
+.av{width:34px;height:34px;border-radius:50%;background:#e5e5e5;color:#000;display:grid;place-items:center;font-weight:800;font-size:13px}
+.done{color:var(--ok);font-weight:800;font-size:13px}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:84px;background:#000;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:12px}
+.tab{font-size:11px;font-weight:700;color:var(--t3);text-align:center;letter-spacing:.04em}
+.tab.on{color:#fff}.tab b{display:block;font-size:20px;margin-bottom:2px}
+.money{display:flex;justify-content:space-between;align-items:flex-end}
+.num{font-family:"Barlow Condensed";font-weight:800;font-size:40px;line-height:1}
+.cta{height:56px;border-radius:999px;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center;font-size:16px;margin-top:14px}
+.ghost{height:48px;border-radius:999px;border:1.5px solid #3a3a3a;display:grid;place-items:center;font-weight:700;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px}
+.bar{height:8px;background:#2a2a2a;border-radius:9px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok)}
+/* desktop */
+.desk{width:1280px;height:800px;background:var(--bg);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:220px 1fr;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.side{background:#000;border-right:1px solid var(--line);padding:24px 14px}
+.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;font-weight:700;font-size:15px;color:var(--t2);margin-bottom:4px}
+.nav.on{background:#fff;color:#000}
+.main{padding:30px 40px;overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+.kpi{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:20px}
+.kpi .num{font-size:52px;margin-top:8px}
+.cols{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.list .li{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid var(--line);font-size:14px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa div{background:var(--s2);border-radius:16px;padding:16px;font-weight:800;font-size:15px}
+.qa small{display:block;color:var(--t3);font-weight:500;font-size:12px;margin-top:4px}
+.label{font-size:13px;color:var(--t3);margin-bottom:10px;font-weight:600}
+
+.good{color:#15803d}.bad{color:#b91c1c}.mut{color:#777}.sub{color:#444}.tag{background:#000;color:#fff}.live{background:var(--acc);color:#fff}
+.today{background:#fff;color:#000}.today .eyebrow{color:#555}
+/* Dark variants */
+body.v1 .big,body.v2 .big,body.v3 .big{color:#fff}
+body.v1 .big .eyebrow,body.v2 .big .eyebrow,body.v3 .big .eyebrow,body.v1 .sub,body.v2 .sub,body.v3 .sub{color:var(--t2)}
+body.v1 .good,body.v2 .good,body.v3 .good{color:var(--ok)} body.v1 .bad,body.v2 .bad,body.v3 .bad{color:#ff5a5f} body.v1 .mut,body.v2 .mut,body.v3 .mut{color:var(--t3)}
+body.v1 .av,body.v2 .av,body.v3 .av{background:#2a2a2a;color:#fff}
+/* V1 Carbon + red */
+body.v1 .big{background:#141414;border:1px solid #2e2e2e;box-shadow:inset 0 4px 0 var(--acc)}
+body.v1 .tag{background:#fff;color:#000}
+body.v1 .b.go{background:var(--acc);border-color:var(--acc);color:#fff} body.v1 .b.no{background:transparent;color:#fff;border-color:#444}
+body.v1 .nav.on{background:#1c1c1c;color:#fff;box-shadow:inset 3px 0 0 var(--acc)}
+body.v1 .today{background:#1c1c1c;color:#fff;box-shadow:inset 0 3px 0 var(--acc)} body.v1 .today .eyebrow{color:var(--t2)}
+/* V2 Deep red glow */
+body.v2 .big{background:radial-gradient(120% 140% at 0% 0%,#5a1416 0%,#2a0a0b 45%,#120606 100%);border:1px solid rgba(224,38,42,.45)}
+body.v2 .tag{background:rgba(255,255,255,.12);color:#fff}
+body.v2 .b.go{background:#fff;border-color:#fff;color:#000} body.v2 .b.no{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+body.v2 .live{background:#fff;color:var(--acc)}
+body.v2 .nav.on{background:linear-gradient(90deg,#3a0d0e,#1a0707);color:#fff}
+body.v2 .today{background:linear-gradient(160deg,#4a1112,#1a0707);color:#fff;border-color:rgba(224,38,42,.45)} body.v2 .today .eyebrow{color:#e5b3b4}
+/* V3 Black + gold line */
+body.v3 .big{background:#0f0f0f;border:1.5px solid #C19A45}
+body.v3 .big .eyebrow{color:#C19A45}
+body.v3 .tag{background:#C19A45;color:#000}
+body.v3 .b.go{background:#C19A45;border-color:#C19A45;color:#000} body.v3 .b.no{background:transparent;color:#fff;border-color:#444}
+body.v3 .nav.on{background:#151515;color:#C19A45;box-shadow:inset 3px 0 0 #C19A45}
+body.v3 .today{background:#111;color:#fff;border:1.5px solid #C19A45} body.v3 .today .eyebrow{color:#C19A45}
+.pair{display:flex;gap:40px;padding:30px;background:#2a2a2a}
+</style></head><body>
+
+<div class="pair" id="phones">
+<!-- 1. PARENT HOME -->
+<div class="phone" id="parent"><div class="scroll">
+  <div class="top"><div class="logo">D</div><div style="display:flex;gap:8px"><div class="ic">⌕</div><div class="ic">🔔</div></div></div>
+  <div class="eyebrow">Sunday 20 Dec</div>
+  <div class="h hero">Hi Sam</div>
+
+  <div class="card big">
+    <div class="row"><div class="eyebrow">Next up · Tue 22 Dec</div><span class="pill tag">Practice</span></div>
+    <div class="h" style="font-size:38px;margin-top:8px">U12 · 17:30</div>
+    <div class="sub" style="font-size:14px;margin-top:4px">Gym Example, Renens · 90 min</div>
+    <div class="kid"><div class="av">L</div><b style="flex:1">Leo</b><span class="done good">✓ Going</span></div>
+    <div class="kid"><div class="av">M</div><b style="flex:1">Mia</b></div>
+    <div class="btns"><div class="b go">Going</div><div class="b no">Can't make it</div></div>
+  </div>
+
+  <div class="card">
+    <div class="money"><div><div class="eyebrow">To pay</div><div class="num" style="margin-top:6px">CHF 0</div></div><span class="pill" style="background:rgba(34,197,94,.15);color:var(--ok)">All settled</span></div>
+    <div style="font-size:13px;color:var(--t3);margin-top:8px">Season fees covered by sponsorship</div>
+  </div>
+
+  <div class="grid2">
+    <div class="stat"><div class="eyebrow">This week</div><div class="num" style="font-size:34px;margin-top:6px">3</div><div style="font-size:12px;color:var(--t3)">sessions</div></div>
+    <div class="stat"><div class="eyebrow">Attendance</div><div class="num" style="font-size:34px;margin-top:6px">92%</div><div class="bar"><i style="width:92%"></i></div></div>
+  </div>
+</div>
+<div class="tabbar"><div class="tab on"><b>⌂</b>Today</div><div class="tab"><b>▦</b>Schedule</div><div class="tab"><b>☺</b>Players</div><div class="tab"><b>CHF</b>Money</div></div>
+</div>
+
+<!-- 2. COACH HOME -->
+<div class="phone" id="coach"><div class="scroll">
+  <div class="top"><div class="logo">D</div><div style="display:flex;gap:8px"><div class="ic">⌕</div><div class="ic">🔔</div></div></div>
+  <div class="eyebrow">Coach · U12 &amp; U14 CJSC</div>
+  <div class="h hero">Today</div>
+
+  <div class="card big">
+    <div class="row"><div class="eyebrow">Starts in 2 h</div><span class="pill live">Live soon</span></div>
+    <div class="h" style="font-size:38px;margin-top:8px">U12 Practice</div>
+    <div class="sub" style="font-size:14px;margin-top:4px">17:30–19:00 · Gym Example</div>
+    <div class="row" style="margin-top:14px">
+      <div><div class="num good" style="font-size:34px">11</div><div class="sub" style="font-size:12px">going</div></div>
+      <div><div class="num bad" style="font-size:34px">2</div><div class="sub" style="font-size:12px">out</div></div>
+      <div><div class="num mut" style="font-size:34px">3</div><div class="sub" style="font-size:12px">no reply</div></div>
+    </div>
+    <div class="b go" style="margin-top:14px">Take attendance</div>
+  </div>
+
+  <div class="cta">+ Schedule practice</div>
+  <div class="grid2" style="margin-top:10px">
+    <div class="ghost">+ Game</div><div class="ghost">Message team</div>
+  </div>
+
+  <div class="label" style="margin-top:22px">THIS WEEK</div>
+  <div class="card" style="padding:4px 18px">
+    <div class="list">
+      <div class="li" style="border-top:none"><span><b>Wed</b> · U14 CJSC practice</span><span style="color:var(--t3)">18:00</span></div>
+      <div class="li"><span><b>Sat</b> · U12 vs Example BC</span><span class="pill" style="background:rgba(224,38,42,.15);color:var(--acc)">Game</span></div>
+    </div>
+  </div>
+</div>
+<div class="tabbar"><div class="tab on"><b>⌂</b>Today</div><div class="tab"><b>▦</b>Schedule</div><div class="tab"><b>☺</b>Teams</div><div class="tab"><b>✉</b>Messages</div></div>
+</div>
+
+</div>
+<!-- 3. ADMIN HOME -->
+<div class="desk" id="admin">
+  <div class="side">
+    <div style="display:flex;align-items:center;gap:10px;margin:0 6px 26px"><div class="logo">D</div><b>Club OS</b></div>
+    <div class="nav on">⌂ Today</div><div class="nav">☺ Players</div><div class="nav">▦ Teams</div><div class="nav">CHF Money</div><div class="nav">⚙ Settings</div>
+    <div class="nav" style="margin-top:20px;color:var(--t3)">··· More</div>
+  </div>
+  <div class="main">
+    <div class="row"><div><div class="eyebrow">Sunday 20 Dec · Season 2026–27</div><div class="h" style="font-size:64px;margin-top:6px">Club today</div></div>
+      <div style="display:flex;gap:10px"><div class="ghost" style="padding:0 20px">Search</div><div class="cta" style="margin:0;padding:0 26px;height:48px">+ Add player</div></div></div>
+    <div class="kpis">
+      <div class="kpi"><div class="eyebrow">Members</div><div class="num">4</div><div style="color:var(--t3);font-size:13px">+4 this week</div></div>
+      <div class="kpi"><div class="eyebrow">Collected</div><div class="num">580</div><div style="color:var(--t3);font-size:13px">CHF this season</div></div>
+      <div class="kpi"><div class="eyebrow">Outstanding</div><div class="num" style="color:var(--warn)">3.3K</div><div style="color:var(--t3);font-size:13px">CHF · 4 invoices</div></div>
+      <div class="kpi"><div class="eyebrow">Sponsored</div><div class="num">10.7K</div><div style="color:var(--t3);font-size:13px">CHF · 4 players</div></div>
+    </div>
+    <div class="cols">
+      <div class="card"><div class="row"><div class="h" style="font-size:28px">Needs you</div><span class="pill" style="background:rgba(245,179,1,.15);color:var(--warn)">3</span></div>
+        <div class="list" style="margin-top:6px">
+          <div class="li"><span>2 team requests waiting</span><b>Review →</b></div>
+          <div class="li"><span>4 coaches not invited yet</span><b>Invite →</b></div>
+          <div class="li"><span>3 practices with no coach this week</span><b>Assign →</b></div>
+        </div></div>
+      <div class="card"><div class="h" style="font-size:28px;margin-bottom:12px">Quick actions</div>
+        <div class="qa"><div>Add player<small>Then “Do another”</small></div><div>Place on team<small>Fee billed automatically</small></div><div>Sponsor a player<small>Credits open invoices</small></div><div>Schedule practice<small>Repeat weekly</small></div></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="row" style="margin-bottom:14px"><div class="h" style="font-size:28px">This week</div><b style="font-size:14px">Full calendar →</b></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px">
+        <div class="stat" style="padding:12px"><div class="eyebrow">Mon 21</div><div style="font-size:13px;margin-top:8px;color:var(--t3)">Rest</div></div>
+        <div class="stat today" style="padding:12px"><div class="eyebrow">Tue 22</div><div style="font-size:13px;margin-top:8px;font-weight:700">U12 · 17:30</div><div class="good" style="font-size:12px;font-weight:700">11 going</div></div>
+        <div class="stat" style="padding:12px"><div class="eyebrow">Wed 23</div><div style="font-size:13px;margin-top:8px;font-weight:700">U14 CJSC · 18:00</div><div style="font-size:12px;color:var(--warn);font-weight:700">No coach</div></div>
+        <div class="stat" style="padding:12px"><div class="eyebrow">Thu 24</div><div style="font-size:13px;margin-top:8px;font-weight:700">U18 Nat · 19:00</div><div style="font-size:12px;color:var(--t3)">8 going</div></div>
+        <div class="stat" style="padding:12px"><div class="eyebrow">Fri 25</div><div style="font-size:13px;margin-top:8px;color:var(--t3)">Holiday</div></div>
+        <div class="stat" style="padding:12px"><div class="eyebrow">Sat 26</div><div style="font-size:13px;margin-top:8px;font-weight:700">U12 vs Example BC</div><div style="font-size:12px;color:var(--acc);font-weight:800">GAME</div></div>
+        <div class="stat" style="padding:12px"><div class="eyebrow">Sun 27</div><div style="font-size:13px;margin-top:8px;color:var(--t3)">Rest</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

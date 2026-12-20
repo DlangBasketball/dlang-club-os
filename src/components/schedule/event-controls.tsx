@@ -11,7 +11,7 @@ import { ReasonDialog, ScopeChoice } from "@/components/club-ops/reason-dialog";
 
 type Rsvp = "going" | "maybe" | "not_going";
 
-export function RsvpButtons({ eventId, athleteId, current, label, compact, large }: { eventId: string; athleteId: string; current: Rsvp | null; label?: string; compact?: boolean; /** Bigger tap targets (home screens). */ large?: boolean }) {
+export function RsvpButtons({ eventId, athleteId, current, label, compact, large, hero }: { eventId: string; athleteId: string; current: Rsvp | null; label?: string; compact?: boolean; /** Bigger tap targets (home screens). */ large?: boolean; /** Pill buttons for the glow card on home screens. */ hero?: boolean }) {
   const router = useRouter();
   const t = useT();
   const [value, setValue] = React.useState<Rsvp | null>(current);
@@ -29,6 +29,28 @@ export function RsvpButtons({ eventId, athleteId, current, label, compact, large
     { v: "maybe", icon: <HelpCircle className="h-3.5 w-3.5" />, text: t("rsvpButtons.maybe"), on: "bg-warning-soft text-warning border-warning" },
     { v: "not_going", icon: <X className="h-3.5 w-3.5" />, text: t("rsvpButtons.notGoing"), on: "bg-danger-soft text-danger border-danger" },
   ];
+  if (hero) {
+    return (
+      <div className="space-y-2">
+        {label && (
+          <div className="flex items-center gap-2.5">
+            <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-elevated text-xs font-extrabold text-text">{label.slice(0, 1).toUpperCase()}</span>
+            <span className="flex-1 text-base font-bold text-text">{label}</span>
+            {value && <span className={cn("text-sm font-extrabold", value === "going" ? "text-success" : value === "maybe" ? "text-warning" : "text-danger")}>{opts.find((o) => o.v === value)?.text}</span>}
+          </div>
+        )}
+        <div role="group" aria-label={label ? t("rsvpButtons.groupFor", { name: label }) : t("rsvpButtons.group")} className="flex gap-2">
+          {opts.map((o) => (
+            <button key={o.v} type="button" disabled={busy} aria-pressed={value === o.v} onClick={() => pick(o.v)}
+              className={cn("btn-pill min-h-[44px] min-w-0 flex-1 whitespace-nowrap px-2 text-[13px] disabled:opacity-60", value === o.v ? "btn-pill-solid" : "btn-pill-outline")}>
+              {o.text}
+            </button>
+          ))}
+        </div>
+        {err && <p role="alert" className="text-xs text-danger">{err}</p>}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-2">
       {label && <span className="min-w-[4rem] text-sm text-ink-2">{label}</span>}

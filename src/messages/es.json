@@ -395,7 +395,8 @@
     "noChildrenHint": "Inscribe a tu hijo en un programa para añadirlo.",
     "upcomingSessions": "Próximos entrenamientos",
     "noUpcomingSessions": "No hay entrenamientos programados.",
-    "shortcuts": "Accesos directos"
+    "shortcuts": "Accesos directos",
+    "allSettled": "Todo pagado"
   },
   "registration": {
     "secure": "Inscripción segura",
@@ -15107,7 +15108,8 @@
     "title": "Próximos",
     "needReply": "{count, plural, one {# respuesta pendiente} other {# respuestas pendientes}}",
     "empty": "No hay entrenamientos ni partidos en las próximas dos semanas.",
-    "fullSchedule": "Calendario completo"
+    "fullSchedule": "Calendario completo",
+    "later": "Después"
   },
   "rosterSync": {
     "title": "Plantillas → socios del club",
@@ -15133,6 +15135,34 @@
   },
   "coachHome": {
     "schedulePractice": "Programar entrenamiento",
-    "addEvent": "Añadir partido o evento"
+    "addEvent": "Añadir partido o evento",
+    "nextUp": "Próximo",
+    "noReply": "Sin respuesta",
+    "open": "Abrir",
+    "messageTeam": "Escribir al equipo"
+  },
+  "adminToday": {
+    "title": "El club hoy",
+    "members": "Miembros",
+    "membersHint": "Cuotas activas",
+    "collected": "Cobrado",
+    "outstanding": "Pendiente",
+    "sponsored": "Patrocinado",
+    "sponsoredHint": "{currency} · {count, plural, one {# jugador} other {# jugadores}}",
+    "week": "Esta semana",
+    "fullCalendar": "Calendario completo",
+    "nothing": "Nada previsto",
+    "more": "+{count} más",
+    "quick": {
+      "title": "Acciones rápidas",
+      "addPlayer": "Añadir jugador",
+      "addPlayerHint": "Nuevo jugador y familia",
+      "placeOnTeam": "Asignar a equipo",
+      "placeOnTeamHint": "Cuota y pago se crean solos",
+      "sponsor": "Patrocinar jugador",
+      "sponsorHint": "Abona sus facturas abiertas",
+      "schedule": "Programar entrenamiento",
+      "scheduleHint": "Entrenamientos semanales"
+    }
   }
 }

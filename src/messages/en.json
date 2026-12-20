@@ -395,7 +395,8 @@
     "noChildrenHint": "Register for a program to add your child.",
     "upcomingSessions": "Upcoming sessions",
     "noUpcomingSessions": "No upcoming sessions scheduled.",
-    "shortcuts": "Shortcuts"
+    "shortcuts": "Shortcuts",
+    "allSettled": "All settled"
   },
   "registration": {
     "secure": "Secure registration",
@@ -15107,7 +15108,8 @@
     "title": "Next up",
     "needReply": "{count, plural, one {# reply needed} other {# replies needed}}",
     "empty": "No trainings or games in the next two weeks.",
-    "fullSchedule": "Full schedule"
+    "fullSchedule": "Full schedule",
+    "later": "Coming up"
   },
   "rosterSync": {
     "title": "Team rosters → club membership",
@@ -15133,6 +15135,34 @@
   },
   "coachHome": {
     "schedulePractice": "Schedule practice",
-    "addEvent": "Add game or event"
+    "addEvent": "Add game or event",
+    "nextUp": "Next up",
+    "noReply": "No reply",
+    "open": "Open",
+    "messageTeam": "Message team"
+  },
+  "adminToday": {
+    "title": "Club today",
+    "members": "Members",
+    "membersHint": "Active club memberships",
+    "collected": "Collected",
+    "outstanding": "Outstanding",
+    "sponsored": "Sponsored",
+    "sponsoredHint": "{currency} · {count, plural, one {# player} other {# players}}",
+    "week": "This week",
+    "fullCalendar": "Full calendar",
+    "nothing": "Nothing planned",
+    "more": "+{count} more",
+    "quick": {
+      "title": "Quick actions",
+      "addPlayer": "Add player",
+      "addPlayerHint": "New player and family",
+      "placeOnTeam": "Place on team",
+      "placeOnTeamHint": "Membership and fee follow automatically",
+      "sponsor": "Sponsor a player",
+      "sponsorHint": "Credits their open invoices",
+      "schedule": "Schedule practice",
+      "scheduleHint": "Weekly team trainings"
+    }
   }
 }

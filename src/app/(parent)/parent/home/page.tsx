@@ -5,49 +5,39 @@ import { getParentDashboard } from "@/lib/data/parent";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getI18n } from "@/lib/i18n/server";
 import { InstallAppPrompt } from "@/components/pwa/install-app-prompt";
+import { HomeHeader, NumberTile, dayLabel } from "@/components/athletic/home-header";
 import { NextUpRsvp } from "@/components/schedule/next-up-rsvp";
 
 export default async function ParentHomePage() {
-  const [user, { data, error }, { t, f }] = await Promise.all([getSessionUser(), getParentDashboard(), getI18n()]);
+  const [user, { data, error }, { t, f, ctx }] = await Promise.all([getSessionUser(), getParentDashboard(), getI18n()]);
   if (error) return (<div className="animate-fade-up"><PageHeader title={t("nav.home")} /><ErrorState title={t("dashboard.loadError")} message={error} /></div>);
   const d = data!;
   const first = user?.fullName?.split(" ")[0] ?? t("dashboard.greetingFallback");
 
   return (
     <div className="animate-fade-up space-y-6">
-      <div><p className="text-sm text-ink-3">{t("dashboard.welcome")}</p><h1 className="text-2xl font-extrabold">{t("dashboard.greeting", { name: first })}</h1></div>
+      <HomeHeader eyebrow={dayLabel(new Date(), ctx.intlLocale, f.timeZone)} title={t("dashboard.greeting", { name: first })} />
 
       <NextUpRsvp />
 
-      <InstallAppPrompt variant="banner" />
+      <Link href="/parent/invoices" className="card-tile block p-5 transition-colors hover:border-border-strong">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="athletic-eyebrow">{t("parentHome.balanceDue")}</p>
+            <p className="athletic-num mt-2 text-[44px] text-text">{f.money(d.openInvoices.balance)}</p>
+          </div>
+          {d.openInvoices.balance > 0
+            ? <span className="pill-tag bg-warning-soft text-warning">{t("parentHome.openInvoices", { count: d.openInvoices.count })}</span>
+            : <span className="pill-tag bg-success-soft text-success">{t("parentHome.allSettled")}</span>}
+        </div>
+      </Link>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Link href="/parent/invoices" className="block">
-          <Card className="bg-radial-maroon transition active:scale-[0.99]">
-            <CardBody>
-              <p className="text-xs uppercase tracking-wide text-ink-3">{t("parentHome.balanceDue")}</p>
-              <p className="mt-1 tnum text-2xl font-semibold">{f.money(d.openInvoices.balance)}</p>
-              <p className="mt-1 text-xs text-ink-3">{t("parentHome.openInvoices", { count: d.openInvoices.count })}</p>
-            </CardBody>
-          </Card>
-        </Link>
-        <Link href="/parent/notifications" className="block">
-          <Card className="transition active:scale-[0.99] hover:border-maroon/40">
-            <CardBody>
-              <p className="text-xs uppercase tracking-wide text-ink-3">{t("parentHome.notifications")}</p>
-              <p className="mt-1 text-2xl font-semibold">{d.unreadNotifications}</p>
-              <p className="mt-1 text-xs text-ink-3">{t("parentHome.unread")}</p>
-            </CardBody>
-          </Card>
-        </Link>
-        <Card>
-          <CardBody>
-            <p className="text-xs uppercase tracking-wide text-ink-3">{t("parentHome.activeRegistrations")}</p>
-            <p className="mt-1 text-2xl font-semibold">{d.activeRegistrations}</p>
-            <p className="mt-1 text-xs text-ink-3">{t("parentHome.documentsOnFile", { count: d.documentCount })}</p>
-          </CardBody>
-        </Card>
+      <div className="grid grid-cols-2 gap-3">
+        <NumberTile label={t("parentHome.notifications")} value={d.unreadNotifications} hint={t("parentHome.unread")} href="/parent/notifications" />
+        <NumberTile label={t("parentHome.activeRegistrations")} value={d.activeRegistrations} hint={t("parentHome.documentsOnFile", { count: d.documentCount })} />
       </div>
+
+      <InstallAppPrompt variant="banner" />
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-ink-2">{t("parentHome.myChildren")}</h2>

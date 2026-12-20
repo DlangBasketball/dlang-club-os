@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Barlow_Condensed, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { getTenant } from "@/lib/tenant/server";
 import { TenantProvider } from "@/lib/tenant/context";
@@ -30,6 +30,14 @@ const fontUi = Geist({
   variable: "--font-geist",
   display: "swap",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+});
+// Athletic display face: heavy condensed capitals for page titles and big numbers.
+const fontCondensed = Barlow_Condensed({
+  subsets: ["latin", "latin-ext"],
+  weight: ["700", "800", "900"],
+  variable: "--font-condensed",
+  display: "swap",
+  fallback: ["Arial Narrow", "system-ui", "sans-serif"],
 });
 const fontMono = Geist_Mono({
   subsets: ["latin", "latin-ext"],
@@ -87,7 +95,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={siteDoc?.lang ?? i18n.catalogLocale}
       dir={siteDoc?.dir ?? i18n.dir}
-      className={`${fontDisplay.variable} ${fontUi.variable} ${fontMono.variable}${dark ? " dark" : ""}`}
+      className={`${fontDisplay.variable} ${fontUi.variable} ${fontCondensed.variable} ${fontMono.variable}${dark ? " dark" : ""}`}
       style={{ ...cssVars, colorScheme: dark ? "dark" : "light" }}
       data-theme={dark ? "dark" : "light"}
       data-tenant={tenant.slug}

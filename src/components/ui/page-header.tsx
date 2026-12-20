@@ -19,7 +19,7 @@ export function PageHeader({
         {eyebrow && (
           <div className="mb-1.5 text-xs tracking-[0.04em] text-text-muted">{eyebrow}</div>
         )}
-        <h1 className="text-balance font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] text-text sm:text-[32px]">
+        <h1 className="athletic-title text-balance text-[34px] text-text sm:text-[44px]">
           {title}
         </h1>
         {description && (

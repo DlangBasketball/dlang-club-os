@@ -395,7 +395,8 @@
     "noChildrenHint": "Inscrivez votre enfant à un programme pour l'ajouter.",
     "upcomingSessions": "Prochains entraînements",
     "noUpcomingSessions": "Aucun entraînement prévu.",
-    "shortcuts": "Raccourcis"
+    "shortcuts": "Raccourcis",
+    "allSettled": "Tout est réglé"
   },
   "registration": {
     "secure": "Inscription sécurisée",
@@ -15107,7 +15108,8 @@
     "title": "À venir",
     "needReply": "{count, plural, one {# réponse attendue} other {# réponses attendues}}",
     "empty": "Aucun entraînement ni match dans les deux prochaines semaines.",
-    "fullSchedule": "Tout le planning"
+    "fullSchedule": "Tout le planning",
+    "later": "Ensuite"
   },
   "rosterSync": {
     "title": "Effectifs → membres du club",
@@ -15133,6 +15135,34 @@
   },
   "coachHome": {
     "schedulePractice": "Planifier un entraînement",
-    "addEvent": "Ajouter un match ou événement"
+    "addEvent": "Ajouter un match ou événement",
+    "nextUp": "À venir",
+    "noReply": "Sans réponse",
+    "open": "Ouvrir",
+    "messageTeam": "Écrire à l'équipe"
+  },
+  "adminToday": {
+    "title": "Le club aujourd'hui",
+    "members": "Membres",
+    "membersHint": "Cotisations actives",
+    "collected": "Encaissé",
+    "outstanding": "À encaisser",
+    "sponsored": "Sponsorisé",
+    "sponsoredHint": "{currency} · {count, plural, one {# joueur} other {# joueurs}}",
+    "week": "Cette semaine",
+    "fullCalendar": "Calendrier complet",
+    "nothing": "Rien de prévu",
+    "more": "+{count} de plus",
+    "quick": {
+      "title": "Actions rapides",
+      "addPlayer": "Ajouter un joueur",
+      "addPlayerHint": "Nouveau joueur et famille",
+      "placeOnTeam": "Placer dans une équipe",
+      "placeOnTeamHint": "Cotisation et frais suivent automatiquement",
+      "sponsor": "Sponsoriser un joueur",
+      "sponsorHint": "Crédite ses factures ouvertes",
+      "schedule": "Planifier un entraînement",
+      "scheduleHint": "Entraînements hebdomadaires"
+    }
   }
 }

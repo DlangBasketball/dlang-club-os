@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { KpiCards, KpiCardsSkeleton } from "@/components/dashboard/kpi-cards";
 import { QuickActions } from "@/components/dashboard/quick-actions";
@@ -13,9 +12,9 @@ import { UpcomingSessions, UpcomingSessionsSkeleton } from "@/components/dashboa
 import { RegistrationSummary, RegistrationSummarySkeleton } from "@/components/dashboard/registration-summary";
 import { RecentPayments, RecentPaymentsSkeleton } from "@/components/dashboard/recent-payments";
 import { FinanceOverview, FinanceOverviewSkeleton } from "@/components/dashboard/finance-overview";
-import { CoverImage } from "@/components/media/cover-image";
-import { getOrgCover } from "@/lib/media/server";
-import { getTranslations } from "@/lib/i18n/server";
+import { getI18n } from "@/lib/i18n/server";
+import { HomeHeader, dayLabel } from "@/components/athletic/home-header";
+import { AdminQuickTiles, ClubPulse, WeekStrip } from "@/components/athletic/admin-today";
 import { SelectionRevenueCard } from "@/components/selection/revenue-card";
 import { PlacementsDashboardCard } from "@/components/alumni/placements-card";
 import { TeamAttendanceDashboard } from "@/components/attendance/admin/dashboard-cards";
@@ -23,24 +22,28 @@ import { BookingDashboardCard } from "@/components/booking/admin/dashboard-card"
 import { NeedsYouCard } from "@/components/teams/needs-you-card";
 
 export default async function DashboardPage() {
-  const [user, t] = await Promise.all([getSessionUser(), getTranslations()]);
-  const firstName = user?.fullName?.split(" ")[0] ?? null;
-  const cover = await getOrgCover(user?.orgId);
+  const [user, { t, f, ctx }] = await Promise.all([getSessionUser(), getI18n()]);
   const isAdmin = !!user?.roles.includes("admin");
 
   return (
     <div className="animate-fade-up space-y-8">
-      <CoverImage
-        cover={cover}
-        variant="subtle"
-        eyebrow={t("media.dashboard.welcomeBack")}
-        title={firstName ? t("media.dashboard.greeting", { name: firstName }) : t("media.dashboard.greetingAnonymous")}
-        edit={isAdmin && user?.orgId ? { target: "org", id: user.orgId, canUseLibrary: true } : null}
-      >
-        <Link href="/admin/families"><Button><Plus className="h-4 w-4" /> {t("media.dashboard.addFamily")}</Button></Link>
-      </CoverImage>
+      <HomeHeader
+        eyebrow={dayLabel(new Date(), ctx.intlLocale, f.timeZone)}
+        title={t("adminToday.title")}
+        actions={<>
+          <Link href="/admin/families" className="btn-pill btn-pill-outline min-h-[44px]">{t("media.dashboard.addFamily")}</Link>
+          {isAdmin && <Link href="/admin/athletes/new" className="btn-pill btn-pill-brand min-h-[44px]"><Plus className="h-4 w-4" aria-hidden /> {t("adminToday.quick.addPlayer")}</Link>}
+        </>}
+      />
 
-      {isAdmin && <Suspense fallback={null}><NeedsYouCard href="/admin/approvals#needs-you" /></Suspense>}
+      <Suspense fallback={<KpiCardsSkeleton />}><ClubPulse /></Suspense>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {isAdmin && <Suspense fallback={null}><NeedsYouCard href="/admin/approvals#needs-you" /></Suspense>}
+        {isAdmin && <AdminQuickTiles />}
+      </div>
+
+      <Suspense fallback={null}><WeekStrip /></Suspense>
 
       {/* Shortcuts: everyday jumps, filtered by role and plan */}
       <Suspense fallback={null}>
