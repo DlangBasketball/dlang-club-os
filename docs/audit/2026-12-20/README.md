@@ -78,15 +78,16 @@ See `fixes/` for files, tests and rollback of each item.
 ### Regression results (local staging, final combined build)
 - `npx tsc --noEmit`: pass.
 - `npm run build`: pass.
-- Unit tests: see §6.
+- Unit tests (`npx vitest run`): 1,682/1,682 pass.
 - i18n strict check: 0 errors, 0 warnings.
-- DB suite: see §6.
+- DB suite (`scripts/db-test.sh`): 79 suites, 6,245 assertions, 111 migrations, all pass. Includes cross-tenant denial tests for every new table and policy.
 - Click-through tests:
   - Parent, coach and admin homes: 34/34.
   - Sponsorship, fees, back button and archived teams: 18/18.
   - Coach club visibility: 13/13 in English and 13/13 in French.
   - Coach walkthrough: functional steps pass. The "listed on team page / parent calendar" checks depend on the test date window.
-- Security review of the full diff: no blockers.
+- Security review of the full diff: no blockers. Its should-fix item (dropped medical updates) is fixed. Known low risk: the public forms can reveal whether an e-mail already has an account (consider rate limiting).
+- Not clicked through in the browser: the new "please sign in" prompt on the multi-step camp form. It is covered by 71 database assertions and unit tests.
 
 ## 4. Production changes already made (founder-approved)
 - 2026-12-20: demo programme "Winter Skills Clinic" archived and hidden (0 registrations). Audit row written. It can be restored.
