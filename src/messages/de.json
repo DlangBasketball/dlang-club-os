@@ -9840,7 +9840,9 @@
       "publicPage": "Öffentliche Bewerbungsseite",
       "approvalRequired": "Freigabe durch Trainer",
       "nonMembersWelcome": "Auch für Nichtmitglieder",
-      "manageLink": "Bewerbungen & Pakete"
+      "manageLink": "Bewerbungen & Pakete",
+      "archived": "Archiviert ({count})",
+      "archivedBadge": "Archiviert"
     },
     "setup": {
       "title": "Einrichtung",

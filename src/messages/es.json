@@ -9840,7 +9840,9 @@
       "publicPage": "Página pública de solicitud",
       "approvalRequired": "Aprobación del entrenador",
       "nonMembersWelcome": "Abierto a no socios",
-      "manageLink": "Solicitudes y paquetes"
+      "manageLink": "Solicitudes y paquetes",
+      "archived": "Archivados ({count})",
+      "archivedBadge": "Archivado"
     },
     "setup": {
       "title": "Configuración",

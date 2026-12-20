@@ -15,7 +15,10 @@ export async function generateMetadata() {
 export default async function SelectionProgramsPage() {
   const [me, { t, f }] = await Promise.all([getSessionUser(), getI18n()]);
   if (!me?.orgId) redirect("/admin/dashboard");
-  const [programs, stats] = await Promise.all([getSelectionPrograms(me.orgId), getProgramStats(null)]);
+  const [all, stats] = await Promise.all([getSelectionPrograms(me.orgId), getProgramStats(null)]);
+  // Archived programmes leave the main list; they stay reachable below.
+  const programs = all.filter((p) => p.status !== "archived");
+  const archived = all.filter((p) => p.status === "archived");
   const byId = new Map(stats.data.map((s) => [s.programId, s]));
   return (
     <div className="animate-fade-up space-y-6">
@@ -48,6 +51,21 @@ export default async function SelectionProgramsPage() {
             );
           })}
         </div>
+      )}
+      {archived.length > 0 && (
+        <section aria-labelledby="sel-archived" className="space-y-2">
+          <h2 id="sel-archived" className="text-sm font-semibold text-text-muted">{t("selection.admin.archived", { count: archived.length })}</h2>
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {archived.map((p) => (
+              <li key={p.id}>
+                <Link href={`/admin/selection/${p.id}`} className="flex min-h-11 items-center justify-between px-4 text-sm text-text-muted hover:text-text">
+                  <span>{p.name}</span>
+                  <Badge tone="neutral">{t("selection.admin.archivedBadge")}</Badge>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

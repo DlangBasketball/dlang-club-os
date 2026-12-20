@@ -9840,7 +9840,9 @@
       "publicPage": "Page de candidature publique",
       "approvalRequired": "Validation par l'entraîneur",
       "nonMembersWelcome": "Ouvert aux non-membres",
-      "manageLink": "Candidatures et forfaits"
+      "manageLink": "Candidatures et forfaits",
+      "archived": "Archivés ({count})",
+      "archivedBadge": "Archivé"
     },
     "setup": {
       "title": "Configuration",

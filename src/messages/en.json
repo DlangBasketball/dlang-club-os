@@ -9840,7 +9840,9 @@
       "publicPage": "Public application page",
       "approvalRequired": "Coach approval",
       "nonMembersWelcome": "Non-members can apply",
-      "manageLink": "Applications & packages"
+      "manageLink": "Applications & packages",
+      "archived": "Archived ({count})",
+      "archivedBadge": "Archived"
     },
     "setup": {
       "title": "Set-up",
