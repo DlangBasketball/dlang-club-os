@@ -40,7 +40,7 @@ export function PersonDialog({ title, busy, onClose, children }: { title: string
         className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 text-left shadow-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 id={id} className="font-display text-lg font-medium text-text">{title}</h3>
+        <h3 id={id} className="font-display text-lg font-bold text-text">{title}</h3>
         {children}
       </div>
     </div>

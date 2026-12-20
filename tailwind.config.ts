@@ -119,7 +119,7 @@ const config: Config = {
         "on-accent": token("brand-accent-contrast"),
       },
       fontFamily: {
-        display: ["var(--font-display)"],
+        display: ["var(--font-heading)"],
         sans: ["var(--font-ui)"],
         mono: ["var(--font-mono)"],
       },
@@ -147,7 +147,7 @@ const config: Config = {
       transitionTimingFunction: { "out-expo": "var(--ease-out)" },
       keyframes: {
         "fade-up": {
-          from: { opacity: "0", transform: "translateY(8px)" },
+          from: { opacity: "0", transform: "translateY(4px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
@@ -165,7 +165,7 @@ const config: Config = {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "fade-up": "fade-up 0.18s cubic-bezier(0.16, 1, 0.3, 1) both",
         "fade-in": "fade-in 0.2s ease-out both",
         "slide-in-left": "slide-in-left 0.25s cubic-bezier(0.16, 1, 0.3, 1) both",
         // RTL drawers enter from the other side (dir="rtl" on <html>).

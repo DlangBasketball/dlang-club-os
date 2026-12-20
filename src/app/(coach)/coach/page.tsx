@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Bell, CalendarDays, CalendarClock, CheckSquare, ChevronRight, ClipboardCheck, ClipboardList, MapPin, NotebookPen, Timer } from "lucide-react";
-import { PageHeader, Card, CardHeader, CardTitle, CardBody, Badge, EmptyState, statusTone } from "@/components/ui";
+import { Bell, CalendarPlus, CalendarRange, CalendarDays, CalendarClock, CheckSquare, ChevronRight, ClipboardCheck, ClipboardList, MapPin, NotebookPen, Timer } from "lucide-react";
+import { PageHeader, Card, CardHeader, CardTitle, CardBody, Badge, EmptyState, statusTone, buttonVariants } from "@/components/ui";
 import { ClockWidget } from "@/components/staff/clock-widget";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getI18n } from "@/lib/i18n/server";
@@ -59,7 +59,11 @@ export default async function CoachHomePage() {
 
   return (
     <div className="animate-fade-up space-y-5">
-      <PageHeader title={first ? t("staff.dashboard.greeting", { name: first }) : t("staff.dashboard.greetingAnon")} description={t("staff.dashboard.description")} />
+      <PageHeader title={first ? t("staff.dashboard.greeting", { name: first }) : t("staff.dashboard.greetingAnon")} description={t("staff.dashboard.description")}
+        actions={<div className="flex flex-wrap gap-2">
+          <Link href="/coach/team/weekly" className={buttonVariants({ size: "sm" })}><CalendarRange className="h-4 w-4" aria-hidden /> {t("coachHome.schedulePractice")}</Link>
+          <Link href="/coach/team/events/new" className={buttonVariants({ size: "sm", variant: "secondary" })}><CalendarPlus className="h-4 w-4" aria-hidden /> {t("coachHome.addEvent")}</Link>
+        </div>} />
       <Suspense fallback={null}><NeedsYouCard href="/coach/approvals#needs-you" /></Suspense>
 
       <Card>

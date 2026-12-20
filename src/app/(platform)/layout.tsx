@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function PlatformLayout({ children }: { children: React.ReactNode }) {
   const admin = await requirePlatformAdmin();
   return (
-    <div className="grain min-h-dvh bg-bg lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-dvh bg-bg lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="border-b border-line bg-bg-secondary p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-b-0 lg:border-r lg:p-5">
         <div className="mb-4 flex items-center gap-2.5 lg:mb-8">
           <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[#C19A45]/40 bg-[#C19A45]/10">

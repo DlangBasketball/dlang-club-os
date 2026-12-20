@@ -2958,7 +2958,8 @@
       "paid": "Payé",
       "credits": "Avoirs",
       "outstanding": "Impayé",
-      "empty": "Pas encore de factures."
+      "empty": "Pas encore de factures.",
+      "sponsored": "Sponsorisé"
     },
     "ledger": {
       "title": "Historique des opérations",
@@ -3193,6 +3194,15 @@
       "futureMonth": "Un mois futur ne peut pas être payé.",
       "noRate": "Définissez d’abord un tarif pour cet·te entraîneur·e.",
       "nothingToPay": "Rien à payer pour ce mois."
+    },
+    "sponsored": {
+      "title": "Joueurs sponsorisés",
+      "subtitle": "Montant pris en charge par le club pour les joueurs sponsorisés (notes de crédit, lignes offertes). Pas une recette.",
+      "report": "Rapport des sponsorings",
+      "empty": "Aucun sponsoring enregistré.",
+      "player": "Joueur",
+      "entries": "Écritures",
+      "amount": "Sponsorisé"
     }
   },
   "development": {
@@ -9795,7 +9805,8 @@
       "notSponsored": "Ce joueur n'est pas sponsorisé.",
       "notFound": "Joueur introuvable.",
       "saveFailed": "Le sponsoring n'a pas pu être enregistré. Veuillez réessayer."
-    }
+    },
+    "fromHint": "Laissez vide pour couvrir toute la saison. Une date de début exclut les factures d'activités commencées avant."
   },
   "selection": {
     "statuses": {
@@ -10231,7 +10242,10 @@
       "newDescription": "Les équipes conviennent à tous les sports : nommez-les comme votre club.",
       "programme": "Programme (facultatif)",
       "noProgramme": "Aucun programme",
-      "programmeHint": "Liez l'équipe à un programme, par exemple un programme de sélection (EYBL), pour la facturation et les effectifs. Une équipe de programme sans saison rejoint la saison du programme."
+      "programmeHint": "Liez l'équipe à un programme, par exemple un programme de sélection (EYBL), pour la facturation et les effectifs. Une équipe de programme sans saison rejoint la saison du programme.",
+      "seasonFee": "Cotisation de saison",
+      "seasonFeeNone": "Aucune",
+      "seasonFeeHint": "Les joueurs placés dans cette équipe deviennent membres du club pour la saison. La famille reçoit une facture, répartie en mensualités. Personne n'est débité automatiquement. Laissez vide pour aucune cotisation."
     },
     "team": {
       "programme": "Programme : {name}"
@@ -15086,5 +15100,37 @@
       "update": "Mettre à jour les infos médicales",
       "logged": "Pour la sécurité de votre enfant, chaque modification médicale est enregistrée avec la date et l’heure."
     }
+  },
+  "nextUp": {
+    "title": "À venir",
+    "needReply": "{count, plural, one {# réponse attendue} other {# réponses attendues}}",
+    "empty": "Aucun entraînement ni match dans les deux prochaines semaines.",
+    "fullSchedule": "Tout le planning"
+  },
+  "rosterSync": {
+    "title": "Effectifs → membres du club",
+    "hint": "Chaque joueur d'une équipe avec une cotisation devient membre du club pour la saison. Vérifiez d'abord : rien ne change avant de cliquer sur Lier.",
+    "check": "Vérifier les effectifs",
+    "link": "{count, plural, one {Lier # joueur} other {Lier # joueurs}}",
+    "linked": "{count, plural, =0 {Rien de nouveau à lier.} one {# joueur lié à l'adhésion.} other {# joueurs liés à l'adhésion.}}",
+    "failed": "Serveur injoignable. Réessayez.",
+    "empty": "Aucun joueur dans les équipes actives.",
+    "willBill": "Deviendra membre · {amount}",
+    "willLinkFree": "Deviendra membre · sans nouvelle facture",
+    "never": "Les factures sont seulement envoyées. Personne n'est débité automatiquement, et un joueur déjà membre n'est jamais facturé deux fois.",
+    "actions": {
+      "created": "Lié",
+      "already_member": "Membre",
+      "no_fee_set": "Équipe sans cotisation",
+      "no_season": "Équipe sans saison",
+      "no_family": "Aucune famille liée",
+      "season_over": "Saison terminée",
+      "not_found": "Introuvable",
+      "failed": "Échec"
+    }
+  },
+  "coachHome": {
+    "schedulePractice": "Planifier un entraînement",
+    "addEvent": "Ajouter un match ou événement"
   }
 }

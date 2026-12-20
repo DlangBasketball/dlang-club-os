@@ -63,7 +63,7 @@ export function NotificationBell({ initial, viewAllHref }: { initial: { items: N
       {open && (
         <div role="dialog" aria-label={t("shell.notifications")} className="absolute end-0 top-full z-50 mt-2 w-[360px] max-w-[calc(100vw-2rem)] animate-fade-up overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
           <div className="flex items-center justify-between border-b border-border bg-bg-secondary px-4 py-3">
-            <span className="font-display text-base font-medium text-text">{t("shell.notifications")}</span>
+            <span className="font-display text-base font-bold text-text">{t("shell.notifications")}</span>
             {unread > 0 && <button onClick={onReadAll} className="touch-target -me-2 flex items-center gap-1 rounded px-2 text-xs text-text-muted hover:text-text focus-visible:outline-none focus-visible:shadow-focus"><Check className="h-3.5 w-3.5" aria-hidden /> {t("shell.markAllRead")}</button>}
           </div>
           <div className="max-h-[60vh] overflow-y-auto">

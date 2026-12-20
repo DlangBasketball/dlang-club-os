@@ -23,7 +23,7 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <h3 className="font-display text-lg font-medium text-text">{title}</h3>
+      <h3 className="font-display text-lg font-bold text-text">{title}</h3>
       {description && (
         <p className="mt-1.5 max-w-sm text-sm text-text-muted">{description}</p>
       )}

@@ -61,7 +61,7 @@ export async function UpsellScreen({
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface-elevated text-text-muted">
               <Lock className="h-5 w-5" aria-hidden />
             </span>
-            <h1 className="font-display text-2xl font-medium text-text">{t("upgrades.gate.askAdminTitle")}</h1>
+            <h1 className="font-display text-2xl font-bold text-text">{t("upgrades.gate.askAdminTitle")}</h1>
             <p className="text-sm text-text-muted">{keys.map(name).join(" · ")}</p>
             <p className="text-sm text-text-muted">{t("upgrades.gate.askAdmin")}</p>
           </CardBody>
@@ -128,7 +128,7 @@ function FeatureUpsellCard({
             <Badge tone="premium">{t("upgrades.gate.eyebrow")}</Badge>
             {def && <span className="text-xs text-text-muted">{t.dynamic(`upgrades.categories.${def.category}`)}</span>}
           </div>
-          <h1 className="font-display text-2xl font-medium text-text sm:text-3xl">{t("upgrades.gate.lockedTitle", { feature: labels.name })}</h1>
+          <h1 className="font-display text-2xl font-bold text-text sm:text-3xl">{t("upgrades.gate.lockedTitle", { feature: labels.name })}</h1>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-text-muted">{t("upgrades.gate.whatItDoes")}</h2>
@@ -146,7 +146,7 @@ function FeatureUpsellCard({
           {state === "unavailable" && <p className="text-sm text-text-muted">{t("upgrades.gate.unavailable")}</p>}
           {labels.price && (state === "available" || state === "upgrade") && (
             <p className="text-sm text-text">
-              <span className="font-display text-xl font-medium">{t("upgrades.gate.price", { price: labels.price })}</span>
+              <span className="font-display text-xl font-bold">{t("upgrades.gate.price", { price: labels.price })}</span>
               <span className="block text-xs text-text-muted">{t("upgrades.gate.priceNote")}</span>
             </p>
           )}

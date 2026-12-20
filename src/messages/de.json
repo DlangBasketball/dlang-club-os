@@ -2958,7 +2958,8 @@
       "paid": "Bezahlt",
       "credits": "Guthaben",
       "outstanding": "Offen",
-      "empty": "Noch keine Rechnungen."
+      "empty": "Noch keine Rechnungen.",
+      "sponsored": "Gesponsert"
     },
     "ledger": {
       "title": "Buchungsverlauf",
@@ -3193,6 +3194,15 @@
       "futureMonth": "Ein zukünftiger Monat kann nicht bezahlt werden.",
       "noRate": "Legen Sie zuerst einen Ansatz für diese/n Trainer/in fest.",
       "nothingToPay": "Für diesen Monat ist nichts zu bezahlen."
+    },
+    "sponsored": {
+      "title": "Gesponserte Spieler",
+      "subtitle": "Betrag, den der Club für gesponserte Spieler übernimmt (Gutschriften, erlassene Positionen). Keine Einnahme.",
+      "report": "Sponsoring-Bericht",
+      "empty": "Noch keine Sponsorings erfasst.",
+      "player": "Spieler",
+      "entries": "Buchungen",
+      "amount": "Gesponsert"
     }
   },
   "development": {
@@ -9795,7 +9805,8 @@
       "notSponsored": "Dieser Spieler wird nicht gesponsert.",
       "notFound": "Spieler nicht gefunden.",
       "saveFailed": "Das Sponsoring konnte nicht gespeichert werden. Bitte erneut versuchen."
-    }
+    },
+    "fromHint": "Leer lassen, um die ganze Saison abzudecken. Ein Startdatum schliesst Rechnungen für früher begonnene Aktivitäten aus."
   },
   "selection": {
     "statuses": {
@@ -10231,7 +10242,10 @@
       "newDescription": "Teams passen zu jeder Sportart: Benennen Sie sie so, wie Ihr Verein es tut.",
       "programme": "Programm (optional)",
       "noProgramme": "Kein Programm",
-      "programmeHint": "Verknüpfen Sie das Team mit einem Programm, etwa einem Auswahlprogramm (EYBL), für Rechnungen und Kader. Ein Programmteam ohne Saison kommt in die Saison des Programms."
+      "programmeHint": "Verknüpfen Sie das Team mit einem Programm, etwa einem Auswahlprogramm (EYBL), für Rechnungen und Kader. Ein Programmteam ohne Saison kommt in die Saison des Programms.",
+      "seasonFee": "Saison-Mitgliederbeitrag",
+      "seasonFeeNone": "Kein Beitrag",
+      "seasonFeeHint": "Spieler in diesem Team werden für die Saison Clubmitglieder. Die Familie erhält eine Rechnung in Monatsraten. Niemand wird automatisch belastet. Leer lassen für keinen Beitrag."
     },
     "team": {
       "programme": "Programm: {name}"
@@ -15086,5 +15100,37 @@
       "update": "Medizinische Angaben aktualisieren",
       "logged": "Zur Sicherheit deines Kindes wird jede medizinische Änderung mit Zeitstempel protokolliert."
     }
+  },
+  "nextUp": {
+    "title": "Als Nächstes",
+    "needReply": "{count, plural, one {# Antwort offen} other {# Antworten offen}}",
+    "empty": "Keine Trainings oder Spiele in den nächsten zwei Wochen.",
+    "fullSchedule": "Ganzer Plan"
+  },
+  "rosterSync": {
+    "title": "Teamkader → Clubmitgliedschaft",
+    "hint": "Jeder Spieler eines Teams mit Saisonbeitrag wird Clubmitglied für die Saison. Zuerst prüfen: Erst mit «Verknüpfen» ändert sich etwas.",
+    "check": "Kader prüfen",
+    "link": "{count, plural, one {# Spieler verknüpfen} other {# Spieler verknüpfen}}",
+    "linked": "{count, plural, =0 {Nichts Neues zu verknüpfen.} one {# Spieler mit der Mitgliedschaft verknüpft.} other {# Spieler mit der Mitgliedschaft verknüpft.}}",
+    "failed": "Server nicht erreichbar. Bitte erneut versuchen.",
+    "empty": "Keine Spieler in aktiven Teams.",
+    "willBill": "Wird Mitglied · {amount}",
+    "willLinkFree": "Wird Mitglied · keine neue Rechnung",
+    "never": "Rechnungen werden nur versendet. Niemand wird automatisch belastet, und ein bestehendes Mitglied wird nie doppelt verrechnet.",
+    "actions": {
+      "created": "Verknüpft",
+      "already_member": "Mitglied",
+      "no_fee_set": "Team ohne Beitrag",
+      "no_season": "Team ohne Saison",
+      "no_family": "Keine Familie",
+      "season_over": "Saison vorbei",
+      "not_found": "Nicht gefunden",
+      "failed": "Fehlgeschlagen"
+    }
+  },
+  "coachHome": {
+    "schedulePractice": "Training planen",
+    "addEvent": "Spiel oder Termin hinzufügen"
   }
 }

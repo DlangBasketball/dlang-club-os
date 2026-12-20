@@ -178,3 +178,40 @@ export async function sendRenewalReminders(ids: string[]): Promise<CaResult<{ se
   revalidateMembership();
   return done("clubadmin.membership.remindersSent", { sent }, { count: rows?.length ?? 0 });
 }
+
+// ---------------------------------------------------------------------------
+// Team rosters -> season club membership (20250420107800)
+// ---------------------------------------------------------------------------
+export type RosterSyncItem = {
+  athleteId: string; athleteName: string; teamId: string; teamName: string;
+  action: "create" | "created" | "already_member" | "no_fee_set" | "no_season" | "no_family" | "season_over" | "not_found" | "failed";
+  fee: number | null; note: string | null;
+};
+
+function toItems(raw: unknown): RosterSyncItem[] {
+  const items = ((raw as { items?: unknown[] } | null)?.items ?? []) as Record<string, unknown>[];
+  return items.map((x) => ({
+    athleteId: String(x.athlete_id ?? ""), athleteName: String(x.athlete_name ?? ""),
+    teamId: String(x.team_id ?? ""), teamName: String(x.team_name ?? ""),
+    action: String(x.action ?? "failed") as RosterSyncItem["action"],
+    fee: x.fee === null || x.fee === undefined ? null : Number(x.fee),
+    note: typeof x.note === "string" ? x.note : null,
+  }));
+}
+
+/** Preview (nothing changes) or link every rostered player to their season membership. Admin only. */
+export async function syncTeamRosterMemberships(apply: boolean, seasonId?: string | null): Promise<CaResult<{ items: RosterSyncItem[]; created: number }>> {
+  await assertFeature("memberships");
+  const me = await requireMe(["admin"]);
+  if (!me) return fail("clubadmin.errors.forbidden");
+  if (seasonId && !uuid.safeParse(seasonId).success) return fail("clubadmin.errors.invalid");
+  const db = (await caDb()) as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
+  const { data, error } = await db.rpc("membership_sync_rosters", { p_season: seasonId ?? null, p_apply: apply === true });
+  if (error) {
+    logError("syncTeamRosterMemberships", error);
+    return fail(dbErrorKey(error.message));
+  }
+  const created = Number((data as { created?: number } | null)?.created ?? 0);
+  if (apply) revalidateMembership();
+  return done(apply ? "rosterSync.linked" : "", { items: toItems(data), created }, { count: created });
+}

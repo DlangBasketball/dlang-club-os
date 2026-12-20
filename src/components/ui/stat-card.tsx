@@ -54,7 +54,7 @@ export function StatCard({
           </span>
         )}
       </div>
-      <div className="mb-1 mt-1.5 font-display text-[30px] font-medium leading-tight tracking-[-0.02em] text-text [font-feature-settings:'tnum']">
+      <div className="mb-1 mt-1.5 font-display text-[30px] font-bold leading-tight tracking-[-0.02em] text-text [font-feature-settings:'tnum']">
         {value}
       </div>
       {hint && <div className="text-xs text-text-muted">{hint}</div>}

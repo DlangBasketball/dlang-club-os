@@ -191,6 +191,8 @@ const TeamInput = z.object({
   color: z.union([z.string().regex(/^#[0-9A-Fa-f]{6}$/), z.literal(""), z.null()]).optional().transform((v) => (v ? v : null)),
   notes: z.string().trim().max(2000).optional().transform((v) => (v ? v : null)),
   isActive: z.boolean().default(true),
+  /** Season club membership fee. Omitted: unchanged. "": none. */
+  seasonFee: z.union([z.literal(""), z.string().trim().regex(/^\d{1,7}(\.\d{1,2})?$/).transform(Number), z.number().min(0).max(1000000)]).optional(),
   /** Web address. Omitted: unchanged. "": automatic (generated from the name by the database). */
   slug: z.union([z.string().trim().regex(TEAM_SLUG_RE), z.literal("")]).optional(),
   coaches: z.array(z.object({ coachId: uuid, role: z.enum(["head", "assistant", "manager", "trainer"]) })).max(20).default([]),
@@ -236,6 +238,7 @@ export async function saveTeam(id: string | null, input: TeamInput): Promise<Act
     gender: t.gender, level: t.level, color: t.color, notes: t.notes, is_active: t.isActive,
     // Slug: the trigger trg_teams_slug keeps it automatic (follows renames) unless an admin sets one.
     ...(t.slug === undefined ? {} : { slug: t.slug || null }),
+    ...(t.seasonFee === undefined ? {} : { season_fee: t.seasonFee === "" ? null : Math.round(t.seasonFee * 100) / 100 }),
   };
   const db = await sportsDb();
   let teamId = id;
@@ -734,6 +737,8 @@ export async function setRsvp(eventId: string, athleteId: string, status: "going
   const { error } = await db.rpc("set_event_rsvp", { p_event: eventId, p_athlete: athleteId, p_status: status, p_note: note?.slice(0, 500) ?? null });
   if (error) return { ok: false, error: friendly(error.message) };
   revalidatePath("/parent/schedule");
+  revalidatePath("/parent/home");
+  revalidatePath("/player/home");
   revalidatePath("/coach/team");
   revalidatePath(`/coach/team/events/${eventId}`);
   revalidatePath(`/admin/schedule/${eventId}`);

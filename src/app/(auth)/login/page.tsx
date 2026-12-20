@@ -138,7 +138,7 @@ function LoginInner() {
                 <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-success/30 bg-success-soft text-success">
                   <MailCheck className="h-6 w-6" aria-hidden />
                 </div>
-                <h1 className="font-display text-2xl font-medium">{t("auth.checkInbox")}</h1>
+                <h1 className="font-display text-2xl font-bold">{t("auth.checkInbox")}</h1>
                 <p className="mt-2 text-sm text-text-muted">{t("auth.linkSent", { email })}</p>
                 <button
                   type="button"
@@ -150,7 +150,7 @@ function LoginInner() {
               </div>
             ) : (
               <>
-                <h1 className="font-display text-[32px] font-medium leading-tight tracking-[-0.02em]">{t("auth.signInTitle")}</h1>
+                <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">{t("auth.signInTitle")}</h1>
                 <p className="mt-1.5 text-sm text-text-muted">{t("auth.signInSubtitle")}</p>
                 <form onSubmit={onSubmit} className="mt-8 space-y-4">
                   <div>

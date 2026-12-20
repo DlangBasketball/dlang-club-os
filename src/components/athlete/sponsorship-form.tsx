@@ -97,6 +97,7 @@ export function SponsorshipFields({ target, initial, onDone }: { target: Target;
             <div>
               <Label htmlFor={`${id}-from`}>{t("sponsorship.from")}</Label>
               <Input id={`${id}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <FieldHint>{t("sponsorship.fromHint")}</FieldHint>
             </div>
             <div>
               <Label htmlFor={`${id}-until`}>{t("sponsorship.until")}</Label>

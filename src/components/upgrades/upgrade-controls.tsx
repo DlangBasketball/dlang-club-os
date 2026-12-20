@@ -78,7 +78,7 @@ function Dialog({
         className="w-full max-w-md space-y-3 rounded-t-2xl border border-border bg-surface p-5 text-left shadow-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 id={id} className="font-display text-lg font-medium text-text">
+        <h3 id={id} className="font-display text-lg font-bold text-text">
           {title}
         </h3>
         {children}
@@ -309,7 +309,7 @@ export function PlanSwitcher({
             )}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-lg font-medium text-text">{p.name}</span>
+              <span className="font-display text-lg font-bold text-text">{p.name}</span>
               {p.current && <span className="text-xs font-medium text-brand-primary">{t("upgrades.page.currentBadge")}</span>}
             </div>
             {p.price && <span className="text-sm text-text-muted">{t("upgrades.page.perMonth", { price: p.price })}</span>}

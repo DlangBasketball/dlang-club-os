@@ -54,7 +54,7 @@ export function BrandMark({
         <span className="sr-only">{displayName}</span>
       ) : (
         <div className="min-w-0 leading-tight">
-          <div className="truncate font-display text-[15px] font-medium tracking-[-0.02em] text-text">
+          <div className="truncate font-display text-[15px] font-bold tracking-[-0.02em] text-text">
             {displayName}
           </div>
           <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-text-muted" title={tag}>

@@ -5,6 +5,7 @@ import { getParentDashboard } from "@/lib/data/parent";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getI18n } from "@/lib/i18n/server";
 import { InstallAppPrompt } from "@/components/pwa/install-app-prompt";
+import { NextUpRsvp } from "@/components/schedule/next-up-rsvp";
 
 export default async function ParentHomePage() {
   const [user, { data, error }, { t, f }] = await Promise.all([getSessionUser(), getParentDashboard(), getI18n()]);
@@ -14,7 +15,9 @@ export default async function ParentHomePage() {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <div><p className="text-sm text-ink-3">{t("dashboard.welcome")}</p><h1 className="text-2xl font-semibold">{t("dashboard.greeting", { name: first })}</h1></div>
+      <div><p className="text-sm text-ink-3">{t("dashboard.welcome")}</p><h1 className="text-2xl font-extrabold">{t("dashboard.greeting", { name: first })}</h1></div>
+
+      <NextUpRsvp />
 
       <InstallAppPrompt variant="banner" />
 

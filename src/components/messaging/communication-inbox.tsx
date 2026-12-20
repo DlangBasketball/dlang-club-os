@@ -16,7 +16,7 @@ export async function CommunicationInbox() {
   return (
     <section aria-labelledby="comm-inbox" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="comm-inbox" className="font-display text-xl font-medium text-text">{t("messaging.overview.title")}</h2>
+        <h2 id="comm-inbox" className="font-display text-xl font-bold text-text">{t("messaging.overview.title")}</h2>
         {reports > 0 && (
           <Link href="/admin/messages/settings"><Badge tone="danger"><Flag className="h-3 w-3" aria-hidden /> {t("messaging.overview.reports", { count: reports })}</Badge></Link>
         )}

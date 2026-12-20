@@ -7,6 +7,8 @@ import { attendancePortalPath } from "@/lib/attendance/types";
 import { attendanceTone, filterHistory, historyOptions, isBookedSession, summarize } from "@/lib/attendance/family";
 import type { FamilyOverview } from "@/lib/attendance/family-data";
 import { AbsenceControl } from "./absence-control";
+import { RsvpButtons } from "@/components/schedule/event-controls";
+import { sportsDb } from "@/lib/sportsops/db";
 
 /*
  * Parent / player portal sections (server components). They only render
@@ -23,6 +25,14 @@ async function clubFormatter(timeZone: string) {
 /** Upcoming sessions of all the child's teams: cancelled shown with reason, moved shown at the new time. */
 export async function UpcomingSessions({ overview, athleteId }: { overview: FamilyOverview; athleteId: string }) {
   const { t, f } = await clubFormatter(overview.timezone);
+  // Current Going / Maybe / Not going replies (RLS: own child, or the player themself).
+  const teamIds = overview.upcoming.filter((s) => !isBookedSession(s) && s.status !== "cancelled").map((s) => s.event_id);
+  const rsvp = new Map<string, "going" | "maybe" | "not_going">();
+  if (teamIds.length) {
+    const db = await sportsDb();
+    const { data } = await db.from("event_rsvps").select("event_id,status").eq("athlete_id", athleteId).in("event_id", teamIds);
+    for (const r of data ?? []) rsvp.set(r.event_id, r.status as "going" | "maybe" | "not_going");
+  }
   return (
     <Card>
       <CardHeader>
@@ -66,6 +76,9 @@ export async function UpcomingSessions({ overview, athleteId }: { overview: Fami
                       <Badge tone="neutral">{t("familyAttendance.upcoming.awaitingAttendance")}</Badge>
                     ) : null}
                   </div>
+                  {!cancelled && !booked && !s.today_state && (
+                    <div className="mt-2"><RsvpButtons eventId={s.event_id} athleteId={athleteId} current={rsvp.get(s.event_id) ?? null} large /></div>
+                  )}
                   {/* Team sessions and booked sessions (since 20250420104700) take absence reports until they start. */}
                   {!cancelled && !s.today_state && (
                     <AbsenceControl eventId={s.event_id} athleteId={athleteId} report={s.report} canReport={s.can_report} />
@@ -101,7 +114,7 @@ export async function AttendanceHistory({ overview, basePath, hidden, teamId, se
     <section className="space-y-4" aria-labelledby="attendance-history">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="attendance-history" className="font-display text-xl font-medium text-text">{t("familyAttendance.history.title")}</h2>
+          <h2 id="attendance-history" className="font-display text-xl font-bold text-text">{t("familyAttendance.history.title")}</h2>
           <p className="text-xs text-text-muted">{t("familyAttendance.history.hint")}</p>
         </div>
         {(options.teams.length > 1 || options.seasons.length > 1) && (

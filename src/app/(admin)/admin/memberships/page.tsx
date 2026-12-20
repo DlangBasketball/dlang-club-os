@@ -12,6 +12,7 @@ import { DeletePersonButton } from "@/components/people/delete-person";
 import { getMembershipFormOptions, isUuid, listSeasonMemberships, listSeasonTeams } from "@/lib/data/player-billing";
 import { parsePaymentFilter } from "@/lib/billing/player-billing";
 import { SeasonMemberships } from "@/components/player-billing/season-memberships";
+import { RosterSyncCard } from "@/components/club-admin/roster-sync-card";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -52,6 +53,8 @@ export default async function MembershipsPage({ searchParams }: { searchParams: 
   return (
     <div className="animate-fade-up space-y-6">
       <PageHeader title={t("clubadmin.membership.title")} description={t("clubadmin.membership.description")} />
+
+      {isAdmin && <RosterSyncCard seasonId={seasonId} currency={ctx.currency} locale={ctx.intlLocale} />}
 
       {seasons.length > 0 && (
         <SeasonMemberships rows={seasonRows.data ?? []} error={seasonRows.error} seasons={seasons} teams={seasonTeams}

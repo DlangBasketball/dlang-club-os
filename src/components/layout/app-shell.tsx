@@ -17,6 +17,7 @@ import { RoleModeSwitcher } from "./role-mode-switcher";
 import { CommandPalette } from "@/components/search/command-palette";
 import { OrgSwitcher, type SwitcherOrg } from "@/components/family/org-switcher";
 import { AdminSidebarNav, useNavLabel } from "./admin-sidebar-nav";
+import { BackButton, backTarget } from "./back-button";
 import type { AdminNavModel } from "./admin-nav";
 
 type NotifProp = { data: { items: NavNotification[]; unread: number }; viewAllHref?: string } | undefined;
@@ -255,7 +256,7 @@ function SidebarShell({
   useEscape(open, close);
 
   return (
-    <div className="grain min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-e border-border bg-bg-secondary lg:flex">
         <div className="border-b border-border px-5 pb-5 pt-[22px]">
@@ -270,7 +271,7 @@ function SidebarShell({
       {/* Mobile drawer */}
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t("shell.mainNavigation")}>
-          <div className="absolute inset-0 animate-fade-in bg-black/60 backdrop-blur-sm" onClick={close} />
+          <div className="absolute inset-0 animate-fade-in bg-black/70" onClick={close} />
           <aside className="absolute start-0 top-0 flex h-full w-[min(18rem,85vw)] animate-slide-in-left flex-col border-e border-border bg-bg-secondary shadow-lg rtl:animate-slide-in-right">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <BrandMark />
@@ -288,7 +289,7 @@ function SidebarShell({
 
       <div className="flex min-h-dvh min-w-0 flex-col">
         {/* Top bar (desktop + mobile) */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-bg-secondary/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-bg-secondary/75 sm:px-6 lg:h-[60px] lg:px-9">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-bg-secondary px-4 sm:px-6 lg:h-[60px] lg:px-9">
           <button
             onClick={() => setOpen(true)}
             aria-label={t("shell.openMenu")}
@@ -297,6 +298,7 @@ function SidebarShell({
           >
             <Menu className="h-5 w-5" aria-hidden />
           </button>
+          <BackButton />
           <BrandMark compact className="lg:hidden" />
           <RoleModeSwitcher modes={user.modes} mode={user.mode} roles={user.allRoles} />
           <div className="flex-1" />
@@ -340,12 +342,14 @@ function BottomShell({
   const closeMore = React.useCallback(() => setMoreOpen(false), []);
   useEscape(moreOpen, closeMore);
   const extraActive = extra.some((i) => isActive(i.href, i.aliases));
+  const showBack = !!backTarget(usePathname() ?? "/");
 
   return (
-    <div className="grain mx-auto flex min-h-dvh max-w-2xl flex-col">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg-secondary/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-bg-secondary/75">
+    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg-secondary px-4">
         <div className="flex shrink-0 items-center gap-2">
-          <BrandMark compact />
+          <BackButton className="-ml-2" />
+          <BrandMark compact className={showBack ? "max-sm:hidden" : undefined} />
           <RoleModeSwitcher modes={user.modes} mode={user.mode} roles={user.allRoles} />
         </div>
         <div className={cn("flex min-w-0 items-center", user.modes.length > 1 ? "gap-0.5 sm:gap-1.5" : "gap-1.5")}>
@@ -399,7 +403,7 @@ function BottomShell({
       {/* Bottom tab bar */}
       <nav
         aria-label={t("shell.mainNavigation")}
-        className="safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto max-w-2xl border-t border-border bg-bg-secondary/95 backdrop-blur"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto max-w-2xl border-t border-border bg-bg-secondary"
       >
         <ul className="flex h-16 items-stretch">
           {primary.map((item) => (

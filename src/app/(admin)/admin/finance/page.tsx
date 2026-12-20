@@ -14,6 +14,7 @@ import { inRange, invoiceOutstanding, isIssued, paidByInvoice, paymentsRecorded,
 import { isCurrency, isUuid, qs, rangeFrom } from "@/lib/finance/params";
 import { getInvoiceTotalsByCategory } from "@/lib/data/billing";
 import { categoryLabelKey } from "@/lib/billing/activities";
+import { getSponsorshipReport } from "@/lib/data/sponsorships";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -28,9 +29,10 @@ export default async function FinanceHubPage({ searchParams }: { searchParams: P
   const tab: HubTab = (HUB_TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as HubTab) : "balances";
   const range = rangeFrom(sp, todayKey());
 
-  const [factsRes, byCategory] = await Promise.all([
+  const [factsRes, byCategory, sponsored] = await Promise.all([
     loadFacts(me.orgId, ctx.currency),
     tab === "balances" ? getInvoiceTotalsByCategory({}) : Promise.resolve(null),
+    tab === "balances" ? getSponsorshipReport({ from: "2000-01-01", to: "2999-12-31" }) : Promise.resolve(null),
   ]);
   if (factsRes.error !== null) {
     return <div className="animate-fade-up"><PageHeader title={t("finance.title")} /><ErrorState message={factsRes.error} /></div>;
@@ -59,15 +61,32 @@ export default async function FinanceHubPage({ searchParams }: { searchParams: P
       {tab === "balances" && (() => {
         const rows = balancesFromFacts(facts).filter((b) => b.currency === currency);
         const tot = (k: "invoiced" | "paid" | "credits" | "outstanding") => sumMoney(rows.map((r) => r[k]), currency);
+        const sp = sponsored?.data?.summary ?? null;
+        const spTotal = sp?.totals.find((x) => x.currency === currency)?.amount ?? 0;
+        const spPlayers = (sp?.byPlayer ?? []).filter((x) => x.currency === currency);
         return (
           <div className="space-y-5">
             <RangeForm t={t} action="/admin/finance" from={range.from} to={range.to} currency={currency} currencies={currencies} hidden={{ tab }} showRange={false} />
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-5">
               <StatCard label={t("finance.balances.invoiced")} value={money(tot("invoiced"))} />
               <StatCard label={t("finance.balances.paid")} value={money(tot("paid"))} tone="success" />
               <StatCard label={t("finance.balances.credits")} value={money(tot("credits"))} tone="accent" />
               <StatCard label={t("finance.balances.outstanding")} value={money(tot("outstanding"))} tone={tot("outstanding") > 0 ? "warning" : "brand"} />
+              <StatCard label={t("finance.balances.sponsored")} value={money(spTotal)} tone="accent" />
             </div>
+            {sponsored && (
+              <FinTable
+                title={t("finance.sponsored.title")} subtitle={t("finance.sponsored.subtitle")} caption={t("finance.sponsored.title")}
+                actions={<Link href="/admin/sponsorships" className="text-xs text-ink-2 hover:text-ink">{t("finance.sponsored.report")}</Link>}
+                rows={spPlayers} rowKey={(r) => `${r.athleteId}|${r.currency}`}
+                empty={sponsored.error ?? t("finance.sponsored.empty")}
+                cols={[
+                  { key: "player", header: t("finance.sponsored.player"), cell: (r) => <Link href={`/admin/athletes/${r.athleteId}`} className="text-ink hover:text-maroon">{r.label ?? "—"}</Link> },
+                  { key: "n", header: t("finance.sponsored.entries"), align: "right", cell: (r) => f.number(r.count) },
+                  { key: "amt", header: t("finance.sponsored.amount"), align: "right", cell: (r) => money(r.amount, r.currency) },
+                ]}
+              />
+            )}
             {byCategory && (
               <FinTable
                 title={t("financeReports.overview.categoryTitle")} subtitle={t("financeReports.overview.categorySubtitle")}

@@ -11,7 +11,7 @@ import { ReasonDialog, ScopeChoice } from "@/components/club-ops/reason-dialog";
 
 type Rsvp = "going" | "maybe" | "not_going";
 
-export function RsvpButtons({ eventId, athleteId, current, label, compact }: { eventId: string; athleteId: string; current: Rsvp | null; label?: string; compact?: boolean }) {
+export function RsvpButtons({ eventId, athleteId, current, label, compact, large }: { eventId: string; athleteId: string; current: Rsvp | null; label?: string; compact?: boolean; /** Bigger tap targets (home screens). */ large?: boolean }) {
   const router = useRouter();
   const t = useT();
   const [value, setValue] = React.useState<Rsvp | null>(current);
@@ -35,7 +35,8 @@ export function RsvpButtons({ eventId, athleteId, current, label, compact }: { e
       <div role="group" aria-label={label ? t("rsvpButtons.groupFor", { name: label }) : t("rsvpButtons.group")} className="flex gap-1">
         {opts.map((o) => (
           <button key={o.v} type="button" disabled={busy} aria-pressed={value === o.v} onClick={() => pick(o.v)}
-            className={cn("inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-ink-2 transition-colors hover:text-ink disabled:opacity-60",
+            className={cn("inline-flex items-center gap-1 rounded-full border border-line text-ink-2 transition-colors hover:text-ink disabled:opacity-60",
+              large ? "min-h-[44px] px-4 py-2 text-sm font-semibold" : "px-2.5 py-1 text-xs",
               value === o.v && o.on)}>
             {o.icon}{!compact && o.text}
           </button>

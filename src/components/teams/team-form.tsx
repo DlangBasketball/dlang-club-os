@@ -19,6 +19,8 @@ export type TeamFormValues = {
   color: string; notes: string; isActive: boolean; coaches: { coachId: string; role: CoachRole }[];
   /** Web address; "" = automatic from the name. */
   slug: string;
+  /** Season club membership fee; "" = none. */
+  seasonFee: string;
 };
 
 export function TeamForm({ teamId, initial, slugAuto = true, seasons, programs, coaches, defaultSport }: {
@@ -32,7 +34,7 @@ export function TeamForm({ teamId, initial, slugAuto = true, seasons, programs, 
   );
   const [f, setF] = React.useState<TeamFormValues>({
     name: "", seasonId: seasons[0]?.id ?? "", programId: "", sport: defaultSport ?? "", ageGroup: "", gender: "", level: "",
-    color: "", notes: "", isActive: true, coaches: [], slug: "", ...initial,
+    color: "", notes: "", isActive: true, coaches: [], slug: "", seasonFee: "", ...initial,
   });
   const initialSlug = initial?.slug ?? "";
   const slugTouched = f.slug !== initialSlug;
@@ -103,6 +105,10 @@ export function TeamForm({ teamId, initial, slugAuto = true, seasons, programs, 
             {programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
           <p id="t-program-hint" className="mt-1 text-xs text-ink-3">{tr("teamAdmin.form.programmeHint")}</p></div>
+        <div><Label htmlFor="t-fee">{tr("teamAdmin.form.seasonFee")}</Label>
+          <Input id="t-fee" type="number" inputMode="decimal" min={0} max={1000000} step="0.01" value={f.seasonFee}
+            onChange={(e) => set("seasonFee", e.target.value)} placeholder={tr("teamAdmin.form.seasonFeeNone")} aria-describedby="t-fee-hint" />
+          <p id="t-fee-hint" className="mt-1 text-xs text-ink-3">{tr("teamAdmin.form.seasonFeeHint")}</p></div>
         <div><Label htmlFor="t-sport">Sport</Label><Input id="t-sport" maxLength={60} value={f.sport} onChange={(e) => set("sport", e.target.value)} placeholder="Basketball, soccer, swimming…" /></div>
         <div><Label htmlFor="t-age">Age group</Label><Input id="t-age" maxLength={40} value={f.ageGroup} onChange={(e) => set("ageGroup", e.target.value)} placeholder="U12, Varsity, Seniors" /></div>
         <div><Label htmlFor="t-gender">Gender</Label>

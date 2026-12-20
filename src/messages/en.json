@@ -2958,7 +2958,8 @@
       "paid": "Paid",
       "credits": "Credits",
       "outstanding": "Outstanding",
-      "empty": "No invoices yet."
+      "empty": "No invoices yet.",
+      "sponsored": "Sponsored"
     },
     "ledger": {
       "title": "Transaction history",
@@ -3193,6 +3194,15 @@
       "futureMonth": "A future month cannot be paid.",
       "noRate": "Set a rate for this coach first.",
       "nothingToPay": "There is nothing to pay for this month."
+    },
+    "sponsored": {
+      "title": "Sponsored players",
+      "subtitle": "Value the club covers for sponsored players (credit notes, waived lines). Not cash income.",
+      "report": "Sponsorship report",
+      "empty": "No sponsorships recorded yet.",
+      "player": "Player",
+      "entries": "Entries",
+      "amount": "Sponsored"
     }
   },
   "development": {
@@ -9795,7 +9805,8 @@
       "notSponsored": "This player is not sponsored.",
       "notFound": "Player not found.",
       "saveFailed": "The sponsorship could not be saved. Please try again."
-    }
+    },
+    "fromHint": "Leave empty to cover the whole season. A start date skips invoices for activities that began before it."
   },
   "selection": {
     "statuses": {
@@ -10231,7 +10242,10 @@
       "newDescription": "Teams work for any sport: name them the way your club does.",
       "programme": "Program (optional)",
       "noProgramme": "No program",
-      "programmeHint": "Link the team to a program, such as a selection program (EYBL), for billing and rosters. A program team without a season joins the program's season."
+      "programmeHint": "Link the team to a program, such as a selection program (EYBL), for billing and rosters. A program team without a season joins the program's season.",
+      "seasonFee": "Season membership fee",
+      "seasonFeeNone": "No fee",
+      "seasonFeeHint": "Players placed on this team become club members for the season. The family gets one invoice, split into monthly instalments. Nobody is charged automatically. Leave empty for no membership."
     },
     "team": {
       "programme": "Program: {name}"
@@ -15086,5 +15100,37 @@
       "update": "Update medical info",
       "logged": "For your child's safety, all medical changes are logged with a timestamp."
     }
+  },
+  "nextUp": {
+    "title": "Next up",
+    "needReply": "{count, plural, one {# reply needed} other {# replies needed}}",
+    "empty": "No trainings or games in the next two weeks.",
+    "fullSchedule": "Full schedule"
+  },
+  "rosterSync": {
+    "title": "Team rosters → club membership",
+    "hint": "Every player on a team with a season fee becomes a club member for that season. Check first: nothing changes until you press Link.",
+    "check": "Check rosters",
+    "link": "{count, plural, one {Link # player} other {Link # players}}",
+    "linked": "{count, plural, =0 {Nothing new to link.} one {# player linked to club membership.} other {# players linked to club membership.}}",
+    "failed": "Could not reach the server. Try again.",
+    "empty": "No players on active teams.",
+    "willBill": "Will become member · {amount}",
+    "willLinkFree": "Will become member · no new invoice",
+    "never": "Invoices are only sent. Nobody is charged automatically, and a player who is already a member is never billed twice.",
+    "actions": {
+      "created": "Linked",
+      "already_member": "Member",
+      "no_fee_set": "Team has no fee",
+      "no_season": "Team has no season",
+      "no_family": "No family linked",
+      "season_over": "Season over",
+      "not_found": "Not found",
+      "failed": "Failed"
+    }
+  },
+  "coachHome": {
+    "schedulePractice": "Schedule practice",
+    "addEvent": "Add game or event"
   }
 }
