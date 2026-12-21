@@ -347,7 +347,7 @@ function BottomShell({
   const showBack = !!backTarget(usePathname() ?? "/");
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col">
+    <div className={cn("mx-auto flex min-h-dvh max-w-2xl flex-col", (navKey === "parent" || navKey === "player") && "app-athletic")}>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg-secondary px-4">
         <div className="flex shrink-0 items-center gap-2">
           <BackButton className="-ml-2" />
@@ -426,7 +426,7 @@ function BottomShell({
                 )}
               >
                 <MoreHorizontal className="h-5 w-5" aria-hidden />
-                {t("shell.more")}
+                <span className="nav-label">{t("shell.more")}</span>
               </button>
             </li>
           )}
@@ -465,7 +465,7 @@ function TabLink({
       )}
       <Icon className="h-5 w-5" aria-hidden />
       {/* Tiles in the "More" sheet wrap to two lines instead of cutting labels off (UX-20). */}
-      <span className={cn("max-w-full px-1", tile ? "line-clamp-2 text-center leading-tight [overflow-wrap:anywhere]" : "truncate")}>{navLabel(labelKey)}</span>
+      <span className={cn("nav-label max-w-full px-1", tile ? "line-clamp-2 text-center leading-tight [overflow-wrap:anywhere]" : "truncate")}>{navLabel(labelKey)}</span>
     </Link>
   );
 }

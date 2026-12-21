@@ -203,6 +203,12 @@ export function brandingToCssVars(b: TenantBranding): Record<string, string> {
     if (f === BUILTIN_FONTS[k]) return;
     const fallback = k === "display" ? '"Times New Roman", serif' : k === "ui" ? "system-ui, -apple-system, sans-serif" : "ui-monospace, monospace";
     vars[`--font-${k}`] = `"${f}", ${fallback}`;
+    // A club's own display face also drives the headings (globals.css points
+    // --font-heading / --font-athletic at the condensed default otherwise).
+    if (k === "display") {
+      vars["--font-heading"] = "var(--font-display)";
+      vars["--font-athletic"] = "var(--font-display)";
+    }
   });
   return vars;
 }

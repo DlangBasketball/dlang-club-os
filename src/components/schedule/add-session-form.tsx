@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarCheck2 } from "lucide-react";
 import { Button, Input, Label } from "@/components/ui";
 import { Select } from "@/components/teams/fields";
-import { addSessions, type ConflictWarning } from "@/lib/sportsops/actions";
+import { addSessions, type ConflictWarning, type RulesSkippedResult } from "@/lib/sportsops/actions";
+import { RulesPrompt, type RulesChoice } from "./rules-prompt";
 import { useFormat, useLocale, useT } from "@/lib/i18n/client";
 import { countOccurrences } from "@/lib/sportsops/weekly-plan";
 
@@ -19,7 +20,9 @@ const OTHER = "__other";
  * "Add session": one form for coaches and admins. Team, days, time, venue,
  * repeat until. Every chosen day becomes part of ONE series, so the sessions
  * can later be edited or cancelled one at a time, from a date on, or as a
- * whole. Venue and coach clashes are shown before anything is saved.
+ * whole. Dates in a club break or outside the season's training dates are
+ * listed first (create anyway / skip them); venue and coach clashes are then
+ * shown before anything is saved.
  */
 export function AddSessionForm({ teams, initialTeamId, venues, defaultFrom, returnTo }: {
   teams: SessionTeamOpt[]; initialTeamId: string; venues: VenueOpt[]; defaultFrom: string; returnTo: string;
@@ -46,7 +49,9 @@ export function AddSessionForm({ teams, initialTeamId, venues, defaultFrom, retu
   const [from, setFrom] = React.useState(defaultFrom);
   const [until, setUntil] = React.useState(team?.defaultUntil ?? "");
   const [conflicts, setConflicts] = React.useState<ConflictWarning[]>([]);
-  const [done, setDone] = React.useState<{ created: number; skipped: number } | null>(null);
+  const [rulesPrompt, setRulesPrompt] = React.useState<RulesSkippedResult | null>(null);
+  const [rulesChoice, setRulesChoice] = React.useState<RulesChoice | null>(null);
+  const [done, setDone] = React.useState<{ created: number; skipped: number; overridden: number } | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
   const venue = venues.find((v) => v.id === venueId);
@@ -57,11 +62,13 @@ export function AddSessionForm({ teams, initialTeamId, venues, defaultFrom, retu
     if (next?.defaultUntil) setUntil(next.defaultUntil);
     setConflicts([]);
   }
+  // Any change of the request: ask about the rules again.
+  React.useEffect(() => { setRulesPrompt(null); setRulesChoice(null); }, [teamId, days, start, end, from, until, venueId, spaceId]);
   const toggleDay = (n: number) => { setDays((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n].sort())); setConflicts([]); };
 
   const total = until ? days.reduce((n, d) => n + countOccurrences(from, d, until), 0) : 0;
 
-  async function submit(force: boolean) {
+  async function submit(force: boolean, choice: RulesChoice | null = rulesChoice) {
     setErr(null);
     if (!team) return;
     if (!days.length) return setErr(t("weeklySchedule.errors.days"));
@@ -73,14 +80,19 @@ export function AddSessionForm({ teams, initialTeamId, venues, defaultFrom, retu
     const res = await addSessions({
       teamId: team.id, weekdays: days, start, end, from, until, title,
       venueId: v, spaceId: v ? spaceId || null : null, locationText: v ? "" : locationText,
-    }, force);
+    }, force, choice === "override", choice === "skip");
     setBusy(false);
     if (res.ok) {
       setConflicts([]);
-      setDone({ created: res.data?.ids.length ?? 0, skipped: res.data?.skipped?.length ?? 0 });
+      setRulesPrompt(null);
+      setDone({ created: res.data?.ids.length ?? 0, skipped: res.data?.skipped?.length ?? 0, overridden: res.data?.overridden ?? 0 });
       router.refresh();
     } else if ("conflicts" in res) {
+      setRulesPrompt(null);
       setConflicts(res.conflicts);
+    } else if ("skipped" in res) {
+      setConflicts([]);
+      setRulesPrompt(res);
     } else {
       setErr(res.error);
     }
@@ -90,7 +102,7 @@ export function AddSessionForm({ teams, initialTeamId, venues, defaultFrom, retu
     return (
       <div className="space-y-4">
         <p role="status" className="flex items-center gap-2 text-sm text-success"><CalendarCheck2 className="h-4 w-4" aria-hidden />
-          {t("weeklySchedule.done", { count: done.created })}{done.skipped ? ` ${t("weeklySchedule.doneSkipped", { count: done.skipped })}` : ""}</p>
+          {t("weeklySchedule.done", { count: done.created })}{done.skipped ? ` ${t("weeklySchedule.doneSkipped", { count: done.skipped })}` : ""}{done.overridden ? ` ${t("weeklySchedule.rules.overrideDone", { count: done.overridden })}` : ""}</p>
         <p className="text-xs text-text-muted">{t("weeklySchedule.doneHint")}</p>
         <div className="flex flex-wrap gap-2">
           <Link href={returnTo}><Button>{t("weeklySchedule.backToTeam")}</Button></Link>
@@ -162,6 +174,9 @@ export function AddSessionForm({ teams, initialTeamId, venues, defaultFrom, retu
 
       <p className="text-xs text-text-muted">{until && days.length ? t("weeklySchedule.rowCount", { count: total }) : t("weeklySchedule.pickDays")}</p>
 
+      {rulesPrompt && (
+        <RulesPrompt prompt={rulesPrompt} busy={busy} onChoose={(c) => { setRulesChoice(c); void submit(false, c); }} />
+      )}
       {conflicts.length > 0 && (
         <div role="alert" className="space-y-2 rounded border border-warning/40 bg-warning-soft p-3 text-xs text-text">
           {venueConflicts.length > 0 && <ConflictList title={t("weeklySchedule.conflicts", { count: venueConflicts.length })} items={venueConflicts} fmt={f.dateTime} />}
@@ -171,7 +186,7 @@ export function AddSessionForm({ teams, initialTeamId, venues, defaultFrom, retu
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-        <Button onClick={() => void submit(false)} loading={busy} disabled={busy || !days.length}>{t("weeklySchedule.create", { count: total })}</Button>
+        <Button onClick={() => void submit(false)} loading={busy} disabled={busy || !days.length || !!rulesPrompt}>{t("weeklySchedule.create", { count: total })}</Button>
         {conflicts.length > 0 && <Button variant="secondary" onClick={() => void submit(true)} disabled={busy}>{t("weeklySchedule.createAnyway")}</Button>}
         <Link href={returnTo} className="text-sm text-text-muted hover:text-text">{t("common.cancel")}</Link>
       </div>

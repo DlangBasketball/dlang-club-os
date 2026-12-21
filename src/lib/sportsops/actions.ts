@@ -5,19 +5,20 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth/get-user";
-import { getTranslations } from "@/lib/i18n/server";
+import { getFormatter, getLocaleContext, getTranslations } from "@/lib/i18n/server";
 import { dbErrorKey, eventScopeSchema, reasonSchema, shiftOccurrences, zodErrorKey, type EventScope } from "@/lib/club-ops/validation";
 import { sportsDb, type ConflictRow } from "./db";
 import { notifyEventChange } from "@/lib/family/notify";
 import { notifyWebsite } from "@/lib/website/webhooks";
 import { TEAM_SLUG_RE } from "@/lib/teams/slug";
 import { createClient } from "@/lib/supabase/server";
-import { planWeeklySeries } from "@/lib/attendance/schedule";
 import { attendanceErrorCode } from "@/lib/attendance/types";
 import { CLUB_TZ } from "./time";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { zonedWallTimeToUtc } from "@/lib/format";
 import { firstOccurrence } from "./weekly-plan";
+import { allSkippedMessage, decideRules, planSeriesWithRules, rulesMode, type RuleSkip, type RuleWindow, type RulesDecision } from "./rules-override";
+import { localDay } from "@/lib/attendance/schedule";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 
@@ -364,7 +365,34 @@ export type ConflictWarning = {
   kind?: "venue" | "coach";
 };
 /** skipped: weekly dates of a new training series left out (outside the season's training window / inside a club break). */
-export type SaveEventResult = ActionResult<{ ids: string[]; skipped?: { date: string; reason: "outside_window" | "break" }[] }> | { ok: false; error: string; conflicts: ConflictWarning[] };
+/**
+ * Dates of a new training series that fall in a club break or outside the
+ * season's training window. Nothing was saved: the form lists them and asks
+ * "Create anyway" (overrideRules) or "Skip these dates" (skipRuleDates).
+ */
+export type RulesSkippedResult = {
+  ok: false; error: "RulesSkipped"; skipped: RuleSkip[]; remaining: number; window: RuleWindow;
+  /** Translated summary (all dates affected: states the real reason). */
+  message: string;
+};
+export type SaveEventResult =
+  | ActionResult<{ ids: string[]; skipped?: { date: string; reason: "outside_window" | "break" }[]; overridden?: number }>
+  | { ok: false; error: string; conflicts: ConflictWarning[] }
+  | RulesSkippedResult;
+
+/** Translated "nothing can be created" message naming the break / window. */
+async function rulesMessage(orgId: string, skipped: RuleSkip[], window: RuleWindow): Promise<string> {
+  const [t, f, ctx] = await Promise.all([getTranslations(orgId), getFormatter(orgId), getLocaleContext(orgId)]);
+  return allSkippedMessage((k, v) => t.dynamic(k, v), f, skipped, window, ctx.locale);
+}
+
+/** Ask / nothing left: the result for the form; null when the decision is to proceed. */
+async function rulesStop(orgId: string, d: RulesDecision, window: RuleWindow): Promise<SaveEventResult | null> {
+  if (d.kind === "proceed") return null;
+  const message = d.kind === "empty" || (d.kind === "prompt" && d.remaining === 0) ? await rulesMessage(orgId, d.skipped, window) : "";
+  if (d.kind === "empty") return { ok: false, error: message };
+  return { ok: false, error: "RulesSkipped", skipped: d.skipped, remaining: d.remaining, window, message };
+}
 
 /**
  * Training window of a season and the club breaks that apply to it, plus the
@@ -374,7 +402,7 @@ async function trainingRules(orgId: string, seasonId: string | null) {
   const db = await createClient();
   const [season, breaks, settings] = await Promise.all([
     seasonId ? db.from("seasons").select("training_starts_on,training_ends_on").eq("id", seasonId).eq("org_id", orgId).maybeSingle() : Promise.resolve({ data: null }),
-    db.from("club_training_breaks").select("starts_on,ends_on,season_id").eq("org_id", orgId),
+    db.from("club_training_breaks").select("starts_on,ends_on,season_id,label").eq("org_id", orgId),
     db.rpc("attendance_settings"),
   ]);
   const s = season.data as { training_starts_on: string | null; training_ends_on: string | null } | null;
@@ -382,9 +410,9 @@ async function trainingRules(orgId: string, seasonId: string | null) {
   return {
     timeZone: tz,
     window: s ? { startsOn: s.training_starts_on, endsOn: s.training_ends_on } : null,
-    breaks: ((breaks.data ?? []) as { starts_on: string; ends_on: string; season_id: string | null }[])
+    breaks: ((breaks.data ?? []) as { starts_on: string; ends_on: string; season_id: string | null; label: string | null }[])
       .filter((b) => !b.season_id || b.season_id === seasonId)
-      .map((b) => ({ startsOn: b.starts_on, endsOn: b.ends_on })),
+      .map((b) => ({ startsOn: b.starts_on, endsOn: b.ends_on, label: b.label })),
   };
 }
 
@@ -461,11 +489,15 @@ export type SessionsInput = z.input<typeof SessionsInput>;
  * repeat until: every session of every chosen day is created as ONE series,
  * so it can later be edited or cancelled one at a time, from a date on, or
  * as a whole. Training sessions skip the club's breaks and stay inside the
- * season's training window. Venue and coach clashes are returned as warnings
- * (nothing saved) unless `force` is set. Sessions appear for every player on
- * the team and their families through the team calendar.
+ * season's training window: dates that do not are returned first as
+ * RulesSkipped (nothing saved); `overrideRules` books them anyway
+ * (events.rules_override; the database audits each one), `skipRuleDates`
+ * leaves them out.
+ * Venue and coach clashes are then returned as warnings (nothing saved)
+ * unless `force` is set. Sessions appear for every player on the team and
+ * their families through the team calendar.
  */
-export async function addSessions(input: SessionsInput, force = false): Promise<SaveEventResult> {
+export async function addSessions(input: SessionsInput, force = false, overrideRules = false, skipRuleDates = false): Promise<SaveEventResult> {
   const me = await requireStaff(["admin", "coach"]);
   if (!me) return { ok: false, error: ERR.NOT_AUTHORIZED };
   const p = SessionsInput.safeParse(input);
@@ -483,8 +515,9 @@ export async function addSessions(input: SessionsInput, force = false): Promise<
     if (ok !== true) return tErr("editOps.errors.notPermitted");
   }
   const rules = await trainingRules(me.orgId!, team.season_id ?? null);
-  const occurrences: { id: null; startsAt: string; endsAt: string }[] = [];
-  let skipped: { date: string; reason: "outside_window" | "break" }[] = [];
+  const tz = rules?.timeZone ?? CLUB_TZ;
+  const planned: { startsAt: string; endsAt: string }[] = [];
+  let ruleSkips: RuleSkip[] = [];
   for (const wd of Array.from(new Set(s.weekdays)).sort()) {
     const date = firstOccurrence(s.from, wd, s.until);
     if (!date) continue;
@@ -492,16 +525,22 @@ export async function addSessions(input: SessionsInput, force = false): Promise<
     let endsAt = zonedWallTimeToUtc(date, s.end, rules?.timeZone ?? CLUB_TZ)?.toISOString();
     if (!startsAt || !endsAt) return tErr("weeklySchedule.errors.times");
     if (Date.parse(endsAt) <= Date.parse(startsAt)) endsAt = new Date(Date.parse(endsAt) + 864e5).toISOString();
-    const plan = planWeeklySeries({
+    const plan = planSeriesWithRules({
       startsAt, endsAt, repeatWeeks: 0, repeatUntil: s.until,
-      window: rules?.window ?? null, breaks: rules?.breaks ?? [], timeZone: rules?.timeZone ?? CLUB_TZ, applyRules: true,
+      window: rules?.window ?? null, breaks: rules?.breaks ?? [], timeZone: tz, applyRules: true,
     });
-    skipped = skipped.concat(plan.skipped);
-    occurrences.push(...plan.occurrences.map((o) => ({ id: null, ...o })));
+    ruleSkips = ruleSkips.concat(plan.skipped);
+    planned.push(...plan.all);
   }
-  if (!occurrences.length) return tErr("teamAttendance.errors.TRAINING_OUTSIDE_SEASON_WINDOW");
-  if (occurrences.length > 400) return tErr("weeklySchedule.errors.tooMany");
-  occurrences.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  if (!planned.length) return tErr("weeklySchedule.rules.noDates");
+  if (planned.length > 400) return tErr("weeklySchedule.errors.tooMany");
+  planned.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  ruleSkips.sort((a, b) => a.date.localeCompare(b.date));
+  const decision = decideRules(planned, ruleSkips, rulesMode(overrideRules, skipRuleDates), (o) => localDay(o.startsAt, tz));
+  const stop = await rulesStop(me.orgId!, decision, rules?.window ?? null);
+  if (stop || decision.kind !== "proceed") return stop ?? tErr("editOps.errors.generic");
+  const occurrences = decision.occurrences.map((o) => ({ id: null, ...o }));
+  const skipped = decision.skipped.map((x) => ({ date: x.date, reason: x.reason }));
 
   const venueId = s.venueId;
   if (!force) {
@@ -521,15 +560,16 @@ export async function addSessions(input: SessionsInput, force = false): Promise<
     org_id: me.orgId, created_by: me.id, team_id: s.teamId, season_id: team.season_id ?? null, type: "training" as const,
     title: s.title, venue_id: venueId, venue_space_id: venueId ? s.spaceId : null,
     location_text: venueId ? null : s.locationText, notes: s.notes, status: "scheduled" as const,
-    series_id: seriesId, starts_at: o.startsAt, ends_at: o.endsAt,
+    series_id: seriesId, starts_at: o.startsAt, ends_at: o.endsAt, rules_override: o.override,
   }))).select("id");
   if (error) {
     const code = attendanceErrorCode(error.message);
     return code ? tErr(`teamAttendance.errors.${code}`) : { ok: false, error: friendly(error.message) };
   }
+  const ids = (data ?? []).map((r) => r.id);
   revalidateAll(s.teamId);
   notifyWebsite(me.orgId, "events", "results");
-  return { ok: true, data: { ids: (data ?? []).map((r) => r.id), skipped } };
+  return { ok: true, data: { ids, skipped, overridden: decision.overridden.length } };
 }
 
 /**
@@ -537,7 +577,9 @@ export async function addSessions(input: SessionsInput, force = false): Promise<
  * bookings at the same venue are returned as warnings and nothing is saved.
  * Same-court overlaps are always refused by the database.
  */
-export async function saveEvent(id: string | null, input: EventInput, force = false, scope: EventScope = "one"): Promise<SaveEventResult> {
+export async function saveEvent(
+  id: string | null, input: EventInput, force = false, scope: EventScope = "one", overrideRules = false, skipRuleDates = false,
+): Promise<SaveEventResult> {
   const me = await requireStaff(["admin", "coach"]);
   if (!me) return { ok: false, error: ERR.NOT_AUTHORIZED };
   const p = EventInput.safeParse(input);
@@ -571,12 +613,13 @@ export async function saveEvent(id: string | null, input: EventInput, force = fa
 
   let seasonId: string | null = null;
   if (e.teamId) {
-    const { data: team } = await db.from("teams").select("season_id").eq("id", e.teamId).maybeSingle();
+    const { data: team } = await db.from("teams").select("season_id").eq("id", e.teamId).eq("org_id", me.orgId!).maybeSingle();
     seasonId = team?.season_id ?? null;
   }
 
   // Which rows get which times.
-  let targets: { id: string | null; startsAt: string; endsAt: string }[];
+  let targets: { id: string | null; startsAt: string; endsAt: string; override?: boolean }[];
+  let overridden: RuleSkip[] = [];
   let seriesId: string | null = null;
   let changedForFamilies = false;
   let skipped: { date: string; reason: "outside_window" | "break" }[] = [];
@@ -603,13 +646,18 @@ export async function saveEvent(id: string | null, input: EventInput, force = fa
     // window and skips the club's training breaks.
     const isTraining = e.type === "training";
     const rules = isTraining ? await trainingRules(me.orgId!, seasonId) : null;
-    const plan = planWeeklySeries({
+    const tz = rules?.timeZone ?? CLUB_TZ;
+    const plan = planSeriesWithRules({
       startsAt: e.startsAt, endsAt: e.endsAt, repeatWeeks: e.repeatWeeks, repeatUntil: e.repeatUntil,
-      window: rules?.window ?? null, breaks: rules?.breaks ?? [], timeZone: rules?.timeZone ?? CLUB_TZ, applyRules: isTraining,
+      window: rules?.window ?? null, breaks: rules?.breaks ?? [], timeZone: tz, applyRules: isTraining,
     });
-    skipped = plan.skipped;
-    targets = plan.occurrences.map((o) => ({ id: null, ...o }));
-    if (!targets.length) return tErr("teamAttendance.errors.TRAINING_OUTSIDE_SEASON_WINDOW");
+    const decision = decideRules(plan.all, plan.skipped, rulesMode(overrideRules, skipRuleDates), (o) => localDay(o.startsAt, tz));
+    const stop = await rulesStop(me.orgId!, decision, rules?.window ?? null);
+    if (stop || decision.kind !== "proceed") return stop ?? tErr("editOps.errors.generic");
+    skipped = decision.skipped.map((x) => ({ date: x.date, reason: x.reason }));
+    overridden = decision.overridden;
+    targets = decision.occurrences.map((o) => ({ id: null, ...o }));
+    if (!targets.length) return tErr("editOps.errors.invalidRequest");
     if (targets.length > 1) seriesId = randomUUID();
   } else {
     targets = [{ id: null, startsAt: e.startsAt, endsAt: e.endsAt }];
@@ -648,15 +696,17 @@ export async function saveEvent(id: string | null, input: EventInput, force = fa
     return { ok: true, data: { ids: targets.map((o) => o.id!) } };
   }
   const { data, error } = await db.from("events")
-    .insert(targets.map((o) => ({ ...base, org_id: me.orgId, created_by: me.id, series_id: seriesId, starts_at: o.startsAt, ends_at: o.endsAt })))
+    .insert(targets.map((o) => ({ ...base, org_id: me.orgId, created_by: me.id, series_id: seriesId, starts_at: o.startsAt, ends_at: o.endsAt,
+      rules_override: o.override === true })))
     .select("id");
   if (error) {
     const code = attendanceErrorCode(error.message);
     return code ? tErr(`teamAttendance.errors.${code}`) : { ok: false, error: friendly(error.message) };
   }
+  const ids = (data ?? []).map((r) => r.id);
   revalidateAll(e.teamId);
   notifyWebsite(me.orgId, "events", "results");
-  return { ok: true, data: { ids: (data ?? []).map((r) => r.id), skipped } };
+  return { ok: true, data: { ids, skipped, overridden: overridden.length } };
 }
 
 /** Rows affected by a status change / delete: this event, or this and the later ones of its series. */

@@ -45,7 +45,7 @@ export default async function ParentProgrammePage({ params }: { params: Promise<
       {p.description && <p className="max-w-2xl whitespace-pre-wrap text-sm text-text-muted">{p.description}</p>}
       {apps.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-lg text-text">{t("selection.family.myApplications")}</h2>
+          <h2 className="section-title">{t("selection.family.myApplications")}</h2>
           {apps.map((a) => (
             <FamilyApplicationCard key={a.id} today={today} packages={packages.length ? packages : setup.packages}
               app={{

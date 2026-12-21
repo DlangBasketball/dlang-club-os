@@ -14905,6 +14905,23 @@
       "description": "Trainings, games and club events across all teams and venues.",
       "venues": "Venues",
       "newEvent": "Game or event"
+    },
+    "rules": {
+      "title": "{count, plural, one {# date is outside the club's training rules} other {# dates are outside the club's training rules}}",
+      "hint": "Coaches and admins can still book these practices. They then appear in the team calendar like any other session and a club break does not cancel them.",
+      "reasonBreak": "{label}: {range}",
+      "reasonBreakUnnamed": "Club break ({range})",
+      "reasonWindow": "outside the season's training dates {range}",
+      "reasonWindowOpen": "outside the season's training dates",
+      "windowFrom": "from {date}",
+      "windowUntil": "until {date}",
+      "createAnyway": "Create anyway",
+      "skipThese": "{count, plural, one {Skip this date} other {Skip these dates}}",
+      "remaining": "{count, plural, =0 {No other date is within the rules.} one {# other date is within the rules.} other {# other dates are within the rules.}}",
+      "more": "and {count} more",
+      "allSkipped": "No session can be created within the club's training rules. Reason: {reasons}.",
+      "noDates": "No date in this period.",
+      "overrideDone": "{count, plural, one {# of them is booked outside the training rules.} other {# of them are booked outside the training rules.}}"
     }
   },
   "lessonPlanCopy": {
@@ -15825,5 +15842,18 @@
     "light": "Light",
     "hint": "System follows your device setting. The choice is saved on this device.",
     "cardTitle": "Appearance"
+  },
+  "athletic": {
+    "games": {
+      "title": "Games",
+      "all": "All games",
+      "empty": "No upcoming games."
+    },
+    "reply": "Reply",
+    "noReply": "No reply yet",
+    "schedule": {
+      "gamesOnly": "Games only",
+      "allEvents": "All events"
+    }
   }
 }

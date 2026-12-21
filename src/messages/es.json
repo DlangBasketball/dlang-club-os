@@ -14905,6 +14905,23 @@
       "description": "Entrenamientos, partidos y eventos del club de todos los equipos y pabellones.",
       "venues": "Pabellones",
       "newEvent": "Partido o evento"
+    },
+    "rules": {
+      "title": "{count, plural, one {# fecha está fuera de las normas de entrenamiento del club} other {# fechas están fuera de las normas de entrenamiento del club}}",
+      "hint": "Los entrenadores y administradores pueden reservar igualmente estos entrenamientos. Aparecen en el calendario del equipo como cualquier otra sesión y una pausa del club no los cancela.",
+      "reasonBreak": "{label} ({range})",
+      "reasonBreakUnnamed": "Pausa del club ({range})",
+      "reasonWindow": "fuera de las fechas de entrenamiento de la temporada {range}",
+      "reasonWindowOpen": "fuera de las fechas de entrenamiento de la temporada",
+      "windowFrom": "desde el {date}",
+      "windowUntil": "hasta el {date}",
+      "createAnyway": "Crear de todos modos",
+      "skipThese": "{count, plural, one {Omitir esta fecha} other {Omitir estas fechas}}",
+      "remaining": "{count, plural, =0 {Ninguna otra fecha cumple las normas.} one {# fecha más cumple las normas.} other {# fechas más cumplen las normas.}}",
+      "more": "y {count} más",
+      "allSkipped": "No se puede crear ninguna sesión dentro de las normas de entrenamiento del club. Motivo: {reasons}.",
+      "noDates": "Ninguna fecha en este periodo.",
+      "overrideDone": "{count, plural, one {De ellas, # reservada fuera de las normas de entrenamiento.} other {De ellas, # reservadas fuera de las normas de entrenamiento.}}"
     }
   },
   "lessonPlanCopy": {
@@ -15825,5 +15842,18 @@
     "light": "Claro",
     "hint": "Sistema sigue el ajuste de tu dispositivo. La elección se guarda en este dispositivo.",
     "cardTitle": "Apariencia"
+  },
+  "athletic": {
+    "games": {
+      "title": "Partidos",
+      "all": "Todos los partidos",
+      "empty": "No hay partidos próximos."
+    },
+    "reply": "Responder",
+    "noReply": "Sin respuesta",
+    "schedule": {
+      "gamesOnly": "Solo partidos",
+      "allEvents": "Todos los eventos"
+    }
   }
 }

@@ -14905,6 +14905,23 @@
       "description": "Allenamenti, partite ed eventi del club per tutte le squadre e palestre.",
       "venues": "Palestre",
       "newEvent": "Partita o evento"
+    },
+    "rules": {
+      "title": "{count, plural, one {# data è fuori dalle regole di allenamento del club} other {# date sono fuori dalle regole di allenamento del club}}",
+      "hint": "Coach e amministratori possono comunque prenotare questi allenamenti. Appaiono poi nel calendario della squadra come ogni altra sessione e una pausa del club non li annulla.",
+      "reasonBreak": "{label} ({range})",
+      "reasonBreakUnnamed": "Pausa del club ({range})",
+      "reasonWindow": "fuori dalle date di allenamento della stagione {range}",
+      "reasonWindowOpen": "fuori dalle date di allenamento della stagione",
+      "windowFrom": "dal {date}",
+      "windowUntil": "fino al {date}",
+      "createAnyway": "Crea comunque",
+      "skipThese": "{count, plural, one {Salta questa data} other {Salta queste date}}",
+      "remaining": "{count, plural, =0 {Nessun'altra data rispetta le regole.} one {# altra data rispetta le regole.} other {Altre # date rispettano le regole.}}",
+      "more": "e altre {count}",
+      "allSkipped": "Nessuna sessione può essere creata nelle regole di allenamento del club. Motivo: {reasons}.",
+      "noDates": "Nessuna data in questo periodo.",
+      "overrideDone": "{count, plural, one {Di cui # prenotata fuori dalle regole di allenamento.} other {Di cui # prenotate fuori dalle regole di allenamento.}}"
     }
   },
   "lessonPlanCopy": {
@@ -15825,5 +15842,18 @@
     "light": "Chiaro",
     "hint": "Sistema segue l'impostazione del dispositivo. La scelta viene salvata su questo dispositivo.",
     "cardTitle": "Aspetto"
+  },
+  "athletic": {
+    "games": {
+      "title": "Partite",
+      "all": "Tutte le partite",
+      "empty": "Nessuna partita in programma."
+    },
+    "reply": "Rispondi",
+    "noReply": "Nessuna risposta",
+    "schedule": {
+      "gamesOnly": "Solo partite",
+      "allEvents": "Tutti gli eventi"
+    }
   }
 }

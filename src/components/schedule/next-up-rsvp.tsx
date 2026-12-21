@@ -1,81 +1,100 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import { Card, CardBody, CardHeader, CardTitle, Badge } from "@/components/ui";
-import { RsvpButtons } from "@/components/schedule/event-controls";
-import { EventPlaceView } from "@/components/schedule/event-place";
-import { getChildrenSchedule } from "@/lib/sportsops/data";
-import { eventTitle, eventTone, eventTypeLabel } from "@/lib/sportsops/labels";
-import { fmtRange } from "@/lib/sportsops/time";
+import { CalendarClock, Trophy } from "lucide-react";
+import { getChildrenSchedule, type ChildEvent } from "@/lib/sportsops/data";
+import { eventTitle, eventTypeLabel, rsvpLabel } from "@/lib/sportsops/labels";
 import { getI18n } from "@/lib/i18n/server";
-import { dayLabel } from "@/components/athletic/home-header";
+import { SectionCard } from "@/components/athletic/section-card";
+import { DateBadge } from "@/components/athletic/date-badge";
+import { EventRow, EventList } from "@/components/athletic/event-row";
+import { RsvpPills, EventReplyRow } from "@/components/athletic/rsvp-pills";
+import { cn } from "@/lib/utils";
+
+const isGame = (e: { type: string }) => e.type === "game" || e.type === "tournament";
+const place = (e: ChildEvent) => e.locationName ?? e.venueName ?? e.locationText ?? null;
 
 /**
- * Parent home: the next training or game as the big glow card with one-tap
- * Going / Maybe / Can't make it per child, then the following ones.
+ * Parent home (athletic template): the NEXT UP card (the next training or
+ * game in the coming `days`, with big Going / Can't make it pills per
+ * child) and the GAMES card (upcoming games, each with a "Reply" pill that
+ * opens the RSVP). Only events that have not started yet are shown; the
+ * query itself starts at "now" (events.ends_at >= now(), a UTC instant, so
+ * it is time-zone safe) and times are shown in the club's time zone.
+ * `athleteId`: only that athlete's reply lines (active athlete of the switcher).
  * Hidden when no child is on a team.
  */
-export async function NextUpRsvp({ days = 14, max = 4 }: { days?: number; max?: number }) {
-  const [res, { t, f, ctx }] = await Promise.all([getChildrenSchedule(max * 3), getI18n()]);
+export async function NextUpRsvp({ athleteId = null, days = 14, maxGames = 4 }: { athleteId?: string | null; days?: number; maxGames?: number }) {
+  const [res, { t, f, ctx }] = await Promise.all([getChildrenSchedule(40), getI18n()]);
   if (res.error !== null || !res.data.hasTeams) return null;
-  const until = Date.now() + days * 864e5;
-  const events = res.data.events.filter((e) => e.status === "scheduled" && Date.parse(e.startsAt) <= until).slice(0, max);
-  const open = events.reduce((n, e) => n + e.children.filter((c) => !c.rsvp).length, 0);
-  const [next, ...rest] = events;
-
-  if (!next) {
-    return (
-      <div className="card-tile p-5">
-        <p className="athletic-eyebrow">{t("nextUp.title")}</p>
-        <p className="mt-2 text-sm text-text-muted">{t("nextUp.empty")}</p>
-        <Link href="/parent/schedule" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-brand-primary hover:underline">
-          {t("nextUp.fullSchedule")} <ChevronRight className="h-4 w-4" aria-hidden />
-        </Link>
-      </div>
-    );
-  }
+  const now = Date.now();
+  const until = now + days * 864e5;
+  const upcoming = res.data.events
+    .filter((e) => e.status === "scheduled" && Date.parse(e.startsAt) >= now)
+    .map((e) => (athleteId ? { ...e, children: e.children.filter((c) => c.athleteId === athleteId) } : e))
+    .filter((e) => e.children.length > 0);
+  const next = upcoming.find((e) => Date.parse(e.startsAt) <= until) ?? null;
+  const games = upcoming.filter((e) => isGame(e) && e.id !== next?.id).slice(0, maxGames);
+  const loc = ctx.intlLocale;
+  const tz = f.timeZone;
+  const title = (e: ChildEvent) => eventTitle({ ...e, home_away: e.homeAway }, t);
+  const range = (e: ChildEvent) => `${f.time(e.startsAt)}–${f.time(e.endsAt)}`;
+  const many = (e: ChildEvent) => e.children.length > 1;
 
   return (
-    <div className="space-y-3">
-      <section aria-label={t("nextUp.title")} className="card-hero space-y-4 p-5">
-        <div className="flex items-center justify-between gap-3">
-          <p className="athletic-eyebrow">{t("nextUp.title")} · {dayLabel(next.startsAt, ctx.intlLocale, f.timeZone)}</p>
-          <span className="pill-tag">{eventTypeLabel(next.type, t)}</span>
-        </div>
-        <div>
-          <h2 className="athletic-title text-[38px] text-text">{eventTitle({ ...next, home_away: next.homeAway }, t)}</h2>
-          <p className="mt-1 text-sm text-text-secondary tnum">{fmtRange(next.startsAt, next.endsAt, undefined, ctx.intlLocale)}</p>
-          <EventPlaceView e={next} className="mt-0.5 text-sm text-text-secondary" iconClassName="h-3.5 w-3.5" />
-        </div>
-        <div className="space-y-4">
-          {next.children.map((c) => <RsvpButtons key={c.athleteId} eventId={next.id} athleteId={c.athleteId} current={c.rsvp} label={c.name} hero />)}
-        </div>
-      </section>
+    <>
+      <SectionCard title={t("nextUp.title")} icon={<CalendarClock />} link={{ href: "/parent/calendar", label: t("nav.calendar") }}>
+        {next ? (
+          <EventRow
+            badge={<DateBadge date={next.startsAt} locale={loc} timeZone={tz} tone="brand" />}
+            title={title(next)}
+            meta={[`${eventTypeLabel(next.type, t)} ${range(next)}`, place(next)].filter(Boolean).join(" · ")}
+          >
+            <div className={cn("space-y-4 pt-2")}>
+              {next.children.map((c) => (
+                <RsvpPills key={c.athleteId} eventId={next.id} athleteId={c.athleteId} current={c.rsvp} label={many(next) ? c.name : undefined} />
+              ))}
+            </div>
+          </EventRow>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm text-text-muted">{t("nextUp.empty")}</p>
+            <Link href="/parent/schedule" className="section-link">{t("nextUp.fullSchedule")}</Link>
+          </div>
+        )}
+      </SectionCard>
 
-      {rest.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("nextUp.later")}</CardTitle>
-            {open > 0 && <Badge tone="warning" dot>{t("nextUp.needReply", { count: open })}</Badge>}
-          </CardHeader>
-          <CardBody className="space-y-4">
-            {rest.map((e) => (
-              <div key={e.id} className="space-y-2 border-b border-line-soft pb-4 last:border-0 last:pb-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={eventTone(e.type)}>{eventTypeLabel(e.type, t)}</Badge>
-                  <span className="font-bold text-ink">{eventTitle({ ...e, home_away: e.homeAway }, t)}</span>
-                </div>
-                <p className="text-sm text-ink-2 tnum">{fmtRange(e.startsAt, e.endsAt, undefined, ctx.intlLocale)}</p>
-                <div className="space-y-2 pt-1">
-                  {e.children.map((c) => <RsvpButtons key={c.athleteId} eventId={e.id} athleteId={c.athleteId} current={c.rsvp} label={c.name} />)}
-                </div>
-              </div>
+      <SectionCard title={t("athletic.games.title")} icon={<Trophy />} link={{ href: "/parent/schedule?type=game", label: t("athletic.games.all") }}>
+        {games.length === 0 ? (
+          <p className="text-sm text-text-muted">{t("athletic.games.empty")}</p>
+        ) : (
+          <EventList>
+            {games.map((e) => (
+              <li key={e.id}>
+                <EventReplyRow
+                  badge={<DateBadge date={e.startsAt} locale={loc} timeZone={tz} />}
+                  title={title(e)}
+                  meta={[`${f.date(e.startsAt)} · ${f.time(e.startsAt)}`, place(e)].filter(Boolean).join(" · ")}
+                  summary={
+                    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
+                      {e.children.map((c) => (
+                        <span key={c.athleteId}>
+                          <span className="font-semibold text-text-secondary">{c.name}</span>{" · "}
+                          <span className={c.rsvp === "going" ? "text-success" : c.rsvp === "not_going" ? "text-danger" : c.rsvp === "maybe" ? "text-warning" : undefined}>
+                            {c.rsvp ? rsvpLabel(c.rsvp, t) : t("athletic.noReply")}
+                          </span>
+                        </span>
+                      ))}
+                    </p>
+                  }
+                >
+                  {e.children.map((c) => (
+                    <RsvpPills key={c.athleteId} eventId={e.id} athleteId={c.athleteId} current={c.rsvp} label={many(e) ? c.name : undefined} />
+                  ))}
+                </EventReplyRow>
+              </li>
             ))}
-          </CardBody>
-        </Card>
-      )}
-      <Link href="/parent/schedule" className="inline-flex items-center gap-1 text-sm font-bold text-brand-primary hover:underline">
-        {t("nextUp.fullSchedule")} <ChevronRight className="h-4 w-4" aria-hidden />
-      </Link>
-    </div>
+          </EventList>
+        )}
+      </SectionCard>
+    </>
   );
 }

@@ -44,7 +44,7 @@ export default async function ParentRefundsPage() {
         </CardBody>
       </Card>
       <section aria-labelledby="my-req" className="space-y-2">
-        <h2 id="my-req" className="font-display text-lg text-ink">{t("accounting.cancel.myRequests")}</h2>
+        <h2 id="my-req" className="section-title">{t("accounting.cancel.myRequests")}</h2>
         {(requests.data ?? []).length === 0 ? (
           <EmptyState title={t("accounting.cancel.requestsEmpty")} />
         ) : (requests.data ?? []).map((r) => (

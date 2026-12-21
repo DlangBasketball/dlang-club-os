@@ -38,6 +38,7 @@ export function StatCard({
   const t: StatTone = tone ?? (accent ? "accent" : "brand");
   const inner = (
     <div
+      data-slot="stat-card"
       className={cn(
         "group relative h-full overflow-hidden rounded-md border border-border bg-surface px-[18px] pb-3.5 pt-4 shadow-sm transition-[border-color,box-shadow] duration-150",
         "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:content-['']",

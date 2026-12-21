@@ -14905,6 +14905,23 @@
       "description": "Trainings, Spiele und Vereinsanlässe aller Teams und Hallen.",
       "venues": "Hallen",
       "newEvent": "Spiel oder Anlass"
+    },
+    "rules": {
+      "title": "{count, plural, one {# Datum liegt ausserhalb der Trainingsregeln des Vereins} other {# Daten liegen ausserhalb der Trainingsregeln des Vereins}}",
+      "hint": "Trainer und Admins können diese Trainings trotzdem buchen. Sie erscheinen dann wie jedes andere Training im Teamkalender, und eine Vereinspause sagt sie nicht ab.",
+      "reasonBreak": "{label} ({range})",
+      "reasonBreakUnnamed": "Vereinspause ({range})",
+      "reasonWindow": "ausserhalb der Trainingsdaten der Saison {range}",
+      "reasonWindowOpen": "ausserhalb der Trainingsdaten der Saison",
+      "windowFrom": "ab {date}",
+      "windowUntil": "bis {date}",
+      "createAnyway": "Trotzdem erstellen",
+      "skipThese": "{count, plural, one {Dieses Datum auslassen} other {Diese Daten auslassen}}",
+      "remaining": "{count, plural, =0 {Kein anderes Datum liegt innerhalb der Regeln.} one {# weiteres Datum liegt innerhalb der Regeln.} other {# weitere Daten liegen innerhalb der Regeln.}}",
+      "more": "und {count} weitere",
+      "allSkipped": "Innerhalb der Trainingsregeln des Vereins kann kein Training erstellt werden. Grund: {reasons}.",
+      "noDates": "Kein Datum in diesem Zeitraum.",
+      "overrideDone": "{count, plural, one {Davon ist # ausserhalb der Trainingsregeln gebucht.} other {Davon sind # ausserhalb der Trainingsregeln gebucht.}}"
     }
   },
   "lessonPlanCopy": {
@@ -15825,5 +15842,18 @@
     "light": "Hell",
     "hint": "System folgt der Einstellung Ihres Geräts. Die Wahl wird auf diesem Gerät gespeichert.",
     "cardTitle": "Darstellung"
+  },
+  "athletic": {
+    "games": {
+      "title": "Spiele",
+      "all": "Alle Spiele",
+      "empty": "Keine anstehenden Spiele."
+    },
+    "reply": "Antworten",
+    "noReply": "Noch keine Antwort",
+    "schedule": {
+      "gamesOnly": "Nur Spiele",
+      "allEvents": "Alle Termine"
+    }
   }
 }

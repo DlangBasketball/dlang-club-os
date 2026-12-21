@@ -14905,6 +14905,23 @@
       "description": "Entraînements, matchs et événements du club pour toutes les équipes et salles.",
       "venues": "Salles",
       "newEvent": "Match ou événement"
+    },
+    "rules": {
+      "title": "{count, plural, one {# date est hors des règles d'entraînement du club} other {# dates sont hors des règles d'entraînement du club}}",
+      "hint": "Les coachs et les admins peuvent quand même réserver ces entraînements. Ils apparaissent alors dans le calendrier de l'équipe comme toute autre séance et une pause du club ne les annule pas.",
+      "reasonBreak": "{label} ({range})",
+      "reasonBreakUnnamed": "Pause du club ({range})",
+      "reasonWindow": "hors des dates d'entraînement de la saison {range}",
+      "reasonWindowOpen": "hors des dates d'entraînement de la saison",
+      "windowFrom": "à partir du {date}",
+      "windowUntil": "jusqu'au {date}",
+      "createAnyway": "Créer quand même",
+      "skipThese": "{count, plural, one {Ignorer cette date} other {Ignorer ces dates}}",
+      "remaining": "{count, plural, =0 {Aucune autre date ne respecte les règles.} one {# autre date respecte les règles.} other {# autres dates respectent les règles.}}",
+      "more": "et {count} de plus",
+      "allSkipped": "Aucune séance ne peut être créée dans les règles d'entraînement du club. Raison : {reasons}.",
+      "noDates": "Aucune date dans cette période.",
+      "overrideDone": "{count, plural, one {Dont # réservée hors des règles d'entraînement.} other {Dont # réservées hors des règles d'entraînement.}}"
     }
   },
   "lessonPlanCopy": {
@@ -15825,5 +15842,18 @@
     "light": "Clair",
     "hint": "Système suit le réglage de votre appareil. Le choix est enregistré sur cet appareil.",
     "cardTitle": "Apparence"
+  },
+  "athletic": {
+    "games": {
+      "title": "Matchs",
+      "all": "Tous les matchs",
+      "empty": "Aucun match à venir."
+    },
+    "reply": "Répondre",
+    "noReply": "Pas encore de réponse",
+    "schedule": {
+      "gamesOnly": "Matchs uniquement",
+      "allEvents": "Tous les événements"
+    }
   }
 }

@@ -41,15 +41,15 @@ export function ActiveAthleteSwitcher({ athletes, active }: { athletes: Switcher
   const allLabel = myAthletesLabel(terminology, t("myAthletes.switcher.all"), (term) => t("myAthletes.switcher.allTerm", { term }));
   const chip = (id: string, label: string) => (
     <button key={id} type="button" onClick={() => choose(id)} aria-pressed={current === id} disabled={pending}
-      className={cn("touch-target shrink-0 rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-        current === id ? "border-brand-primary bg-brand-primary-soft font-medium text-text" : "border-border text-text-muted hover:text-text")}>
+      className={cn("touch-target shrink-0 rounded-full border px-4 py-1.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-wait",
+        current === id ? "border-text bg-text text-bg" : "border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text")}>
       {label}
     </button>
   );
   return (
-    <div className="sticky top-14 z-20 border-b border-border bg-bg-secondary/95 px-4 py-2 backdrop-blur">
+    <div className="sticky top-14 z-20 border-b border-border bg-bg-secondary/95 px-4 py-2.5 backdrop-blur">
       <div role="group" aria-label={t("myAthletes.switcher.label")} aria-busy={pending} className="flex items-center gap-2 overflow-x-auto">
-        <span className="shrink-0 text-[11px] uppercase tracking-wide text-text-muted">{t("myAthletes.switcher.label")}</span>
+        <span className="athletic-eyebrow shrink-0 text-[11px]">{t("myAthletes.switcher.label")}</span>
         {chip(ALL_ATHLETES, allLabel)}
         {athletes.map((a) => chip(a.id, a.kind === "self" ? t("myAthletes.switcher.me", { name: a.firstName }) : chipName(a, athletes)))}
       </div>

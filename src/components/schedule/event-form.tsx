@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { Button, Input, Label } from "@/components/ui";
 import { FormError, Select, Textarea } from "@/components/teams/fields";
-import { checkEventConflicts, saveEvent, type ConflictWarning, type EventInput } from "@/lib/sportsops/actions";
+import { checkEventConflicts, saveEvent, type ConflictWarning, type EventInput, type RulesSkippedResult } from "@/lib/sportsops/actions";
+import { RulesPrompt, type RulesChoice } from "./rules-prompt";
 import { EVENT_TYPES } from "@/lib/sportsops/labels";
 import { zonedWallTimeToUtc } from "@/lib/format";
 import { useFormat, useLocaleContext, useT } from "@/lib/i18n/client";
@@ -62,7 +63,11 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
   const [warnings, setWarnings] = React.useState<ConflictWarning[]>([]);
   const [confirmed, setConfirmed] = React.useState(false);
   const [pending, setPending] = React.useState(false);
-  const set = <K extends keyof EventFormValues>(k: K, v: EventFormValues[K]) => { setF((s) => ({ ...s, [k]: v })); setConfirmed(false); };
+  // Weekly training series: dates in a club break / outside the season's training dates.
+  const [rulesPrompt, setRulesPrompt] = React.useState<RulesSkippedResult | null>(null);
+  const [rulesChoice, setRulesChoice] = React.useState<RulesChoice | null>(null);
+  const resetRules = () => { setRulesPrompt(null); setRulesChoice(null); };
+  const set = <K extends keyof EventFormValues>(k: K, v: EventFormValues[K]) => { setF((s) => ({ ...s, [k]: v })); setConfirmed(false); resetRules(); };
 
   const venueId = place !== NEW_VENUE && place !== OTHER ? place : "";
   const venue = venues.find((v) => v.id === venueId);
@@ -87,6 +92,10 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await save(rulesChoice);
+  }
+
+  async function save(choice: RulesChoice | null) {
     if (!startsAt || !endsAt) return setErr(t("editOps.events.enterDateTime"));
     if (place === NEW_VENUE && !newVenue.name.trim()) return setErr(t("editOps.events.newVenueNameRequired"));
     setPending(true); setErr(null);
@@ -97,10 +106,11 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
       startsAt, endsAt, opponent: f.opponent, homeAway: f.homeAway || null, notes: f.notes,
       status: f.status, repeatWeeks: eventId || f.repeatWeeks === UNTIL ? 0 : f.repeatWeeks,
       repeatUntil: !eventId && f.repeatWeeks === UNTIL ? f.repeatUntil || null : null,
-    }, confirmed, scope);
+    }, confirmed, scope, choice === "override", choice === "skip");
     setPending(false);
     if (!res.ok) {
-      if ("conflicts" in res) { setWarnings(res.conflicts); setErr(t("editOps.events.conflictConfirm")); return; }
+      if ("conflicts" in res) { setRulesPrompt(null); setWarnings(res.conflicts); setErr(t("editOps.events.conflictConfirm")); return; }
+      if ("skipped" in res) { setRulesPrompt(res); return; }
       return setErr(res.error);
     }
     router.push(returnTo);
@@ -174,6 +184,7 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
               setF((s) => ({ ...s, repeatWeeks: n,
                 repeatUntil: n === UNTIL && !s.repeatUntil ? teams.find((x) => x.id === s.teamId)?.trainingEndsOn ?? "" : s.repeatUntil }));
               setConfirmed(false);
+              resetRules();
             }}>
               <option value="0">{t("editOps.events.doesNotRepeat")}</option>
               {[3, 7, 11, 15, 19, 39].map((n) => <option key={n} value={n}>{t("editOps.events.weeksTotal", { count: n + 1 })}</option>)}
@@ -199,6 +210,9 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
         </fieldset>
       )}
 
+      {rulesPrompt && (
+        <RulesPrompt prompt={rulesPrompt} busy={pending} onChoose={(c) => { setRulesChoice(c); void save(c); }} />
+      )}
       {warnings.length > 0 && (
         <div role="status" className="rounded-md border border-warning bg-warning-soft p-4 text-sm">
           <div className="flex items-center gap-2 font-medium text-warning"><AlertTriangle className="h-4 w-4" />
@@ -220,7 +234,7 @@ export function EventForm({ eventId, seriesId, initial, teams, venues, returnTo,
 
       <FormError message={err} />
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending || hardClash || (warnings.length > 0 && !confirmed)}>
+        <Button type="submit" disabled={pending || hardClash || (warnings.length > 0 && !confirmed) || !!rulesPrompt}>
           {pending ? t("common.saving") : eventId ? t("editOps.events.save") : f.repeatWeeks === UNTIL ? t("teamAttendance.events.createSeries") : f.repeatWeeks ? t("editOps.events.createMany", { count: f.repeatWeeks + 1 }) : t("editOps.events.create")}
         </Button>
         <Button type="button" variant="ghost" disabled={pending} onClick={() => router.push(returnTo)}>{t("common.cancel")}</Button>

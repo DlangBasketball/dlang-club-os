@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Receipt } from "lucide-react";
-import { PageHeader, Card, CardBody, Badge, statusTone, EmptyState, ErrorState } from "@/components/ui";
+import { PageHeader, Badge, statusTone, EmptyState, ErrorState } from "@/components/ui";
+import { SectionCard } from "@/components/athletic/section-card";
 import { listInvoices } from "@/lib/data/invoices";
 import { getI18n } from "@/lib/i18n/server";
 import { getInvoiceCategories } from "@/lib/data/player-billing";
@@ -33,47 +34,41 @@ export default async function ParentInvoicesPage() {
       ) : (
         <>
           {open.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-sm font-medium text-ink-2">{t("invoices.open")}</h2>
-              <div className="space-y-2">
+            <SectionCard title={t("invoices.open")} icon={<Receipt />}>
+              <ul className="divide-y divide-border-soft">
                 {open.map((r) => (
-                  <Link key={r.id} href={`/parent/invoices/${r.id}`} className="block">
-                    <Card className="transition hover:border-maroon/40">
-                      <CardBody className="flex items-center justify-between py-4">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2"><span className="tnum font-medium text-ink">{r.number}</span>{pill(r.id)}</div>
-                          <div className="text-xs text-ink-3">{t("invoices.due", { date: f.date(r.dueDate) })}</div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="tnum text-sm text-ink">{f.money(r.balance, r.currency)}</span>
-                          <Badge tone={statusTone(r.status)}>{t.dynamic(`status.${r.status}`, undefined, r.status.replace("_", " "))}</Badge>
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </Link>
+                  <li key={r.id}>
+                    <Link href={`/parent/invoices/${r.id}`} className="flex items-center justify-between gap-3 py-3.5 transition-colors first:pt-1 hover:text-text">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2"><span className="tnum font-bold text-text">{r.number}</span>{pill(r.id)}</div>
+                        <div className="text-sm text-text-muted">{t("invoices.due", { date: f.date(r.dueDate) })}</div>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="athletic-num text-2xl text-text">{f.money(r.balance, r.currency)}</span>
+                        <Badge tone={statusTone(r.status)}>{t.dynamic(`status.${r.status}`, undefined, r.status.replace("_", " "))}</Badge>
+                      </div>
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            </section>
+              </ul>
+            </SectionCard>
           )}
           {settled.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-sm font-medium text-ink-2">{t("invoices.settled")}</h2>
-              <div className="space-y-2">
+            <SectionCard title={t("invoices.settled")}>
+              <ul className="divide-y divide-border-soft">
                 {settled.map((r) => (
-                  <Link key={r.id} href={`/parent/invoices/${r.id}`} className="block">
-                    <Card className="opacity-80 transition hover:opacity-100">
-                      <CardBody className="flex items-center justify-between py-3">
-                        <span className="flex flex-wrap items-center gap-2"><span className="tnum text-sm text-ink-2">{r.number}</span>{pill(r.id)}</span>
-                        <div className="flex items-center gap-3">
-                          <span className="tnum text-sm text-ink-3">{f.money(r.total, r.currency)}</span>
-                          <Badge tone={statusTone(r.status)}>{t.dynamic(`status.${r.status}`, undefined, r.status.replace("_", " "))}</Badge>
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </Link>
+                  <li key={r.id}>
+                    <Link href={`/parent/invoices/${r.id}`} className="flex items-center justify-between gap-3 py-3 opacity-85 transition-opacity first:pt-1 hover:opacity-100">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2"><span className="tnum text-sm text-text-secondary">{r.number}</span>{pill(r.id)}</span>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="tnum text-sm text-text-muted">{f.money(r.total, r.currency)}</span>
+                        <Badge tone={statusTone(r.status)}>{t.dynamic(`status.${r.status}`, undefined, r.status.replace("_", " "))}</Badge>
+                      </div>
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            </section>
+              </ul>
+            </SectionCard>
           )}
         </>
       )}

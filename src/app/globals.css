@@ -60,13 +60,17 @@
   /* --font-fraunces / --font-geist / --font-geist-mono are injected by
      next/font in src/app/layout.tsx; the literal names are fallbacks. */
   --font-display: var(--font-fraunces, "Fraunces"), "Iowan Old Style", "Times New Roman", serif;
-  /* Headings: bold sans for a sharp, athletic look. Tenants can switch back
-     to the display serif with --font-heading: var(--font-display). */
-  --font-heading: var(--font-ui);
-  --heading-weight: 800;
-  --heading-tracking: -0.025em;
-  /* Athletic display face (page titles, hero numbers): heavy condensed caps. */
+  /* Athletic display face: heavy condensed capitals (Barlow Condensed via
+     next/font). One family for every heading across the app: page titles,
+     section and card titles, big numbers, bottom-nav labels (founder
+     template, 2026-12). Body copy stays on --font-ui.
+     A tenant with its own display font (branding.fonts.display) gets
+     --font-heading and --font-athletic pointed at it by
+     src/lib/tenant/theme.ts, so tenant overrides keep working. */
   --font-athletic: var(--font-condensed, "Barlow Condensed"), "Arial Narrow", var(--font-ui);
+  --font-heading: var(--font-athletic);
+  --heading-weight: 800;
+  --heading-tracking: 0.005em;
   --font-ui:      var(--font-geist, "Geist"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono:    var(--font-geist-mono, "Geist Mono"), ui-monospace, "SFMono-Regular", Menlo, monospace;
 
@@ -76,6 +80,8 @@
   --radius-md:   8px;
   --radius-lg:   14px;
   --radius-xl:   20px;
+  /* Cards of the athletic template (hero, section cards, tiles). */
+  --radius-card: 22px;
   --tap-target:  44px;
 
   /* ---- Elevation -------------------------------------------------------- */
@@ -329,7 +335,7 @@
   /* The one card that matters most on a home screen: deep brand glow. */
   .card-hero {
     position: relative;
-    border-radius: 1.375rem;
+    border-radius: var(--radius-card);
     border: 1px solid color-mix(in srgb, var(--brand-primary) 45%, transparent);
     background:
       radial-gradient(120% 140% at 0% 0%,
@@ -340,7 +346,7 @@
   }
   .card-hero .athletic-eyebrow { color: color-mix(in srgb, var(--text) 72%, var(--brand-primary)); }
   .card-tile {
-    border-radius: 1.375rem;
+    border-radius: var(--radius-card);
     border: 1px solid var(--border);
     background: var(--surface);
   }
@@ -366,6 +372,109 @@
   .btn-pill-brand:hover { background: var(--brand-primary-dark); border-color: var(--brand-primary-dark); }
   .btn-pill-outline { background: transparent; color: var(--text); border-color: color-mix(in srgb, var(--text) 30%, transparent); }
   .btn-pill-outline:hover { border-color: var(--text); }
+  .btn-pill-success { background: var(--success); color: var(--success-contrast); border-color: var(--success); }
+  .btn-pill-success:hover { background: color-mix(in srgb, var(--success) 85%, var(--text)); }
+  .btn-pill-danger { background: var(--danger); color: var(--brand-primary-contrast); border-color: var(--danger); }
+  .btn-pill-sm { min-height: var(--tap-target); padding-inline: 1.1rem; font-size: 0.85rem; border-width: 1.5px; }
+
+  /* ---- Athletic template (src/components/athletic) ---------------------
+     Player hero: brand gradient, round photo, jersey watermark, condensed
+     name. Text sits ON the brand colour (--brand-primary-contrast), so it
+     reads the same in the dark and light themes and for any tenant red. */
+  .player-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--radius-card);
+    color: var(--brand-primary-contrast);
+    background:
+      radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--brand-primary-contrast) 10%, transparent), transparent 55%),
+      linear-gradient(150deg, var(--brand-primary) 0%, var(--brand-primary-dark) 62%, color-mix(in srgb, var(--brand-primary-dark) 62%, black) 100%);
+    box-shadow: var(--shadow-md);
+  }
+  .player-hero-watermark {
+    position: absolute;
+    z-index: -1;
+    inset-inline-end: -0.04em;
+    bottom: -0.22em;
+    font-family: var(--font-athletic);
+    font-weight: 900;
+    font-size: 15rem;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--brand-primary-contrast);
+    opacity: 0.13;
+    pointer-events: none;
+    user-select: none;
+  }
+  .player-hero-compact .player-hero-watermark { font-size: 11rem; }
+  .player-hero .athletic-eyebrow { color: color-mix(in srgb, var(--brand-primary-contrast) 82%, transparent); }
+  .player-hero .player-hero-photo {
+    border: 0;
+    background: color-mix(in srgb, var(--brand-primary-contrast) 16%, transparent);
+    color: var(--brand-primary-contrast);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary-contrast) 72%, transparent), var(--shadow-md);
+  }
+  /* Section card: the one card shape of the parent / player apps. */
+  .section-card {
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .section-title {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 1.375rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .section-link {
+    display: inline-flex; align-items: center; gap: 0.125rem;
+    min-height: var(--tap-target);
+    font-size: 0.875rem; font-weight: 700;
+    color: var(--brand-primary-text);
+  }
+  .section-link:hover { text-decoration: underline; }
+  /* Date badge: weekday over a big condensed day number. */
+  .date-badge {
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    width: 3.5rem; height: 3.5rem;
+    border-radius: 0.875rem;
+    line-height: 1;
+  }
+  .date-badge-brand { background: var(--brand-primary); color: var(--brand-primary-contrast); }
+  .date-badge-muted { background: var(--surface-elevated); color: var(--text); border: 1px solid var(--border); }
+  .date-badge-weekday { font-size: 0.625rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.9; }
+  .date-badge-day { font-family: var(--font-athletic); font-weight: 800; font-size: 1.75rem; margin-top: 0.125rem; font-variant-numeric: tabular-nums; }
+  /* Bottom navigation labels: condensed caps like the headings. */
+  .nav-label {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Parent / player apps (AppShell adds .app-athletic): every shared Card
+     takes the section-card shape and a condensed uppercase title, so pages
+     that still use <Card> match the template without per-page rewrites. */
+  .app-athletic [data-slot="card"] { border-radius: var(--radius-card); box-shadow: none; }
+  .app-athletic [data-slot="card-header"] { border-bottom-color: transparent; padding-bottom: 0.25rem; }
+  .app-athletic [data-slot="card-footer"] { border-bottom-left-radius: var(--radius-card); border-bottom-right-radius: var(--radius-card); }
+  .app-athletic [data-slot="card-title"] {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 1.25rem;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .app-athletic [data-slot="stat-card"] { border-radius: var(--radius-card); }
+  .app-athletic h2.font-display { text-transform: uppercase; letter-spacing: 0.02em; }
 
   /* Eyebrow / overline label used across the prototype (KPI labels, table
      heads, field labels). */
