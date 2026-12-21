@@ -102,6 +102,11 @@ See `fixes/` for files, tests and rollback of each item.
     - Autopay is off.
     - An audit row was written.
   - `prod-data-camps.sql` sections 1–7 applied, with 52 `catalogue.sync` audit rows. Easter, All Girls, Summer, Back to School and Skill & Technical now match the websites. The summer page opens with Lausanne 5–9 Jul, Zurich 12–16 Jul and Zurich 2–6 Aug, 09:30–16:00. The old Skill & Technical link redirects to the October camp. Optional sections 8–10 (embed widget, summer-only sibling rule, SPSA legal name) were not run.
+- **2026-12-21 (second release, founder said yes):** training rules override + athletic parent/player template.
+  - DB: `20250420108300_training_rules_override.sql`. Live definitions re-captured and unchanged, trial run in BEGIN...ROLLBACK (nothing left behind), then applied in one transaction with `lock_timeout 5s`. Verified: column `events.rules_override` (default false, not null), guard and `ta_apply_break` updated, trigger recreated; 77 events untouched, 0 overrides.
+  - App: `dlang-production-1k5k1zf1j` (`dpl_FGRR8K4rYiJGgxhYGvz8dJ1zWjmY`), version 81f5e76. Health ok, smoke test passed, public routes 200, staff areas 307, unknown 404.
+  - Rollback: promote `dpl_D5ZyG9oZK1hZ3yZVVtzKHtmDdkCa` (aa4y39b80); DB rollback SQL with the live definitions in `fixes/TRAINING-override.md`.
+
 ## 5. Released 2026-12-21 (was: waiting for approval)
 : production release package
 1. Deploy the code (this branch) to app.dlangbasketball.ch.
