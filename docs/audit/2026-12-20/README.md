@@ -92,7 +92,18 @@ See `fixes/` for files, tests and rollback of each item.
 ## 4. Production changes already made (founder-approved)
 - 2026-12-20: demo programme "Winter Skills Clinic" archived and hidden (0 registrations). Audit row written. It can be restored.
 
-## 5. Waiting for approval: production release package
+- 2026-12-21 release (founder-approved "Yes"):
+  - Database migrations `20250420107900`, `108000`, `108100`, `108200` were applied to production in order, after a full dry run in a rolled-back transaction on production.
+  - Code deployed: `dlang-production-aa4y39b80` (version `eb7bd8c`). Rollback point: previous deployment `dlang-production-qj56a3snm` (`dpl_AhtKpbZGgNdNtmKx5eiE3CV7vbWm`).
+  - `scripts/deploy/smoke-test.sh`: passed. Public pages return 200, staff areas 307, unknown pages give a branded 404, and the Stripe webhook rejects unsigned requests.
+  - `prod-data-pay.sql` applied:
+    - Demo creditor, QR-IBAN and TWINT cleared.
+    - The QR-IBAN fields that held normal IBANs were cleared; both real IBANs were kept.
+    - Autopay is off.
+    - An audit row was written.
+  - `prod-data-camps.sql` sections 1–7 applied, with 52 `catalogue.sync` audit rows. Easter, All Girls, Summer, Back to School and Skill & Technical now match the websites. The summer page opens with Lausanne 5–9 Jul, Zurich 12–16 Jul and Zurich 2–6 Aug, 09:30–16:00. The old Skill & Technical link redirects to the October camp. Optional sections 8–10 (embed widget, summer-only sibling rule, SPSA legal name) were not run.
+## 5. Released 2026-12-21 (was: waiting for approval)
+: production release package
 1. Deploy the code (this branch) to app.dlangbasketball.ch.
 2. Apply the 4 database migrations (`20250420107900` … `108200`), in order. Rollback SQL: `fixes/rollback/`.
 3. Data fixes:
