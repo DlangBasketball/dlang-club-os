@@ -59,7 +59,7 @@ export async function sendAuthLinkEmail(opts: {
         next: opts.next,
       });
       const r = render("auth_link", { auth_kind: opts.kind, portal_path: path }, { ...ctx.brand, timeZone: ctx.f.timeZone, baseUrl: ctx.baseUrl });
-      const sent = await sendEmail({ to: email, subject: r.subject, html: r.html, fromName: ctx.senderName });
+      const sent = await sendEmail({ to: email, subject: r.subject, html: r.html, fromName: ctx.senderName, orgId: tenant.id });
       if (!sent.ok) logError("auth.link.send", sent.error ?? "unknown", { kind: opts.kind });
       return;
     }

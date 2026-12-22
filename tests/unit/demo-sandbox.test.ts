@@ -166,6 +166,7 @@ describe("Stripe: test mode only for a demo club", () => {
 describe("platform billing and metrics", () => {
   it("never creates a platform checkout for a demo club", async () => {
     vi.stubEnv("STRIPE_BILLING_SECRET_KEY", "sk_test_billing_dummy");
+    vi.stubEnv("PLATFORM_BILLING_ENABLED", "true");
     const r = await createCheckoutSession({ orgId: DEMO, planCode: "club", interval: "month", siteUrl: "https://example.test" } as Parameters<typeof createCheckoutSession>[0]);
     expect(r).toEqual({ ok: false, status: 409, error: "Demo clubs are not billed" });
   });
