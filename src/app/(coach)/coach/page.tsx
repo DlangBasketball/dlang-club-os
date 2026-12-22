@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Bell, MessageSquare, CalendarPlus, CalendarRange, CalendarDays, CalendarClock, CheckSquare, ChevronRight, ClipboardCheck, ClipboardList, MapPin, NotebookPen, Timer } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardBody, Badge, EmptyState, statusTone } from "@/components/ui";
+import { Card, CardBody, Badge, EmptyState, statusTone } from "@/components/ui";
+import { SectionCard } from "@/components/athletic/section-card";
+import { DateBadge } from "@/components/athletic/date-badge";
+import { EventRow, EventList } from "@/components/athletic/event-row";
 import { ClockWidget } from "@/components/staff/clock-widget";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getI18n } from "@/lib/i18n/server";
@@ -26,6 +29,9 @@ export async function generateMetadata() {
   const { t } = await getI18n();
   return { title: t("staff.dashboard.title") };
 }
+
+/** Team event types that keep an attendance sheet. */
+const SHEET_SUBTYPES = new Set(["training", "game", "tournament"]);
 
 export default async function CoachHomePage() {
   const [{ t, f, ctx }, me] = await Promise.all([getI18n(), getSessionUser()]);
@@ -53,14 +59,16 @@ export default async function CoachHomePage() {
   /** Where the roll call for a calendar item lives (null = nothing to take). */
   const rollCallHref = (i: CalendarItem) => {
     const booked = i.kind === "team_event" && !!i.bookedSessionId;
-    return booked ? `/coach/trainings/${i.sourceId}/attendance`
-      : i.kind === "session" ? `/coach/attendance/${i.sourceId}` : i.kind === "team_event" ? `/coach/team/events/${i.sourceId}` : null;
+    // Team trainings, games and tournaments take the team attendance sheet (it shows "request access" when needed).
+    const sheet = booked || (i.kind === "team_event" && SHEET_SUBTYPES.has(i.subtype ?? ""));
+    return sheet ? `/coach/trainings/${i.sourceId}/attendance`
+      : i.kind === "session" ? `/coach/attendance/${i.sourceId}` : null;
   };
   // Hero: the next thing the coach runs (today first, else the coming days).
   const hero = [...todays, ...upcoming].find((i) => i.status !== "cancelled" && (i.kind === "session" || i.kind === "team_event")) ?? null;
   const heroIsToday = !!hero && todays.includes(hero);
   const counts = hero && hero.kind === "team_event" && !hero.bookedSessionId ? await getReplyCounts(hero.sourceId, hero.teamId) : null;
-  const heroHref = hero ? rollCallHref(hero) ?? hero.href ?? "/coach/calendar" : null;
+  const heroHref = hero ? rollCallHref(hero) ?? (hero.kind === "team_event" ? `/coach/team/events/${hero.sourceId}` : hero.href) ?? "/coach/calendar" : null;
 
   const links = [
     { href: "/coach/trainings", icon: ClipboardCheck, title: t("nav.todaysTrainings"), hint: t("coachTrainings.homeHint") },
@@ -76,16 +84,20 @@ export default async function CoachHomePage() {
 
       {hero && heroHref && (
         <section aria-label={t("coachHome.nextUp")} className="card-hero space-y-4 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="athletic-eyebrow">{heroIsToday ? t("staff.dashboard.today") : dayLabel(hero.start, ctx.intlLocale, tz)}</p>
-            <span className={heroIsToday ? "pill-tag pill-tag-solid" : "pill-tag"}>{t.dynamic(`staff.calendar.kinds.${hero.kind}`)}</span>
+          <div className="flex items-center gap-3.5">
+            <DateBadge date={hero.start} locale={ctx.intlLocale} timeZone={tz} tone="brand" className="h-16 w-16" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="athletic-eyebrow">{heroIsToday ? t("staff.dashboard.today") : t("coachHome.nextUp")}</p>
+                <span className={heroIsToday ? "pill-tag pill-tag-solid" : "pill-tag"}>{t.dynamic(`staff.calendar.kinds.${hero.kind}`)}</span>
+              </div>
+              <h2 className="athletic-title mt-1.5 line-clamp-2 text-[34px] text-text">{hero.title}</h2>
+            </div>
           </div>
-          <div>
-            <h2 className="athletic-title text-[38px] text-text">{hero.title}</h2>
-            <p className="mt-1 text-sm text-text-secondary tnum">
-              {hero.allDay ? t("staff.calendar.allDay") : `${f.time(hero.start)}–${f.time(hero.end)}`}{hero.location ? ` · ${hero.location}` : ""}
-            </p>
-          </div>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-text-secondary">
+            <span className="tnum inline-flex items-center gap-1.5"><CalendarClock className="h-4 w-4" aria-hidden />{hero.allDay ? t("staff.calendar.allDay") : `${f.time(hero.start)}–${f.time(hero.end)}`}</span>
+            {hero.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" aria-hidden />{hero.location}</span>}
+          </p>
           {counts && (
             <dl className="grid grid-cols-3 gap-2">
               <div><dt className="sr-only">{t("rsvpButtons.going")}</dt><dd className="athletic-num text-[36px] text-success">{counts.going}</dd><p className="text-xs text-text-secondary">{t("rsvpButtons.going")}</p></div>
@@ -93,8 +105,8 @@ export default async function CoachHomePage() {
               <div><dt className="sr-only">{t("coachHome.noReply")}</dt><dd className="athletic-num text-[36px] text-text-muted">{counts.noReply + counts.maybe}</dd><p className="text-xs text-text-secondary">{t("coachHome.noReply")}</p></div>
             </dl>
           )}
-          <Link href={heroHref} className="btn-pill btn-pill-solid w-full">
-            <CheckSquare className="h-4 w-4" aria-hidden /> {heroIsToday ? t("staff.dashboard.rollCall") : t("coachHome.open")}
+          <Link href={heroHref} className={heroIsToday ? "btn-pill btn-pill-brand min-h-[3.75rem] w-full text-lg" : "btn-pill btn-pill-solid w-full"}>
+            <CheckSquare className="h-5 w-5" aria-hidden /> {heroIsToday && rollCallHref(hero) ? t("coachHome.takeAttendance") : t("coachHome.open")}
           </Link>
         </section>
       )}
@@ -108,89 +120,92 @@ export default async function CoachHomePage() {
       </div>
       <Suspense fallback={null}><NeedsYouCard href="/coach/approvals#needs-you" /></Suspense>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Timer className="h-4 w-4" /> {t("staff.dashboard.clockCard")}</CardTitle>
-          <Link href="/coach/clock" className="text-sm text-brand-primary hover:underline">{t("staff.dashboard.openClock")}</Link>
-        </CardHeader>
-        <CardBody>
-          {(clock.data?.missed.length ?? 0) > 0 && (
-            <p role="alert" className="mb-3 text-sm text-warning">{t("staff.clock.missedTitle")}</p>
-          )}
-          <ClockWidget compact venues={[]}
-            open={open ? { clockInAt: open.clockInAt, breaks: open.breaks, linkedTitle: open.linkedTitle, venueName: open.venueName } : null} />
-        </CardBody>
-      </Card>
+      <SectionCard title={t("staff.dashboard.clockCard")} icon={<Timer />} link={{ href: "/coach/clock", label: t("staff.dashboard.openClock") }}>
+        {(clock.data?.missed.length ?? 0) > 0 && (
+          <p role="alert" className="mb-3 text-sm text-warning">{t("staff.clock.missedTitle")}</p>
+        )}
+        <ClockWidget compact venues={[]}
+          open={open ? { clockInAt: open.clockInAt, breaks: open.breaks, linkedTitle: open.linkedTitle, venueName: open.venueName } : null} />
+      </SectionCard>
 
-      <section className="space-y-2">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-text-muted">{t("staff.dashboard.today")}</h2>
+      <SectionCard title={t("staff.dashboard.today")} link={{ href: "/coach/calendar", label: t("staff.dashboard.calendar") }}>
         {todays.length === 0 ? (
           <EmptyState icon={<CalendarClock />} title={t("staff.dashboard.noToday")} />
         ) : (
-          todays.map((i) => {
-            // A booked private / group session: attendance on the trainings sheet (roster = its bookings).
-            const booked = i.kind === "team_event" && !!i.bookedSessionId;
-            const rollCall = rollCallHref(i);
-            const planKind = booked ? null : i.kind === "session" ? "session" : i.kind === "team_event" ? "event" : null;
-            const status = i.kind === "session" ? attendance.get(i.sourceId) : undefined;
-            const hasPlan = plans.has(i.sourceId);
-            return (
-              <Card key={i.id} className={i.status === "cancelled" ? "opacity-60" : undefined}>
-                <CardBody className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="font-medium text-text">{i.title}</div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
-                      <span className="tnum flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" />{i.allDay ? t("staff.calendar.allDay") : `${f.time(i.start)}–${f.time(i.end)}`}</span>
-                      {i.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{i.location}</span>}
-                      <span>{booked ? t("bookingPortal.bookedSession") : t.dynamic(`staff.calendar.kinds.${i.kind}`)}</span>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {status && <Badge tone={statusTone(status === "not_started" ? "open" : status)}>{t.dynamic(`staff.dashboard.attendance.${status}`)}</Badge>}
-                    {planKind && (
-                      <Link href={`/coach/lesson-plans/${planKind}/${i.sourceId}`} className="inline-flex h-10 items-center gap-1.5 rounded border border-border px-3 text-sm text-text hover:border-brand-primary">
-                        <NotebookPen className="h-4 w-4" /> {hasPlan ? t("staff.dashboard.lessonPlan") : t("staff.dashboard.lessonPlanAdd")}
-                      </Link>
+          <EventList>
+            {todays.map((i) => {
+              // A booked private / group session: attendance on the trainings sheet (roster = its bookings).
+              const booked = i.kind === "team_event" && !!i.bookedSessionId;
+              const rollCall = rollCallHref(i);
+              const planKind = booked ? null : i.kind === "session" ? "session" : i.kind === "team_event" ? "event" : null;
+              const status = i.kind === "session" ? attendance.get(i.sourceId) : undefined;
+              const hasPlan = plans.has(i.sourceId);
+              const cancelled = i.status === "cancelled";
+              return (
+                <li key={i.id}>
+                  <EventRow
+                    badge={<DateBadge date={i.start} locale={ctx.intlLocale} timeZone={tz} tone={cancelled ? "muted" : "brand"} />}
+                    title={i.title}
+                    href={i.href ?? undefined}
+                    muted={cancelled}
+                    meta={<>
+                      <span className="tnum">{i.allDay ? t("staff.calendar.allDay") : `${f.time(i.start)}–${f.time(i.end)}`}</span>
+                      {i.location ? ` · ${i.location}` : ""}
+                      {` · ${booked ? t("bookingPortal.bookedSession") : t.dynamic(`staff.calendar.kinds.${i.kind}`)}`}
+                    </>}
+                    action={status ? <Badge tone={statusTone(status === "not_started" ? "open" : status)}>{t.dynamic(`staff.dashboard.attendance.${status}`)}</Badge> : undefined}
+                  >
+                    {!cancelled && (rollCall || planKind) && (
+                      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+                        {rollCall && (
+                          <Link href={rollCall} className={planKind ? "btn-pill btn-pill-brand btn-pill-sm whitespace-nowrap" : "btn-pill btn-pill-brand btn-pill-sm whitespace-nowrap min-[420px]:col-span-2"}>
+                            <CheckSquare className="h-4 w-4" aria-hidden /> {t("coachHome.takeAttendance")}
+                          </Link>
+                        )}
+                        {planKind && (
+                          <Link href={`/coach/lesson-plans/${planKind}/${i.sourceId}`} className={rollCall ? "btn-pill btn-pill-outline btn-pill-sm whitespace-nowrap" : "btn-pill btn-pill-outline btn-pill-sm whitespace-nowrap min-[420px]:col-span-2"}>
+                            <NotebookPen className="h-4 w-4" aria-hidden /> {hasPlan ? t("staff.dashboard.lessonPlan") : t("staff.dashboard.lessonPlanAdd")}
+                          </Link>
+                        )}
+                      </div>
                     )}
-                    {rollCall && (
-                      <Link href={rollCall} className="inline-flex h-10 items-center gap-1.5 rounded border border-brand-primary bg-brand-primary px-3 text-sm text-on-brand">
-                        <CheckSquare className="h-4 w-4" /> {t("staff.dashboard.rollCall")}
-                      </Link>
-                    )}
-                  </div>
-                </CardBody>
-              </Card>
-            );
-          })
+                  </EventRow>
+                </li>
+              );
+            })}
+          </EventList>
         )}
-      </section>
+      </SectionCard>
 
       {upcoming.length > 0 && (
-        <Card>
-          <CardHeader><CardTitle>{t("staff.dashboard.upcoming")}</CardTitle></CardHeader>
-          <CardBody>
-            <ul className="space-y-2 text-sm">
-              {upcoming.map((i) => (
-                <li key={i.id}>
-                  <Link href={i.href ?? "/coach/calendar"} className="flex items-center justify-between gap-2 hover:text-brand-primary">
-                    <span className="min-w-0 truncate text-text">{i.title}</span>
-                    <span className="tnum shrink-0 text-text-muted">{f.date(i.start, { weekday: true })}{i.allDay ? "" : ` · ${f.time(i.start)}`}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardBody>
-        </Card>
+        <SectionCard title={t("staff.dashboard.upcoming")} link={{ href: "/coach/calendar", label: t("staff.dashboard.calendar") }}>
+          <EventList>
+            {upcoming.map((i) => (
+              <li key={i.id}>
+                <EventRow
+                  badge={<DateBadge date={i.start} locale={ctx.intlLocale} timeZone={tz} />}
+                  title={i.title}
+                  href={i.href ?? "/coach/calendar"}
+                  muted={i.status === "cancelled"}
+                  meta={<>
+                    <span className="tnum">{i.allDay ? t("staff.calendar.allDay") : `${f.time(i.start)}–${f.time(i.end)}`}</span>
+                    {i.location ? ` · ${i.location}` : ""}
+                  </>}
+                />
+              </li>
+            ))}
+          </EventList>
+        </SectionCard>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="block">
+          <Link key={l.href} href={l.href} className="block rounded-[var(--radius-card)] focus-visible:outline-none focus-visible:shadow-focus">
             <Card className="h-full transition hover:border-brand-primary/40">
-              <CardBody className="flex items-center gap-3 py-4">
+              <CardBody className="flex min-h-[4.5rem] items-center gap-3 py-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-primary-soft text-brand-primary"><l.icon className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium text-text">{l.title}</div>
+                  <div className="font-bold text-text">{l.title}</div>
                   <div className="text-xs text-text-muted">{l.hint}</div>
                 </div>
                 <ChevronRight className="h-4 w-4 text-text-muted" />
@@ -200,27 +215,24 @@ export default async function CoachHomePage() {
         ))}
       </div>
 
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Bell className="h-4 w-4" /> {t("staff.dashboard.notifications")}</CardTitle></CardHeader>
-        <CardBody>
-          {notifs.items.length === 0 ? (
-            <p className="text-sm text-text-muted">{t("staff.dashboard.noNotifications")}</p>
-          ) : (
-            <ul className="space-y-2.5">
-              {notifs.items.slice(0, 5).map((n) => {
-                const body = (
-                  <div className="text-sm">
-                    <div className={n.readAt ? "text-text-muted" : "font-medium text-text"}>{n.title}</div>
-                    {n.body && <div className="line-clamp-2 text-xs text-text-muted">{n.body}</div>}
-                    <div className="text-[11px] text-text-muted">{f.relative(n.createdAt)}</div>
-                  </div>
-                );
-                return <li key={n.id}>{n.link && n.link.startsWith("/") ? <Link href={n.link} className="block hover:opacity-80">{body}</Link> : body}</li>;
-              })}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
+      <SectionCard title={t("staff.dashboard.notifications")} icon={<Bell />}>
+        {notifs.items.length === 0 ? (
+          <p className="text-sm text-text-muted">{t("staff.dashboard.noNotifications")}</p>
+        ) : (
+          <ul className="divide-y divide-border-soft [&>li]:py-2.5 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+            {notifs.items.slice(0, 5).map((n) => {
+              const body = (
+                <div className="text-sm">
+                  <div className={n.readAt ? "text-text-muted" : "font-bold text-text"}>{n.title}</div>
+                  {n.body && <div className="line-clamp-2 text-xs text-text-muted">{n.body}</div>}
+                  <div className="text-[11px] text-text-muted">{f.relative(n.createdAt)}</div>
+                </div>
+              );
+              return <li key={n.id}>{n.link && n.link.startsWith("/") ? <Link href={n.link} className="block hover:opacity-80">{body}</Link> : body}</li>;
+            })}
+          </ul>
+        )}
+      </SectionCard>
     </div>
   );
 }

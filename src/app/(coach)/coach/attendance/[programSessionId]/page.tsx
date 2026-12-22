@@ -11,7 +11,7 @@ import { UnconfirmedList } from "@/components/approvals/unconfirmed-list";
 export default async function RosterPage({ params }: { params: Promise<{ programSessionId: string }> }) {
   const { programSessionId } = await params;
   const { data, error } = await getRosterForProgramSession(programSessionId);
-  if (error) return <ErrorState title="Couldn't open session" message={error} />;
+  if (error) return <ErrorState title={(await getTranslations())("attendanceSheet.openError")} message={error} />;
   const d = data!;
   // Identification photos: Storage RLS lets a coach read only athletes he can access.
   // The sheet lists confirmed participants only; the others are shown apart and are not markable.

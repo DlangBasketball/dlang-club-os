@@ -14,7 +14,8 @@ import { RecentPayments, RecentPaymentsSkeleton } from "@/components/dashboard/r
 import { FinanceOverview, FinanceOverviewSkeleton } from "@/components/dashboard/finance-overview";
 import { getI18n } from "@/lib/i18n/server";
 import { HomeHeader, dayLabel } from "@/components/athletic/home-header";
-import { AdminQuickTiles, ClubPulse, WeekStrip } from "@/components/athletic/admin-today";
+import { AdminQuickTiles, WeekStrip } from "@/components/athletic/admin-today";
+import { CommandCentre, CommandCentreSkeleton } from "@/components/athletic/command-centre";
 import { SelectionRevenueCard } from "@/components/selection/revenue-card";
 import { PlacementsDashboardCard } from "@/components/alumni/placements-card";
 import { TeamAttendanceDashboard } from "@/components/attendance/admin/dashboard-cards";
@@ -26,7 +27,7 @@ export default async function DashboardPage() {
   const isAdmin = !!user?.roles.includes("admin");
 
   return (
-    <div className="animate-fade-up space-y-8">
+    <div className="animate-fade-up space-y-6">
       <HomeHeader
         eyebrow={dayLabel(new Date(), ctx.intlLocale, f.timeZone)}
         title={t("adminToday.title")}
@@ -36,7 +37,8 @@ export default async function DashboardPage() {
         </>}
       />
 
-      <Suspense fallback={<KpiCardsSkeleton />}><ClubPulse /></Suspense>
+      {/* Command centre: revenue, unpaid, registrations, capacity, attendance risk */}
+      <Suspense fallback={<CommandCentreSkeleton />}><CommandCentre /></Suspense>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {isAdmin && <Suspense fallback={null}><NeedsYouCard href="/admin/approvals#needs-you" /></Suspense>}

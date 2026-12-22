@@ -24,7 +24,7 @@ export function SessionHeader({
         <ChevronLeft className="h-4 w-4" aria-hidden /> {t("coachTrainings.backToList")}
       </Link>
       <div className="mt-1 flex flex-wrap items-start gap-2">
-        <h1 className="mr-auto font-display text-2xl leading-tight text-text">{teamName ?? title ?? eventTypeLabel(type, t)}</h1>
+        <h1 className="athletic-title mr-auto text-[34px] text-text">{teamName ?? title ?? eventTypeLabel(type, t)}</h1>
         <div className="flex flex-wrap gap-1.5">
           {cancelled ? <Badge tone="danger">{t("coachTrainings.card.cancelled")}</Badge>
             : sheetStatus !== undefined && <SheetStatusBadge status={sheetStatus} t={t} />}

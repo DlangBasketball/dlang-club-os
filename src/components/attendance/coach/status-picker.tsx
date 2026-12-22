@@ -64,7 +64,7 @@ export function StatusPicker({
             onClick={() => onChange(s)}
             onKeyDown={(e) => onKey(e, s)}
             className={cn(
-              "flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-md border px-1 text-[11.5px] font-medium leading-tight",
+              "flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1 text-[11.5px] font-bold uppercase leading-tight tracking-[0.03em]",
               "transition-[background-color,border-color,color] duration-150 focus-visible:outline-none focus-visible:shadow-focus",
               "active:translate-y-px motion-reduce:transform-none disabled:opacity-50",
               active ? cn(STATUS_TONE[s], "border-2") : "border-border bg-surface-elevated text-text-secondary hover:border-border-strong hover:text-text",

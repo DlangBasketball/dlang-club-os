@@ -15129,7 +15129,8 @@
       "pending": "Proposition envoyée. En attente d'un administrateur.",
       "approved": "Vous êtes confirmé comme entraîneur remplaçant.",
       "run": "Ouvrir la séance pour faire l'appel"
-    }
+    },
+    "manageRoster": "Modifier numéros, postes et statut"
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# joueur n’est pas encore pointé. Envoyer quand même ?} other {# joueurs ne sont pas encore pointés. Envoyer quand même ?}}",
@@ -15145,7 +15146,11 @@
     "privateNote": "Note privée de l’entraîneur",
     "privateNoteHint": "Seul le staff voit cette note.",
     "flagInjury": "Signaler une blessure",
-    "saveNote": "Enregistrer la note"
+    "saveNote": "Enregistrer la note",
+    "back": "Retour aux séances",
+    "eyebrow": "Présences",
+    "allPresent": "{count, plural, one {Marquer # joueur·se non pointé·e présent·e} other {Marquer # joueur·ses non pointé·es présent·es}}",
+    "openError": "Impossible d'ouvrir cette séance"
   },
   "smallForms": {
     "attendance": {
@@ -15214,7 +15219,8 @@
     "nextUp": "À venir",
     "noReply": "Sans réponse",
     "open": "Ouvrir",
-    "messageTeam": "Écrire à l'équipe"
+    "messageTeam": "Écrire à l'équipe",
+    "takeAttendance": "Faire l'appel"
   },
   "adminToday": {
     "title": "Le club aujourd'hui",
@@ -15855,5 +15861,21 @@
       "gamesOnly": "Matchs uniquement",
       "allEvents": "Tous les événements"
     }
+  },
+  "commandCentre": {
+    "title": "Centre de pilotage",
+    "reports": "Rapports",
+    "revenue": "Recettes",
+    "revenueHint": "Encaissé en {month} ({currency})",
+    "unpaid": "Impayés",
+    "unpaidHint": "{currency} · {count, plural, =0 {aucun retard} one {# facture en retard} other {# factures en retard}}",
+    "registrations": "Inscriptions",
+    "registrationsHint": "{count, plural, =0 {Aucune nouvelle cette semaine} one {# nouvelle cette semaine} other {# nouvelles cette semaine}}",
+    "capacity": "Capacité",
+    "capacityHint": "{used} places sur {total} · {full, plural, =0 {aucun complet} other {# complets}}",
+    "capacityNone": "Aucune limite de places définie",
+    "attendanceRisk": "Risque d'absence",
+    "attendanceRiskHint": "Absences non excusées, 14 derniers jours",
+    "familiesHint": "{count, plural, one {# famille active} other {# familles actives}}"
   }
 }

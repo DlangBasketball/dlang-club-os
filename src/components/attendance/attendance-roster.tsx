@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, Clock, X, ShieldOff, NotebookPen, AlertTriangle, ChevronLeft } from "lucide-react";
+import { Check, CheckCheck, Clock, X, ShieldOff, NotebookPen, AlertTriangle, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { saveAttendance, type AttendanceMarkInput } from "@/lib/actions/attendance";
 import type { RosterEntry } from "@/lib/data/coach-sessions";
@@ -16,8 +16,8 @@ type Row = RosterEntry & { dirty?: boolean };
 const OPTS: { value: Status; Icon: React.ComponentType<{ className?: string }>; cls: string; sel: string }[] = [
   { value: "present", Icon: Check, cls: "text-success border-success/40", sel: "bg-success text-on-success border-success" },
   { value: "late", Icon: Clock, cls: "text-warning border-warning/40", sel: "bg-warning text-black border-warning" },
-  { value: "absent", Icon: X, cls: "text-danger border-danger/40", sel: "bg-danger text-white border-danger" },
-  { value: "excused", Icon: ShieldOff, cls: "text-ink-2 border-line", sel: "bg-ink-2 text-bg border-ink-2" },
+  { value: "absent", Icon: X, cls: "text-danger border-danger/40", sel: "bg-danger text-on-brand border-danger" },
+  { value: "excused", Icon: ShieldOff, cls: "text-text-secondary border-border", sel: "bg-text-secondary text-bg border-text-secondary" },
 ];
 
 export function AttendanceRoster({
@@ -75,65 +75,85 @@ export function AttendanceRoster({
     return "marked";
   }, [rows]);
 
+  const unmarked = rows.length - counts.marked;
+  const markAllPresent = () =>
+    setRows((rs) => rs.map((r) => (r.status ? r : { ...r, status: "present", dirty: true })));
+
   return (
-    <div className="pb-28">
-      <div className="mb-4 flex items-center gap-2">
-        <Link href="/coach/attendance" className="text-ink-3 hover:text-ink"><ChevronLeft className="h-5 w-5" /></Link>
-        <div>
-          <h1 className="font-display text-xl font-semibold">{programName}</h1>
-          <p className="text-xs text-ink-3">{t("attendanceSheet.marked", { marked: counts.marked, total: rows.length })}{locked ? ` · ${t("attendanceSheet.locked")}` : ""}</p>
+    <div className="pb-44">
+      <div className="mb-4 flex items-start gap-2">
+        <Link href="/coach/attendance" aria-label={t("attendanceSheet.back")}
+          className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-muted hover:text-text focus-visible:outline-none focus-visible:shadow-focus">
+          <ChevronLeft className="h-6 w-6" aria-hidden />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="athletic-eyebrow">{t("attendanceSheet.eyebrow")}</p>
+          <h1 className="athletic-title mt-1 text-[34px] text-text">{programName}</h1>
+          <p className="mt-1 text-sm text-text-muted tnum" aria-live="polite">
+            {t("attendanceSheet.marked", { marked: counts.marked, total: rows.length })}{locked ? ` · ${t("attendanceSheet.locked")}` : ""}
+          </p>
         </div>
       </div>
 
       {!locked && <RollCallScanner onResolved={onScan} />}
 
-      <div className="space-y-3">
+      {!locked && unmarked > 0 && (
+        <button type="button" onClick={markAllPresent} className="btn-pill btn-pill-outline mb-3 w-full">
+          <CheckCheck className="h-5 w-5" aria-hidden /> {t("attendanceSheet.allPresent", { count: unmarked })}
+        </button>
+      )}
+
+      <ul className="space-y-3">
         {rows.map((r) => (
-          <div key={r.athleteId} className="rounded-xl border border-line bg-surface-card p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
+          <li key={r.athleteId} className="section-card p-3.5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={r.fullName} src={photos?.[r.athleteId] ?? null} size="lg" />
-                <span className="font-medium text-ink">{r.fullName}</span>
+                <span className="truncate text-base font-bold text-text">{r.fullName}</span>
                 {(r.allergies || r.conditions) && (
-                  <span title={`${r.allergies ?? ""} ${r.conditions ?? ""}`.trim()} className="rounded bg-warning-soft px-1.5 py-0.5 text-[10px] text-warning">{t("attendanceSheet.medical")}</span>
+                  <span title={`${r.allergies ?? ""} ${r.conditions ?? ""}`.trim()} className="shrink-0 rounded bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold uppercase text-warning">{t("attendanceSheet.medical")}</span>
                 )}
-                {r.injuryFlag && <AlertTriangle className="h-4 w-4 text-danger" />}
+                {r.injuryFlag && <AlertTriangle className="h-4 w-4 shrink-0 text-danger" aria-label={t("attendanceSheet.flagInjury")} />}
               </div>
-              <button onClick={() => setNoteFor(r.athleteId)} disabled={locked}
-                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs ${r.notes ? "text-maroon" : "text-ink-3"} hover:text-ink disabled:opacity-40`}>
-                <NotebookPen className="h-3.5 w-3.5" /> {r.notes ? t("attendanceSheet.note") : t("attendanceSheet.addNote")}
+              <button type="button" onClick={() => setNoteFor(r.athleteId)} disabled={locked}
+                aria-label={`${r.notes ? t("attendanceSheet.note") : t("attendanceSheet.addNote")} · ${r.fullName}`}
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold ${r.notes ? "text-brand-primary" : "text-text-muted"} hover:text-text focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-40`}>
+                <NotebookPen className="h-4 w-4" aria-hidden /> {r.notes ? t("attendanceSheet.note") : t("attendanceSheet.addNote")}
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            <div role="radiogroup" aria-label={r.fullName} className="grid grid-cols-4 gap-2">
               {OPTS.map((o) => {
                 const active = r.status === o.value;
                 return (
-                  <button key={o.value} disabled={locked} onClick={() => setStatus(r.athleteId, o.value)}
-                    className={`flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg border text-[11px] font-medium transition active:scale-95 disabled:opacity-50 ${active ? o.sel : `bg-surface-elevated ${o.cls}`}`}>
-                    <o.Icon className="h-4 w-4" /> {t(`attendance.${o.value}`)}
+                  <button key={o.value} type="button" role="radio" aria-checked={active} disabled={locked} onClick={() => setStatus(r.athleteId, o.value)}
+                    className={`mark-btn disabled:opacity-50 ${active ? o.sel : `bg-surface-elevated ${o.cls}`}`}>
+                    <o.Icon className="h-5 w-5" aria-hidden /> {t(`attendance.${o.value}`)}
                   </button>
                 );
               })}
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      {/* Sticky submit bar */}
+      {/* Sticky save bar, above the bottom tab bar */}
       {!locked && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-            <div className="text-xs text-ink-3">
-              <span className="text-success">{counts.present} {t("attendance.present")}</span> · <span className="text-warning">{counts.late} {t("attendance.late")}</span> · <span className="text-danger">{counts.absent} {t("attendance.absent")}</span> · {counts.excused} {t("attendance.excused")}
-              {msg && <span className="ml-2 text-ink-2">{msg}</span>}
+        <div className="save-bar px-4 py-3">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+            <div className="min-w-0 text-xs font-bold tnum" aria-live="polite">
+              <span className="text-success">{counts.present} {t("attendance.present")}</span>{" · "}
+              <span className="text-warning">{counts.late} {t("attendance.late")}</span>{" · "}
+              <span className="text-danger">{counts.absent} {t("attendance.absent")}</span>{" · "}
+              <span className="text-text-muted">{counts.excused} {t("attendance.excused")}</span>
+              {msg && <span role="status" className="block text-text-secondary">{msg}</span>}
             </div>
-            <div className="flex gap-2">
-              <button onClick={() => persist(false)} disabled={busy !== null}
-                className="rounded-lg border border-line px-4 py-2.5 text-sm text-ink-2 active:scale-95 disabled:opacity-50">
+            <div className="flex shrink-0 gap-2">
+              <button type="button" onClick={() => persist(false)} disabled={busy !== null}
+                className="btn-pill btn-pill-outline btn-pill-sm disabled:opacity-50">
                 {busy === "save" ? t("common.saving") : t("common.save")}
               </button>
-              <button onClick={() => persist(true)} disabled={busy !== null}
-                className="rounded-lg bg-maroon px-5 py-2.5 text-sm font-semibold text-on-brand active:scale-95 disabled:opacity-50">
+              <button type="button" onClick={() => persist(true)} disabled={busy !== null}
+                className="btn-pill btn-pill-brand btn-pill-sm disabled:opacity-50">
                 {busy === "submit" ? t("registration.submitting") : t("attendanceSheet.submit")}
               </button>
             </div>

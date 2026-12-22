@@ -364,13 +364,13 @@ function PlayerRow({
   const statusLabel = (s: MarkStatus) => t(`teamAttendance.statuses.${s}`);
   return (
     <li id={`player-${mark.athlete_id}`} tabIndex={-1}
-        className={cn("rounded-lg border bg-surface p-3 focus:outline-none focus-visible:shadow-focus",
+        className={cn("rounded-[calc(var(--radius-card)_-_4px)] border bg-surface p-3.5 focus:outline-none focus-visible:shadow-focus",
                       status === "unmarked" ? "border-border" : "border-border-strong",
                       conflict && "border-warning")}>
       <div className="mb-2 flex items-center gap-3">
         <Avatar name={name} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium text-text">
+          <p className="truncate text-base font-bold text-text">
             {mark.jersey_number !== null && (
               <span className="mr-1.5 font-mono text-text-muted">{t("coachTrainings.sheet.jersey", { number: mark.jersey_number })}</span>
             )}
