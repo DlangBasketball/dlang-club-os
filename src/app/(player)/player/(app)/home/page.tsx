@@ -16,6 +16,10 @@ import { SectionCard } from "@/components/athletic/section-card";
 import { DateBadge } from "@/components/athletic/date-badge";
 import { EventRow, EventList } from "@/components/athletic/event-row";
 import { RsvpPills, EventReplyRow } from "@/components/athletic/rsvp-pills";
+import { PortalHomeSections } from "@/components/player/home-sections";
+import { activePortalAccount, safe } from "../../_lib/load";
+import { playerData } from "../../_lib/data";
+import { requestCamp, requestTraining } from "../../_lib/actions";
 
 type Rsvp = "going" | "maybe" | "not_going";
 const isGame = (s: { type: string }) => s.type === "game" || s.type === "tournament";
@@ -25,11 +29,15 @@ const isGame = (s: { type: string }) => s.type === "game" || s.type === "tournam
  * player's own hero card, NEXT UP with Going / Can't make it, GAMES, teams,
  * member card, then the full upcoming list with absence reports. Reads only
  * player_me / player_attendance_overview and the player's own RSVPs: no
- * guardian contacts, medical data, staff notes or money.
+ * guardian contacts, medical data, staff notes or money. With the
+ * `player_portal` flag on (active account) the portal sections follow NEXT UP:
+ * This week, Messages, Camps, PT slots; with it off the page is unchanged.
  */
 export default async function PlayerHomePage() {
   const { t, f: baseF, ctx } = await getI18n();
-  const [me, overview] = await Promise.all([getPlayerMe(), getPlayerFamilyOverview()]);
+  const [me, overview, portal] = await Promise.all([getPlayerMe(), getPlayerFamilyOverview(), activePortalAccount()]);
+  // Player portal (flag on, account active): This week, Messages, Camps, PT slots (spec §3.5).
+  const home = portal ? await safe(() => playerData.getPlayerHome(), "home") : null;
 
   if (!me.data) {
     return (
@@ -94,6 +102,10 @@ export default async function PlayerHomePage() {
           <p className="text-sm text-text-muted">{t("nextUp.empty")}</p>
         )}
       </SectionCard>
+
+      {portal && home && (
+        <PortalHomeSections account={portal} home={home.data} failed={home.error} t={t} f={f} intlLocale={ctx.intlLocale} requestCamp={requestCamp} requestTraining={requestTraining} />
+      )}
 
       <SectionCard title={t("athletic.games.title")} icon={<Trophy />}>
         {games.length === 0 ? (

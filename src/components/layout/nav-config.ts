@@ -184,11 +184,20 @@ export const NAV: Record<NavKey, NavItem[]> = {
     { label: "Alerts", labelKey: "alerts", href: "/coach/alerts", icon: Megaphone },
   ],
   /** Player portal (an athlete's own login): own teams, sessions, attendance only. */
+  // Player portal (spec 2026-12-player-portal §3.5). The (app) layout hides
+  // entries with playerHiddenHrefs(): flag off = the classic Home, Attendance,
+  // Bookings, Notifications; flag on = Home, Schedule, Book, Messages + More
+  // (Attendance, Notifications, Team, Account), Bookings living inside Book.
   player: [
     { label: "Home", labelKey: "home", href: "/player/home", icon: Home },
+    { label: "Schedule", labelKey: "schedule", href: "/player/schedule", icon: CalendarDays },
+    { label: "Book", labelKey: "bookings", href: "/player/book", icon: Tent },
+    { label: "Messages", labelKey: "messages", href: "/player/messages", icon: MessagesSquare },
     { label: "Attendance", labelKey: "attendance", href: "/player/attendance", icon: CheckSquare },
     { label: "Bookings", labelKey: "bookings", href: "/player/bookings", icon: Dumbbell },
     { label: "Notifications", labelKey: "notifications", href: "/player/notifications", icon: Bell },
+    { label: "My team", labelKey: "myTeam", href: "/player/team", icon: Shield },
+    { label: "Account", labelKey: "account", href: "/player/account", icon: UserCircle },
   ],
   parent: [
     { label: "Home", labelKey: "home", href: "/parent/home", icon: Home },
