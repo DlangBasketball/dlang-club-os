@@ -208,6 +208,8 @@ export function applyVars(text: string, vars: NotifVars): string {
 type Builder = (v: NotifVars) => Rendered;
 
 const N = "notifyEmail" as const;
+/** Player portal e-mails (stream C); a prefix constant keeps these server-only keys out of the client catalogs. */
+const PA = "playerAccess" as const;
 
 export const TEMPLATES: Record<NotifType, Builder> = {
   registration_confirmation: (v) => {
@@ -518,48 +520,48 @@ export const TEMPLATES: Record<NotifType, Builder> = {
     const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
     const club = clubName(v);
     return {
-      title: txt("playerAccess.email.approval.title", { child }),
-      body: txt("playerAccess.email.approval.body", { child }),
+      title: txt(`${PA}.email.approval.title`, { child }),
+      body: txt(`${PA}.email.approval.body`, { child }),
       link: v.portal_path ?? "/parent/home",
-      subject: txt("playerAccess.email.approval.subject", { club }),
-      html: shell(txt("playerAccess.email.approval.heading"), [
+      subject: txt(`${PA}.email.approval.subject`, { club }),
+      html: shell(txt(`${PA}.email.approval.heading`), [
         greeting(v),
-        html("playerAccess.email.approval.line", { child, club }, ["child"]),
-        html("playerAccess.email.allows"),
-        html("playerAccess.email.parentsCopied"),
-        ...(v.expires_at ? [html("playerAccess.email.approval.expires", { when: at(v.expires_at) })] : []),
-        html("playerAccess.email.approval.ignore"),
-      ], v.token_path ? { label: txt("playerAccess.email.approval.cta"), href: v.token_path } : undefined),
+        html(`${PA}.email.approval.line`, { child, club }, ["child"]),
+        html(`${PA}.email.allows`),
+        html(`${PA}.email.parentsCopied`),
+        ...(v.expires_at ? [html(`${PA}.email.approval.expires`, { when: at(v.expires_at) })] : []),
+        html(`${PA}.email.approval.ignore`),
+      ], v.token_path ? { label: txt(`${PA}.email.approval.cta`), href: v.token_path } : undefined),
     };
   },
   player_account_notice: (v) => {
     const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
     const club = clubName(v);
     return {
-      title: txt("playerAccess.email.notice.title", { child }),
-      body: txt("playerAccess.email.notice.body", { child }),
+      title: txt(`${PA}.email.notice.title`, { child }),
+      body: txt(`${PA}.email.notice.body`, { child }),
       link: v.portal_path ?? "/parent/home",
-      subject: txt("playerAccess.email.notice.subject", { club }),
-      html: shell(txt("playerAccess.email.notice.heading"), [
+      subject: txt(`${PA}.email.notice.subject`, { club }),
+      html: shell(txt(`${PA}.email.notice.heading`), [
         greeting(v),
-        html("playerAccess.email.notice.line", { child, club }, ["child"]),
-        html("playerAccess.email.allows"),
-        html("playerAccess.email.notice.revokeHint"),
-      ], v.token_path ? { label: txt("playerAccess.email.notice.cta"), href: v.token_path } : undefined),
+        html(`${PA}.email.notice.line`, { child, club }, ["child"]),
+        html(`${PA}.email.allows`),
+        html(`${PA}.email.notice.revokeHint`),
+      ], v.token_path ? { label: txt(`${PA}.email.notice.cta`), href: v.token_path } : undefined),
     };
   },
   player_account_revoked: (v) => {
     const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
     return {
-      title: txt("playerAccess.email.revoked.title", { child }),
-      body: txt("playerAccess.email.revoked.body", { child }),
+      title: txt(`${PA}.email.revoked.title`, { child }),
+      body: txt(`${PA}.email.revoked.body`, { child }),
       link: v.portal_path ?? "/parent/home",
-      subject: txt("playerAccess.email.revoked.subject", { club: clubName(v) }),
-      html: shell(txt("playerAccess.email.revoked.heading"), [
+      subject: txt(`${PA}.email.revoked.subject`, { club: clubName(v) }),
+      html: shell(txt(`${PA}.email.revoked.heading`), [
         greeting(v),
-        html("playerAccess.email.revoked.line", { child }, ["child"]),
-        html("playerAccess.email.revoked.undo"),
-      ], v.has_account === false ? undefined : { label: txt("playerAccess.email.revoked.cta"), href: v.portal_path ?? "/parent/home" }),
+        html(`${PA}.email.revoked.line`, { child }, ["child"]),
+        html(`${PA}.email.revoked.undo`),
+      ], v.has_account === false ? undefined : { label: txt(`${PA}.email.revoked.cta`), href: v.portal_path ?? "/parent/home" }),
     };
   },
   player_request_received: (v) => {
@@ -568,17 +570,17 @@ export const TEMPLATES: Record<NotifType, Builder> = {
     const activity = v.program_name?.trim() || v.service_name?.trim() || tr(`${N}.fallback.aSession`);
     const link = v.portal_path ?? "/parent/requests";
     return {
-      title: txt("playerAccess.email.request.title", { child }),
-      body: txt(`playerAccess.email.request.body.${kind}`, { child, activity }),
+      title: txt(`${PA}.email.request.title`, { child }),
+      body: txt(`${PA}.email.request.body.${kind}`, { child, activity }),
       link,
-      subject: txt("playerAccess.email.request.subject", { club: clubName(v) }),
-      html: shell(txt("playerAccess.email.request.heading"), [
+      subject: txt(`${PA}.email.request.subject`, { club: clubName(v) }),
+      html: shell(txt(`${PA}.email.request.heading`), [
         greeting(v),
-        html(`playerAccess.email.request.line.${kind}`, { child, activity }, ["child"]),
-        ...(v.when ? [html("playerAccess.email.request.dates", { when: v.when })] : []),
-        ...(v.expires_at ? [html("playerAccess.email.request.expires", { when: at(v.expires_at) })] : []),
-        html("playerAccess.email.request.pay"),
-      ], v.has_account === false && !v.token_path ? undefined : { label: txt("playerAccess.email.request.cta"), href: v.token_path ?? link }),
+        html(`${PA}.email.request.line.${kind}`, { child, activity }, ["child"]),
+        ...(v.when ? [html(`${PA}.email.request.dates`, { when: v.when })] : []),
+        ...(v.expires_at ? [html(`${PA}.email.request.expires`, { when: at(v.expires_at) })] : []),
+        html(`${PA}.email.request.pay`),
+      ], v.has_account === false && !v.token_path ? undefined : { label: txt(`${PA}.email.request.cta`), href: v.token_path ?? link }),
     };
   },
   player_request_decided: (v) => {
@@ -587,16 +589,16 @@ export const TEMPLATES: Record<NotifType, Builder> = {
     const link = v.portal_path ?? "/player/book";
     const note = v.message?.trim();
     return {
-      title: txt(`playerAccess.email.decided.${decision}.title`),
+      title: txt(`${PA}.email.decided.${decision}.title`),
       body: note && decision === "declined"
-        ? txt("playerAccess.email.decided.declined.bodyNote", { activity, note })
-        : txt(`playerAccess.email.decided.${decision}.body`, { activity }),
+        ? txt(`${PA}.email.decided.declined.bodyNote`, { activity, note })
+        : txt(`${PA}.email.decided.${decision}.body`, { activity }),
       link,
-      subject: txt(`playerAccess.email.decided.${decision}.subject`, { club: clubName(v) }),
-      html: shell(txt(`playerAccess.email.decided.${decision}.title`), [
-        html(`playerAccess.email.decided.${decision}.line`, { activity }),
-        ...(note && decision === "declined" ? [html("playerAccess.email.decided.declined.note", { note }, ["note"])] : []),
-      ], { label: txt("playerAccess.email.decided.cta"), href: link }),
+      subject: txt(`${PA}.email.decided.${decision}.subject`, { club: clubName(v) }),
+      html: shell(txt(`${PA}.email.decided.${decision}.title`), [
+        html(`${PA}.email.decided.${decision}.line`, { activity }),
+        ...(note && decision === "declined" ? [html(`${PA}.email.decided.declined.note`, { note }, ["note"])] : []),
+      ], { label: txt(`${PA}.email.decided.cta`), href: link }),
     };
   },
   announcement: (v) => ({

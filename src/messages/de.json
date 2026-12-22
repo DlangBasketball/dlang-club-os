@@ -16688,5 +16688,262 @@
     "allSynced": "Alle Einträge synchronisiert",
     "copyFrom": "gespeicherte Kopie vom {time}",
     "rejectedHint": "Du hast keinen Zugriff mehr auf diese Einheit. Diese Einträge wurden nicht gespeichert."
+  },
+  "playerAccess": {
+    "common": {
+      "playerApp": "Spieler-App",
+      "status": {
+        "none": "Kein Spielerkonto",
+        "pending": "Wartet auf Freigabe",
+        "active": "Aktiv",
+        "revoked": "Widerrufen"
+      },
+      "method": {
+        "email": "Eigene E-Mail",
+        "device": "Handy von einem Elternteil eingerichtet",
+        "legacy": "Bestehendes Konto",
+        "self_join": "Selbst angemeldet"
+      },
+      "allowsTitle": "Was das Spielerkonto erlaubt",
+      "allows": {
+        "schedule": "Trainings, Spiele und gebuchte Einheiten sehen und Zu- oder Absagen geben",
+        "requests": "Teilnahme an Camps oder Einzeltrainings anfragen: ein Elternteil gibt frei und bezahlt",
+        "messages": "Mit den eigenen Trainern schreiben: Eltern können jede Unterhaltung lesen",
+        "noMoney": "Keine Preise, keine Zahlungen, keine medizinischen Daten und keine Kontaktdaten"
+      },
+      "consentVersion": "Version des Einwilligungstexts: {version}",
+      "loadError": "Die Angaben zur Spieler-App konnten nicht geladen werden.",
+      "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+    },
+    "card": {
+      "approveTitle": "Spielerkonto von {child} freigeben",
+      "approveBody": "{child} hat ein Spielerkonto, das auf Ihre Freigabe wartet. Bis dahin zeigt die App nichts an.",
+      "approve": "Freigeben",
+      "review": "Details ansehen",
+      "noticeTitle": "{child} hat jetzt ein Spielerkonto",
+      "noticeBody": "Sie können es jederzeit widerrufen. Das wirkt sofort.",
+      "requestsTitle": "{count, plural, one {# Anfrage Ihres Kindes} other {# Anfragen Ihrer Kinder}}",
+      "requestsLink": "Anfragen öffnen",
+      "setupLink": "Spieler-App"
+    },
+    "child": {
+      "title": "Spieler-App von {child}",
+      "intro": "Geben Sie {child} einen eigenen Zugang auf dem Handy: Termine, Zu- und Absagen, Anfragen und Nachrichten mit den Trainern. Kein Geld und keine medizinischen Daten.",
+      "back": "Zurück zu {child}",
+      "statusTitle": "Konto",
+      "noAccount": "{child} hat noch kein Spielerkonto.",
+      "pendingHint": "{child} kann sich anmelden, sieht aber nichts, bis ein Elternteil freigibt.",
+      "revokedHint": "Das Spielerkonto ist gesperrt. {child} sieht nichts mehr.",
+      "approve": "Konto freigeben",
+      "approveConfirm": "Spielerkonto von {child} freigeben? Ihre Freigabe wird mit der Version des Einwilligungstexts gespeichert.",
+      "approved": "Konto freigegeben.",
+      "restore": "Zugang wiederherstellen",
+      "restored": "Zugang wiederhergestellt.",
+      "options": "Wählen Sie, wie sich {child} anmeldet",
+      "approvedOn": "Freigegeben am {when}",
+      "revokedOn": "Widerrufen am {when}",
+      "pendingUntil": "Ohne Freigabe endet die Anfrage am {when}.",
+      "revokedByOther": "Ein anderer Elternteil hat dieses Konto widerrufen. Nur diese Person oder der Verein kann es wiederherstellen."
+    },
+    "pair": {
+      "title": "Handy meines Kindes einrichten",
+      "intro": "Keine E-Mail nötig. Sie geben hier frei, dann scannt {child} den QR-Code oder tippt den Code auf dem Handy ein.",
+      "consentTitle": "Ihre Freigabe",
+      "consentCheck": "Ich bin Elternteil oder gesetzliche Vertretung von {child} und gebe dieses Spielerkonto frei.",
+      "approveAndShow": "Freigeben und Code anzeigen",
+      "codeLabel": "Kopplungscode",
+      "qrAlt": "QR-Code zum Einrichten des Handys von {child}",
+      "expiresIn": "Läuft ab in {time}",
+      "expired": "Dieser Code ist abgelaufen. Erstellen Sie einen neuen.",
+      "newCode": "Neuer Code",
+      "used": "Handy verbunden. {child} ist angemeldet.",
+      "steps": {
+        "one": "Öffnen Sie auf dem Handy von {child} {url}",
+        "two": "QR-Code scannen oder Code eintippen",
+        "three": "Der Code gilt einmal, 10 Minuten lang"
+      },
+      "copy": "Code kopieren",
+      "copied": "Code kopiert",
+      "minutesLeft": "{count, plural, one {Noch # Minute} other {Noch # Minuten}}",
+      "notAvailable": "Ein Handy kann nur eingerichtet werden, wenn {child} noch kein Spielerkonto hat, oder für ein per Handy eingerichtetes Konto."
+    },
+    "invite": {
+      "title": "Per E-Mail einladen",
+      "intro": "Wenn {child} eine eigene E-Mail-Adresse hat, senden wir einen Anmeldelink.",
+      "email": "E-Mail von {child}",
+      "send": "Einladung senden",
+      "sent": "Einladung gesendet.",
+      "pendingNote": "Ist {child} jünger als das Freigabealter des Vereins, wartet das Konto auf die Freigabe eines Elternteils.",
+      "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
+    },
+    "revoke": {
+      "title": "Zugang widerrufen",
+      "body": "{child} wird sofort auf allen Handys abgemeldet. Offene Anfragen werden storniert. Der Verein behält seine Unterlagen.",
+      "button": "Spielerzugang widerrufen",
+      "confirm": "Spielerzugang von {child} jetzt widerrufen?",
+      "reason": "Grund (freiwillig, nur für den Verein sichtbar)",
+      "done": "Zugang widerrufen. {child} ist abgemeldet.",
+      "onlyYou": "Nur Sie oder der Verein können ihn wiederherstellen."
+    },
+    "devices": {
+      "title": "Handys und Sitzungen",
+      "empty": "Kein Handy ist angemeldet.",
+      "device": "Handy",
+      "lastSeen": "Zuletzt aktiv {when}",
+      "signOut": "Dieses Handy abmelden",
+      "signOutConfirm": "Dieses Handy abmelden? {child} braucht dann einen neuen Code von Ihnen.",
+      "signedOut": "Das Handy ist abgemeldet."
+    },
+    "consentPage": {
+      "title": "Spielerkonto für {child}",
+      "intro": "{club} bittet einen Elternteil oder die gesetzliche Vertretung, das Spielerkonto von {child} freizugeben.",
+      "noticeIntro": "{child} hat jetzt ein Spielerkonto bei {club}. Wenn Sie nicht einverstanden sind, widerrufen Sie es hier.",
+      "approve": "Freigeben",
+      "revoke": "Zugang widerrufen",
+      "revokeConfirm": "Spielerzugang von {child} jetzt widerrufen?",
+      "signInToApprove": "Zum Freigeben anmelden",
+      "signInHint": "Melden Sie sich mit der E-Mail-Adresse an, an die diese Nachricht ging, oder mit Ihrem Elternkonto.",
+      "signedInAs": "Angemeldet als {email}",
+      "notFound": "Dieser Link ist ungültig oder abgelaufen. Wenden Sie sich an den Verein oder öffnen Sie die Eltern-App.",
+      "done": {
+        "active": "Das Konto ist freigegeben. Danke.",
+        "revoked": "Der Zugang ist widerrufen. {child} sieht nichts mehr.",
+        "expired": "Diese Anfrage ist abgelaufen. Der Verein oder die Eltern-App kann eine neue senden."
+      },
+      "openApp": "Eltern-App öffnen",
+      "privacy": "Die Freigabe wird mit Zeitpunkt, freigebender Person und Version des Einwilligungstexts gespeichert. Hier steht nur der Vorname.",
+      "titleAnonymous": "Freigabe eines Spielerkontos",
+      "introAnonymous": "{club} bittet einen Elternteil oder die gesetzliche Vertretung, ein Spielerkonto freizugeben oder zu prüfen. Melden Sie sich an, um zu sehen, für wen.",
+      "notGuardian": "Dieser Link ist für einen Elternteil oder die gesetzliche Vertretung des Kindes. Melden Sie sich mit diesem Konto an."
+    },
+    "requests": {
+      "title": "Anfragen",
+      "intro": "Camps und Einzeltrainings, die Ihre Kinder angefragt haben. Freigeben, um die Rechnung zu erhalten und zu bezahlen, oder ablehnen.",
+      "empty": "Keine Anfragen",
+      "emptyHint": "Wenn Ihr Kind in der Spieler-App ein Camp oder ein Training anfragt, erscheint es hier.",
+      "kind": {
+        "camp": "Feriencamp",
+        "training": "Einzeltraining"
+      },
+      "status": {
+        "awaiting": "Wartet auf Sie",
+        "approved": "Freigegeben",
+        "declined": "Abgelehnt",
+        "expired": "Abgelaufen",
+        "cancelled": "Storniert"
+      },
+      "heldUntil": "Platz reserviert bis {when}",
+      "price": "Preis",
+      "approvePay": "Freigeben und bezahlen",
+      "approve": "Freigeben",
+      "decline": "Ablehnen",
+      "declineNote": "Nachricht an {child} (freiwillig)",
+      "declineConfirm": "Diese Anfrage ablehnen? Der Platz wird freigegeben.",
+      "approved": "Freigegeben. Die Rechnung ist bereit.",
+      "declined": "Anfrage abgelehnt.",
+      "payNow": "Rechnung bezahlen",
+      "payHint": "Karte, TWINT oder QR-Rechnung. Die Rechnung geht an den Rechnungskontakt der Familie.",
+      "history": "Frühere Anfragen",
+      "forms": "Einwilligungen für diese Aktivität",
+      "requiredHint": "Kreuzen Sie die Pflicht-Einwilligungen an, um freizugeben.",
+      "required": "Pflicht",
+      "optional": "Freiwillig",
+      "cancel": "Abbrechen"
+    },
+    "settings": {
+      "tab": "Spieler-App",
+      "title": "Spieler-App",
+      "intro": "Spielerkonten Ihrer Athletinnen und Athleten: wer freigeben muss, was Spieler tun können und wie lange Nachrichten aufbewahrt werden.",
+      "featureOff": "Die Spieler-App ist noch nicht Teil Ihres Abos. Diese Einstellungen gelten, sobald sie aktiviert ist.",
+      "approvalAge": "Freigabe durch Eltern nötig unter dem Alter",
+      "approvalAgeHint": "Unter diesem Alter muss ein Elternteil das Konto freigeben. Ab diesem Alter bis 17 werden die Eltern informiert und können widerrufen.",
+      "floors": "Gesetzliches Minimum: {floor} für Ihre Region. Vereine in den USA: 13 (COPPA). Vereine in der EU: das Alter des Mitgliedstaats (13 bis 16).",
+      "requests": "Spieler können Camps und Einzeltrainings anfragen",
+      "requestsHint": "Ein Elternteil gibt jede Anfrage frei und bezahlt sie.",
+      "messaging": "Spieler können ihren Trainern schreiben",
+      "messagingHint": "Eltern sind in jeder direkten Unterhaltung dabei.",
+      "replies": "Spieler können in Teamkanälen antworten",
+      "quiet": "Ruhezeiten für Minderjährige",
+      "quietHint": "Nachrichten der Trainer werden zugestellt, Push und E-Mail warten aber bis zum Ende der Ruhezeit.",
+      "quietStart": "Von",
+      "quietEnd": "Bis",
+      "retention": "Unterhaltungen mit Minderjährigen aufbewahren (Monate)",
+      "retentionHint": "Ab der letzten Nachricht. Mindestens 12.",
+      "save": "Speichern",
+      "saved": "Einstellungen gespeichert.",
+      "accountsTitle": "Konten",
+      "featuresTitle": "Was Spieler tun können",
+      "retentionTitle": "Aufbewahrung der Nachrichten",
+      "belowFloor": "Das Freigabealter darf in Ihrer Region nicht unter {floor} liegen.",
+      "aboveCeiling": "Das Freigabealter darf nicht über 18 liegen.",
+      "quietInvalid": "Geben Sie zwei verschiedene Uhrzeiten ein (HH:MM).",
+      "retentionInvalid": "Geben Sie eine Anzahl Monate zwischen 12 und 120 ein."
+    },
+    "email": {
+      "allows": "Das Spielerkonto zeigt Termine und Zu- oder Absagen, lässt Ihr Kind Camps und Trainings anfragen (Sie geben frei und bezahlen) und mit den Trainern schreiben. Es zeigt keine Preise, Zahlungen, medizinischen Daten oder Kontaktdaten.",
+      "parentsCopied": "Eltern können jede Unterhaltung mit einem Trainer lesen.",
+      "approval": {
+        "title": "Spielerkonto von {child} freigeben",
+        "body": "{child} hat ein Spielerkonto, das auf Ihre Freigabe wartet.",
+        "subject": "Ein Spielerkonto wartet auf Ihre Freigabe ({club})",
+        "heading": "Ihre Freigabe ist nötig",
+        "line": "{club} hat ein Spielerkonto für {child} erstellt. Es bleibt gesperrt, bis ein Elternteil oder die gesetzliche Vertretung es freigibt.",
+        "expires": "Ohne Antwort endet die Anfrage am {when} und das Konto wird gelöscht.",
+        "ignore": "Wenn Sie diese Nachricht nicht erwartet haben, ignorieren Sie sie: Es wird nichts freigeschaltet.",
+        "cta": "Prüfen und freigeben"
+      },
+      "notice": {
+        "title": "{child} hat jetzt ein Spielerkonto",
+        "body": "{child} kann jetzt die Spieler-App nutzen. Sie können das jederzeit widerrufen.",
+        "subject": "Neues Spielerkonto in Ihrer Familie ({club})",
+        "heading": "Ein neues Spielerkonto",
+        "line": "{child} hat jetzt ein Spielerkonto bei {club}.",
+        "revokeHint": "Wenn Sie nicht einverstanden sind, widerrufen Sie es mit einem Klick. Das wirkt sofort.",
+        "cta": "Prüfen oder widerrufen"
+      },
+      "revoked": {
+        "title": "Spielerzugang von {child} widerrufen",
+        "body": "Ein Elternteil hat den Spielerzugang von {child} widerrufen.",
+        "subject": "Spielerzugang widerrufen ({club})",
+        "heading": "Spielerzugang widerrufen",
+        "line": "Ein Elternteil hat den Spielerzugang von {child} widerrufen. Das Handy ist abgemeldet.",
+        "undo": "Nur dieser Elternteil oder der Verein kann ihn wiederherstellen.",
+        "cta": "Eltern-App öffnen"
+      },
+      "request": {
+        "title": "{child} hat eine Anfrage gesendet",
+        "body": {
+          "camp": "{child} möchte an {activity} teilnehmen.",
+          "training": "{child} möchte {activity} buchen."
+        },
+        "subject": "Neue Anfrage aus der Spieler-App ({club})",
+        "heading": "Eine Anfrage zur Freigabe",
+        "line": {
+          "camp": "{child} möchte an {activity} teilnehmen. Ein Platz ist vorläufig reserviert.",
+          "training": "{child} möchte {activity} buchen. Der Termin ist vorläufig reserviert."
+        },
+        "dates": "Daten: {when}",
+        "expires": "Der Platz ist bis {when} reserviert; ohne Ihre Antwort wird er freigegeben.",
+        "pay": "Wenn Sie freigeben, erhalten Sie die Rechnung und bezahlen per Karte, TWINT oder QR-Rechnung.",
+        "cta": "Freigeben oder ablehnen"
+      },
+      "decided": {
+        "approved": {
+          "title": "Deine Anfrage wurde freigegeben",
+          "body": "Deine Eltern haben {activity} freigegeben.",
+          "subject": "Deine Anfrage wurde freigegeben ({club})",
+          "line": "Deine Eltern haben {activity} freigegeben. Es ist bestätigt, sobald alles erledigt ist."
+        },
+        "declined": {
+          "title": "Deine Anfrage wurde abgelehnt",
+          "body": "Deine Eltern haben {activity} abgelehnt.",
+          "bodyNote": "Deine Eltern haben {activity} abgelehnt: {note}",
+          "subject": "Deine Anfrage wurde abgelehnt ({club})",
+          "line": "Deine Eltern haben {activity} abgelehnt.",
+          "note": "Ihre Nachricht: {note}"
+        },
+        "cta": "Spieler-App öffnen"
+      }
+    }
   }
 }

@@ -16688,5 +16688,262 @@
     "allSynced": "Todas las asistencias sincronizadas",
     "copyFrom": "copia guardada el {time}",
     "rejectedHint": "Ya no tienes acceso a esa sesión. Estas asistencias no se guardaron."
+  },
+  "playerAccess": {
+    "common": {
+      "playerApp": "App de jugador",
+      "status": {
+        "none": "Sin cuenta de jugador",
+        "pending": "Pendiente de aprobación",
+        "active": "Activa",
+        "revoked": "Revocada"
+      },
+      "method": {
+        "email": "Correo propio",
+        "device": "Teléfono configurado por un progenitor",
+        "legacy": "Cuenta existente",
+        "self_join": "Se registró por su cuenta"
+      },
+      "allowsTitle": "Qué permite la cuenta de jugador",
+      "allows": {
+        "schedule": "Ver entrenamientos, partidos y sesiones reservadas, y responder a las convocatorias",
+        "requests": "Pedir apuntarse a campamentos o entrenamientos individuales: un progenitor aprueba y paga",
+        "messages": "Hablar con sus entrenadores: los padres pueden leer cada conversación",
+        "noMoney": "Sin precios, sin pagos, sin datos médicos ni de contacto"
+      },
+      "consentVersion": "Versión del texto de consentimiento: {version}",
+      "loadError": "No se pudieron cargar los datos de la app de jugador.",
+      "genericError": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "card": {
+      "approveTitle": "Aprobar la cuenta de jugador de {child}",
+      "approveBody": "{child} tiene una cuenta de jugador pendiente de tu aprobación. Hasta que apruebes, la app no muestra nada.",
+      "approve": "Aprobar",
+      "review": "Ver detalles",
+      "noticeTitle": "{child} ya tiene una cuenta de jugador",
+      "noticeBody": "Puedes revocarla en cualquier momento, con efecto inmediato.",
+      "requestsTitle": "{count, plural, one {# solicitud de tu hijo} other {# solicitudes de tus hijos}}",
+      "requestsLink": "Abrir solicitudes",
+      "setupLink": "App de jugador"
+    },
+    "child": {
+      "title": "App de jugador de {child}",
+      "intro": "Dale a {child} su propio acceso en el teléfono: horarios, convocatorias, solicitudes y mensajes con los entrenadores. Sin dinero ni datos médicos.",
+      "back": "Volver a {child}",
+      "statusTitle": "Cuenta",
+      "noAccount": "{child} todavía no tiene cuenta de jugador.",
+      "pendingHint": "{child} puede iniciar sesión, pero no ve nada hasta que un progenitor apruebe.",
+      "revokedHint": "La cuenta de jugador está bloqueada. {child} no ve nada.",
+      "approve": "Aprobar la cuenta",
+      "approveConfirm": "¿Aprobar la cuenta de jugador de {child}? Tu aprobación se guarda con la versión del texto de consentimiento.",
+      "approved": "Cuenta aprobada.",
+      "restore": "Restablecer el acceso",
+      "restored": "Acceso restablecido.",
+      "options": "Elige cómo inicia sesión {child}",
+      "approvedOn": "Aprobada el {when}",
+      "revokedOn": "Revocada el {when}",
+      "pendingUntil": "Sin aprobación, la solicitud termina el {when}.",
+      "revokedByOther": "Otro progenitor revocó esta cuenta. Solo esa persona o el club pueden restablecerla."
+    },
+    "pair": {
+      "title": "Configurar el teléfono de mi hijo",
+      "intro": "No hace falta correo. Apruebas aquí y luego {child} escanea el código QR o escribe el código en su teléfono.",
+      "consentTitle": "Tu aprobación",
+      "consentCheck": "Soy progenitor o representante legal de {child} y apruebo esta cuenta de jugador.",
+      "approveAndShow": "Aprobar y mostrar el código",
+      "codeLabel": "Código de vinculación",
+      "qrAlt": "Código QR para configurar el teléfono de {child}",
+      "expiresIn": "Caduca en {time}",
+      "expired": "Este código ha caducado. Crea uno nuevo.",
+      "newCode": "Nuevo código",
+      "used": "Teléfono conectado. {child} ha iniciado sesión.",
+      "steps": {
+        "one": "En el teléfono de {child}, abre {url}",
+        "two": "Escanea el código QR o escribe el código",
+        "three": "El código sirve una sola vez, durante 10 minutos"
+      },
+      "copy": "Copiar el código",
+      "copied": "Código copiado",
+      "minutesLeft": "{count, plural, one {Queda # minuto} other {Quedan # minutos}}",
+      "notAvailable": "Solo se puede configurar un teléfono si {child} aún no tiene cuenta de jugador, o para una cuenta configurada en un teléfono."
+    },
+    "invite": {
+      "title": "Invitar por correo",
+      "intro": "Si {child} tiene su propio correo, le enviamos un enlace para iniciar sesión.",
+      "email": "Correo de {child}",
+      "send": "Enviar invitación",
+      "sent": "Invitación enviada.",
+      "pendingNote": "Si {child} tiene menos de la edad de aprobación del club, la cuenta espera a que un progenitor la apruebe.",
+      "invalidEmail": "Introduce un correo válido."
+    },
+    "revoke": {
+      "title": "Revocar el acceso",
+      "body": "{child} se desconecta al instante en todos los teléfonos. Las solicitudes pendientes se cancelan. El club conserva sus registros.",
+      "button": "Revocar el acceso de jugador",
+      "confirm": "¿Revocar ahora el acceso de jugador de {child}?",
+      "reason": "Motivo (opcional, solo lo ve el club)",
+      "done": "Acceso revocado. {child} se ha desconectado.",
+      "onlyYou": "Solo tú o el club podéis restablecerlo."
+    },
+    "devices": {
+      "title": "Teléfonos y sesiones",
+      "empty": "Ningún teléfono tiene la sesión iniciada.",
+      "device": "Teléfono",
+      "lastSeen": "Última actividad {when}",
+      "signOut": "Cerrar sesión en este teléfono",
+      "signOutConfirm": "¿Cerrar la sesión de este teléfono? {child} necesitará un nuevo código tuyo.",
+      "signedOut": "Se cerró la sesión del teléfono."
+    },
+    "consentPage": {
+      "title": "Cuenta de jugador de {child}",
+      "intro": "{club} pide a un progenitor o representante legal que apruebe la cuenta de jugador de {child}.",
+      "noticeIntro": "{child} ya tiene una cuenta de jugador en {club}. Si no estás de acuerdo, revócala aquí.",
+      "approve": "Aprobar",
+      "revoke": "Revocar el acceso",
+      "revokeConfirm": "¿Revocar ahora el acceso de jugador de {child}?",
+      "signInToApprove": "Inicia sesión para aprobar",
+      "signInHint": "Inicia sesión con el correo al que se envió este mensaje o con tu cuenta de progenitor.",
+      "signedInAs": "Sesión iniciada como {email}",
+      "notFound": "Este enlace no es válido o ha caducado. Contacta con el club o abre la app de padres.",
+      "done": {
+        "active": "La cuenta está aprobada. Gracias.",
+        "revoked": "El acceso está revocado. {child} no ve nada.",
+        "expired": "Esta solicitud ha caducado. El club o la app de padres pueden enviar una nueva."
+      },
+      "openApp": "Abrir la app de padres",
+      "privacy": "La aprobación se guarda con la hora, quién aprueba y la versión del texto de consentimiento. Aquí solo mostramos el nombre de pila.",
+      "titleAnonymous": "Aprobación de una cuenta de jugador",
+      "introAnonymous": "{club} pide a un progenitor o representante legal que apruebe o revise una cuenta de jugador. Inicia sesión para ver de quién se trata.",
+      "notGuardian": "Este enlace es para un progenitor o representante legal del menor. Inicia sesión con esa cuenta."
+    },
+    "requests": {
+      "title": "Solicitudes",
+      "intro": "Campamentos y entrenamientos individuales que pidieron tus hijos. Aprueba para recibir la factura y pagar, o rechaza.",
+      "empty": "No hay solicitudes",
+      "emptyHint": "Cuando tu hijo pida un campamento o un entrenamiento en la app de jugador, aparecerá aquí.",
+      "kind": {
+        "camp": "Campamento",
+        "training": "Entrenamiento individual"
+      },
+      "status": {
+        "awaiting": "Esperando tu respuesta",
+        "approved": "Aprobada",
+        "declined": "Rechazada",
+        "expired": "Caducada",
+        "cancelled": "Cancelada"
+      },
+      "heldUntil": "Plaza reservada hasta el {when}",
+      "price": "Precio",
+      "approvePay": "Aprobar y pagar",
+      "approve": "Aprobar",
+      "decline": "Rechazar",
+      "declineNote": "Mensaje para {child} (opcional)",
+      "declineConfirm": "¿Rechazar esta solicitud? La plaza queda libre.",
+      "approved": "Aprobada. La factura está lista.",
+      "declined": "Solicitud rechazada.",
+      "payNow": "Pagar la factura",
+      "payHint": "Tarjeta, TWINT o factura QR. La factura se emite al contacto de facturación de la familia.",
+      "history": "Solicitudes anteriores",
+      "forms": "Consentimientos para esta actividad",
+      "requiredHint": "Marca los consentimientos obligatorios para aprobar.",
+      "required": "Obligatorio",
+      "optional": "Opcional",
+      "cancel": "Cancelar"
+    },
+    "settings": {
+      "tab": "App de jugador",
+      "title": "App de jugador",
+      "intro": "Cuentas de jugador de tus deportistas: quién debe aprobar, qué pueden hacer los jugadores y cuánto tiempo se guardan los mensajes.",
+      "featureOff": "La app de jugador aún no forma parte de tu plan. Estos ajustes se aplicarán cuando se active.",
+      "approvalAge": "Aprobación parental necesaria por debajo de la edad de",
+      "approvalAgeHint": "Por debajo de esta edad, un progenitor debe aprobar la cuenta. Desde esta edad hasta los 17, se avisa a los padres y pueden revocarla.",
+      "floors": "Mínimo legal: {floor} en tu región. Clubes en EE. UU.: 13 (COPPA). Clubes en la UE: la edad del Estado miembro (de 13 a 16).",
+      "requests": "Los jugadores pueden pedir campamentos y entrenamientos individuales",
+      "requestsHint": "Un progenitor aprueba y paga cada solicitud.",
+      "messaging": "Los jugadores pueden escribir a sus entrenadores",
+      "messagingHint": "Los padres están en copia en cada conversación directa.",
+      "replies": "Los jugadores pueden responder en los canales del equipo",
+      "quiet": "Horas de silencio para menores",
+      "quietHint": "Los mensajes de los entrenadores se entregan, pero las notificaciones push y los correos esperan al final de las horas de silencio.",
+      "quietStart": "Desde",
+      "quietEnd": "Hasta",
+      "retention": "Conservar conversaciones con menores (meses)",
+      "retentionHint": "Desde el último mensaje. Mínimo 12.",
+      "save": "Guardar",
+      "saved": "Ajustes guardados.",
+      "accountsTitle": "Cuentas",
+      "featuresTitle": "Qué pueden hacer los jugadores",
+      "retentionTitle": "Conservación de mensajes",
+      "belowFloor": "En tu región la edad de aprobación no puede ser inferior a {floor}.",
+      "aboveCeiling": "La edad de aprobación no puede ser superior a 18.",
+      "quietInvalid": "Introduce dos horas distintas (HH:MM).",
+      "retentionInvalid": "Introduce un número de meses entre 12 y 120."
+    },
+    "email": {
+      "allows": "La cuenta de jugador muestra horarios y convocatorias, permite a tu hijo pedir campamentos y entrenamientos (tú apruebas y pagas) y hablar con los entrenadores. No muestra precios, pagos, datos médicos ni de contacto.",
+      "parentsCopied": "Los padres pueden leer cada conversación con un entrenador.",
+      "approval": {
+        "title": "Aprobar la cuenta de jugador de {child}",
+        "body": "{child} tiene una cuenta de jugador pendiente de tu aprobación.",
+        "subject": "Una cuenta de jugador espera tu aprobación ({club})",
+        "heading": "Se necesita tu aprobación",
+        "line": "{club} creó una cuenta de jugador para {child}. Sigue bloqueada hasta que un progenitor o representante legal la apruebe.",
+        "expires": "Sin respuesta, la solicitud termina el {when} y la cuenta se elimina.",
+        "ignore": "Si no esperabas este mensaje, ignóralo: no se desbloquea nada.",
+        "cta": "Revisar y aprobar"
+      },
+      "notice": {
+        "title": "{child} ya tiene una cuenta de jugador",
+        "body": "{child} ya puede usar la app de jugador. Puedes revocarla en cualquier momento.",
+        "subject": "Nueva cuenta de jugador en tu familia ({club})",
+        "heading": "Una nueva cuenta de jugador",
+        "line": "{child} ya tiene una cuenta de jugador en {club}.",
+        "revokeHint": "Si no estás de acuerdo, revócala con un clic, con efecto inmediato.",
+        "cta": "Revisar o revocar"
+      },
+      "revoked": {
+        "title": "Acceso de jugador revocado para {child}",
+        "body": "Un progenitor revocó el acceso de jugador de {child}.",
+        "subject": "Acceso de jugador revocado ({club})",
+        "heading": "Acceso de jugador revocado",
+        "line": "Un progenitor revocó el acceso de jugador de {child}. El teléfono se ha desconectado.",
+        "undo": "Solo ese progenitor o el club pueden restablecerlo.",
+        "cta": "Abrir la app de padres"
+      },
+      "request": {
+        "title": "{child} envió una solicitud",
+        "body": {
+          "camp": "{child} pide apuntarse a {activity}.",
+          "training": "{child} pide reservar {activity}."
+        },
+        "subject": "Nueva solicitud desde la app de jugador ({club})",
+        "heading": "Una solicitud para aprobar",
+        "line": {
+          "camp": "{child} pide apuntarse a {activity}. De momento hay una plaza reservada.",
+          "training": "{child} pide reservar {activity}. De momento el horario está reservado."
+        },
+        "dates": "Fechas: {when}",
+        "expires": "La plaza está reservada hasta el {when}; sin respuesta, se libera.",
+        "pay": "Si apruebas, recibes la factura y pagas con tarjeta, TWINT o factura QR.",
+        "cta": "Aprobar o rechazar"
+      },
+      "decided": {
+        "approved": {
+          "title": "Tu solicitud fue aprobada",
+          "body": "Tu madre o tu padre aprobó {activity}.",
+          "subject": "Tu solicitud fue aprobada ({club})",
+          "line": "Tu madre o tu padre aprobó {activity}. Queda confirmada cuando todo esté listo."
+        },
+        "declined": {
+          "title": "Tu solicitud fue rechazada",
+          "body": "Tu madre o tu padre rechazó {activity}.",
+          "bodyNote": "Tu madre o tu padre rechazó {activity}: {note}",
+          "subject": "Tu solicitud fue rechazada ({club})",
+          "line": "Tu madre o tu padre rechazó {activity}.",
+          "note": "Su mensaje: {note}"
+        },
+        "cta": "Abrir la app de jugador"
+      }
+    }
   }
 }
