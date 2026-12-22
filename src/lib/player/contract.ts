@@ -270,6 +270,8 @@ export type GuardianRequestItem = {
   amount: number | null;
   currency: string | null;
   status: string;
+  /** Family invoice issued for this item once approved (null before). */
+  invoiceId?: string | null;
 };
 
 export type GuardianRequest = {

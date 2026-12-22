@@ -17156,6 +17156,7 @@
       "introAdult": "Campus abiertos para tu edad. Resérvalos en el proceso de reserva para adultos.",
       "introOff": "Tu club ha desactivado las solicitudes desde la app de jugador. Pide a tus padres que reserven.",
       "option": "Opción",
+      "pickDays": "Elige {count} días ({chosen}/{count})",
       "ask": "Pedir a mis padres",
       "askHint": "Tus padres reciben un mensaje y lo aprueban. Tu plaza se guarda 48 horas.",
       "askHintApproval": "Primero lo aprueban tus padres y luego el club confirma tu plaza.",
@@ -17187,7 +17188,8 @@
       "holdUntil": "Plaza guardada hasta el {date}",
       "cancel": "Retirar",
       "cancelFor": "Retirar la solicitud de {title}",
-      "cancelled": "Solicitud retirada."
+      "cancelled": "Solicitud retirada.",
+      "parentNote": "Mensaje de tus padres: {note}"
     },
     "status": {
       "awaiting_guardian": "Esperando a tus padres",

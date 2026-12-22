@@ -272,6 +272,7 @@ export function mapGuardianRequests(rows: J[]): GuardianRequest[] {
           amount: p ? num(p.amount) : null,
           currency: p ? str(p.currency) : null,
           status: str(i.status) ?? "",
+          invoiceId: p ? str(p.invoice_id) : null,
         };
       }),
       consentForms: (Array.isArray(r.consent_forms) ? (r.consent_forms as J[]) : []).map((f) => ({

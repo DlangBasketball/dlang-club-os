@@ -115,8 +115,12 @@ export default async function PlayerConsentPage({ params }: { params: Promise<{ 
               )}
             </CardBody></Card>
             <Card><CardBody className="space-y-4 py-5">
-              {!v.canApprove ? (
-                <p role="alert" className="text-sm text-text">{t("playerAccess.consentPage.notGuardian")}</p>
+              {/* The view answers only to a guardian (a non-guardian gets NOT_GUARDIAN -> "not valid"):
+                  no approve right here means the link was used / expired or the account is no longer pending. */}
+              {!v.canApprove && v.status === "active" ? (
+                <p className="text-sm text-text" data-testid="token-done">{t("playerAccess.consentPage.done.active")}</p>
+              ) : !v.canApprove && v.status === "pending" ? (
+                <p role="alert" className="text-sm text-text">{t("playerAccess.consentPage.done.expired")}</p>
               ) : v.status === "revoked" ? (
                 <p className="text-sm text-text">{t("playerAccess.consentPage.done.revoked", { child: v.athleteFirstName })}</p>
               ) : (

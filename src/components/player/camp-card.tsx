@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Send, Ticket } from "lucide-react";
 import { Badge } from "@/components/ui";
-import { useFormat, useT } from "@/lib/i18n/client";
+import { useFormat, useLocaleContext, useT } from "@/lib/i18n/client";
 import type { RequestCampInput } from "@/lib/player/contract";
 import { cn } from "@/lib/utils";
 import type { PlayerCampOffer, UiResult } from "./types";
 import { safeCall } from "./safe-call";
+import { campWeekdays, dayKeyDate, needsDayPick } from "./view";
 
 /**
  * One open camp edition for the player (spec S5). Minors pick an option and
@@ -32,6 +33,18 @@ export function CampCard({
   const f = useFormat();
   const router = useRouter();
   const [option, setOption] = React.useState<string>(camp.options[0]?.id ?? "");
+  // Day-pick options (fewer days than the camp): the player ticks exactly `daysCount` weekdays.
+  const { intlLocale } = useLocaleContext();
+  const fmt = React.useMemo(() => ({
+    full: new Intl.DateTimeFormat(intlLocale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
+    wd: new Intl.DateTimeFormat(intlLocale, { weekday: "short", timeZone: "UTC" }),
+    dn: new Intl.DateTimeFormat(intlLocale, { day: "numeric", timeZone: "UTC" }),
+  }), [intlLocale]);
+  const weekdays = React.useMemo(() => campWeekdays(camp.startsOn, camp.endsOn), [camp.startsOn, camp.endsOn]);
+  const chosen = camp.options.find((o) => o.id === option) ?? null;
+  const pickCount = chosen && needsDayPick(chosen.daysCount, weekdays.length) ? chosen.daysCount : 0;
+  const [days, setDays] = React.useState<string[]>([]);
+  const daysOk = pickCount === 0 || days.length === pickCount;
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState(false);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
@@ -50,6 +63,7 @@ export function CampCard({
       editionId: camp.editionId,
       ageGroupId: camp.ageGroupId,
       priceOptionId: option || null,
+      ...(pickCount > 0 ? { days: [...days].sort() } : {}),
       requestId: intent.current as string,
     }));
     setBusy(false);
@@ -88,13 +102,37 @@ export function CampCard({
           {camp.options.length > 1 && (
             <div className="space-y-1">
               <label htmlFor={selectId} className="text-xs font-bold uppercase tracking-wide text-text-muted">{t("playerPortal.camps.option")}</label>
-              <select id={selectId} value={option} onChange={(e) => setOption(e.target.value)}
+              <select id={selectId} value={option} onChange={(e) => { setOption(e.target.value); setDays([]); intent.current = null; }}
                 className="touch-target w-full rounded-md border border-border bg-surface-input px-3 text-base text-text focus-visible:outline-none focus-visible:shadow-focus">
                 {camp.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </div>
           )}
-          <button type="button" onClick={ask} disabled={busy} aria-busy={busy} className="btn-pill btn-pill-brand w-full disabled:opacity-60">
+          {pickCount > 0 && (
+            <fieldset className="space-y-1" data-testid="camp-days">
+              <legend className="text-xs font-bold uppercase tracking-wide text-text-muted">
+                {t("playerPortal.camps.pickDays", { count: pickCount, chosen: days.length })}
+              </legend>
+              <div className="grid grid-cols-5 gap-1">
+                {weekdays.map((k) => {
+                  const on = days.includes(k);
+                  const full = fmt.full.format(dayKeyDate(k));
+                  return (
+                    <label key={k} title={full}
+                      className={cn("touch-target flex cursor-pointer flex-col items-center justify-center rounded-xl border text-center text-xs font-bold focus-within:shadow-focus",
+                        on ? "border-brand-primary bg-brand-primary text-on-brand" : "border-border-soft bg-surface text-text")}>
+                      <input type="checkbox" className="sr-only" checked={on} aria-label={full}
+                        disabled={!on && days.length >= pickCount}
+                        onChange={() => { intent.current = null; setDays((d) => (on ? d.filter((x) => x !== k) : [...d, k])); }} />
+                      <span aria-hidden>{fmt.wd.format(dayKeyDate(k)).replace(/\.$/, "")}</span>
+                      <span aria-hidden className="athletic-num text-base leading-none">{fmt.dn.format(dayKeyDate(k)).replace(/\.$/, "")}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+          <button type="button" onClick={ask} disabled={busy || !daysOk} aria-busy={busy} className="btn-pill btn-pill-brand w-full disabled:opacity-60">
             <Send className="h-4 w-4" aria-hidden />{t("playerPortal.camps.ask")}
           </button>
           <p className="text-xs text-text-muted">

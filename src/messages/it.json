@@ -17156,6 +17156,7 @@
       "introAdult": "Camp aperti per la tua età. Prenotali nel percorso di prenotazione per adulti.",
       "introOff": "Il tuo club ha disattivato le richieste dall'app giocatore. Chiedi a un genitore di prenotare.",
       "option": "Opzione",
+      "pickDays": "Scegli {count} giorni ({chosen}/{count})",
       "ask": "Chiedi a un genitore",
       "askHint": "Il genitore riceve un messaggio e approva. Il tuo posto è tenuto per 48 ore.",
       "askHintApproval": "Prima approva il genitore, poi il club conferma il tuo posto.",
@@ -17187,7 +17188,8 @@
       "holdUntil": "Posto tenuto fino al {date}",
       "cancel": "Ritira",
       "cancelFor": "Ritira la richiesta per {title}",
-      "cancelled": "Richiesta ritirata."
+      "cancelled": "Richiesta ritirata.",
+      "parentNote": "Messaggio dei tuoi genitori: {note}"
     },
     "status": {
       "awaiting_guardian": "In attesa del genitore",

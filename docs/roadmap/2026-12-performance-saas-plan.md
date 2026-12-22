@@ -318,3 +318,8 @@ Prerequisites: N02, N03 and the Stripe test keys done by you; D1 and D5 answered
 6. German one-pager: approved. Use it first with bilingual and warm German-speaking contacts.
 7. Custom domain: not included in any plan yet; listed as "coming, planned Q3 2027" (chosen by the team at the founder's request).
 8. Proof points: "saves admin hours" (no number until measured). **Payment reminders at 3 and 7 days after the due date.** DLang's dunning settings when reminders are switched on: level 1 = 3 days, level 2 = 7 days. The spacing rule from N08 uses the gap between the levels (4 days), so it works with this schedule.
+
+## Founder decisions recorded 2026-12-22 (player portal)
+
+- When a player turns 18, guardians lose access to the player's coach conversations, **including messages sent before 18**.
+- Admins may add a child's player login and confirm the guardian's approval on the parent's behalf when the parent has trouble doing it. The admin records which guardian confirmed, how, and when; the guardian is notified and can pause access. (US under-13 still needs the guardian's own action, COPPA.)

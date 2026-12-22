@@ -36,7 +36,7 @@ export function RequestList({ requests, onCancel }: { requests: PlayerRequest[];
         {requests.map((r) => {
           const Icon = r.kind === "camp" ? Ticket : Dumbbell;
           return (
-            <li key={r.consentRequestId} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0" data-status={r.status}>
+            <li key={`${r.consentRequestId}:${r.kind}:${r.itemId}`} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0" data-status={r.status}>
               <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary" aria-hidden />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-base font-bold leading-snug text-text">{r.title}</p>
@@ -47,6 +47,11 @@ export function RequestList({ requests, onCancel }: { requests: PlayerRequest[];
                     <span className="text-xs text-text-muted">{t("playerPortal.requests.holdUntil", { date: f.dateTime(r.expiresAt) })}</span>
                   )}
                 </div>
+                {r.status === "declined" && r.note && (
+                  <p className="rounded-lg border border-border-soft bg-surface px-3 py-2 text-sm text-text" data-testid="decline-note">
+                    {t("playerPortal.requests.parentNote", { note: r.note })}
+                  </p>
+                )}
               </div>
               {canCancelRequest(r.status) && (
                 <button type="button" onClick={() => cancel(r.consentRequestId)} disabled={busy !== null}
