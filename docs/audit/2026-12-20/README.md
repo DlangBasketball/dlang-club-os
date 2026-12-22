@@ -107,6 +107,13 @@ See `fixes/` for files, tests and rollback of each item.
   - App: `dlang-production-1k5k1zf1j` (`dpl_FGRR8K4rYiJGgxhYGvz8dJ1zWjmY`), version 81f5e76. Health ok, smoke test passed, public routes 200, staff areas 307, unknown 404.
   - Rollback: promote `dpl_D5ZyG9oZK1hZ3yZVVtzKHtmDdkCa` (aa4y39b80); DB rollback SQL with the live definitions in `fixes/TRAINING-override.md`.
 
+- **2026-12-22 (wave 1 release, founder said "YES RELEASE LIVE"):** CI gate, schema drift capture + hardening, Sàrl/Association payment routing, sport packs, signup gate + demo leads inbox, coach/admin athletic template, mobile performance.
+  - Pre-flight (read-only): baseline, function md5s, 99-policy check, no client calls to age helpers, ride-table owner, 1 online entity, no long transactions. Full catalog fingerprint vs repo at 108400: identical except the known PG16/17 CHECK deparse (`program_divisions_genders_chk`).
+  - Env: `CONTACT_FORM_SECRET` set on production (sensitive, generated in-session, never displayed).
+  - DB: dry run (`prod-dryrun.sql`) matched every expected value and left nothing behind; then 108400–109100 applied in one transaction (lock_timeout 5s) at 08:03 UTC. Verify block all as expected (1 `provision_tenant` overload, 0 anon helpers, 12 new tables with RLS, 10 sport packs, signup off, 1 online entity). Routing: club_membership invoices bank-only, selection invoices online. DLang = basketball.
+  - App: `dlang-production-taq77ejfc` (`dpl_mrtmr6Zn1GQs4Ch49y8WGTYouG9c`), version de37cc7. Health ok, smoke test passed, public routes 200, `/signup` shows "Book a demo", staff and platform areas 307, unknown 404. Lighthouse mobile on production: /login 90, /join 91, /club 94.
+  - Rollback: promote `dpl_FGRR8K4rYiJGgxhYGvz8dJ1zWjmY` (1k5k1zf1j); DB rollback in `docs/audit/2026-12-22-release/RUNBOOK.md` §8 (app-only first).
+
 ## 5. Released 2026-12-21 (was: waiting for approval)
 : production release package
 1. Deploy the code (this branch) to app.dlangbasketball.ch.
