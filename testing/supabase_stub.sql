@@ -79,6 +79,18 @@ create table if not exists auth.users (
 );
 grant select on auth.users to service_role;
 
+-- auth.sessions (player portal: device list / sign-out). Subset of Supabase's columns.
+create table if not exists auth.sessions (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  created_at   timestamptz default now(),
+  updated_at   timestamptz default now(),
+  refreshed_at timestamp,
+  user_agent   text,
+  ip           inet,
+  not_after    timestamptz
+);
+
 -- JWT claims as JSON: prefer `request.jwt.claims`, fall back to the legacy
 -- per-claim GUCs (`request.jwt.claim.sub`, `request.jwt.claim.role`, ...).
 create or replace function auth.jwt() returns jsonb
