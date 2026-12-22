@@ -133,7 +133,7 @@ describe("player schedule .ics", () => {
 describe("player components (server render, EN + FR)", () => {
   const camp: PlayerCampOffer = {
     programId: "p1", editionId: "e1", programName: "Easter camp", editionName: "Week 1", startsOn: "2027-04-05", endsOn: "2027-04-09",
-    ageGroupId: null, ageGroupLabel: "U12-U14", options: [{ id: "o1", label: "Full day" }, { id: "o2", label: "Half day" }], availability: "ok", alreadyRequested: false,
+    ageGroupId: null, ageGroupLabel: "U12-U14", options: [{ id: "o1", label: "Full day", daysCount: 5 }, { id: "o2", label: "Half day", daysCount: 5 }], availability: "ok", alreadyRequested: false,
   };
 
   it("camp card: a minor sees 'Ask my parent', never a price", async () => {

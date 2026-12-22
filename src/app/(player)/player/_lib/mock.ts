@@ -92,10 +92,10 @@ export function mockCamps(): C.PlayerCampOffer[] {
   return [
     { programId: "c0000000-0000-4000-8000-000000000001", editionId: "e0000000-0000-4000-8000-000000000001", programName: "Easter Camp", editionName: "Week 1",
       startsOn: addDayKey(d, 100), endsOn: addDayKey(d, 104), ageGroupId: null, ageGroupLabel: "U12–U16",
-      options: [{ id: "o1", label: "Full day" }, { id: "o2", label: "Mornings" }], availability: "ok", alreadyRequested: false },
+      options: [{ id: "o1", label: "Full day", daysCount: 5 }, { id: "o2", label: "Mornings", daysCount: 5 }], availability: "ok", alreadyRequested: false },
     { programId: "c0000000-0000-4000-8000-000000000002", editionId: "e0000000-0000-4000-8000-000000000002", programName: "Summer Elite Camp", editionName: null,
       startsOn: addDayKey(d, 190), endsOn: addDayKey(d, 194), ageGroupId: null, ageGroupLabel: null,
-      options: [{ id: "o3", label: "Week" }], availability: "approval", alreadyRequested: true },
+      options: [{ id: "o3", label: "Week", daysCount: 5 }], availability: "approval", alreadyRequested: true },
     { programId: "c0000000-0000-4000-8000-000000000003", editionId: "e0000000-0000-4000-8000-000000000003", programName: "Shooting Clinic", editionName: null,
       startsOn: addDayKey(d, 40), endsOn: addDayKey(d, 41), ageGroupId: null, ageGroupLabel: null, options: [], availability: "full", alreadyRequested: false },
   ];
