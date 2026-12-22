@@ -35,6 +35,7 @@ const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const OUT = process.env.OUT ?? "/tmp/auth-n10-shots";
 const ADMIN_EMAIL = "admin@dlang.test";
 const ADMIN_PASSWORD = "password123";
+const SKIP_MFA = process.env.SKIP_MFA === "1";
 mkdirSync(OUT, { recursive: true });
 
 let failures = 0;
@@ -155,8 +156,8 @@ if (!backend) {
     await page.screenshot({ path: `${OUT}/security-en.png`, fullPage: true });
     await page.fill("#new-password", "Brand-new-pass-678");
     await page.fill("#confirm-password", "Brand-new-pass-678");
-    await page.getByRole("button", { name: /save new password/i }).click();
-    ok(await page.getByText(/password saved/i).isVisible({ timeout: 10_000 }).catch(() => false), "set a password in the account page");
+    await page.getByRole("button", { name: /save (new )?password/i }).click();
+    ok(await page.getByText(/password saved/i).waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), "set a password in the account page");
     await signOut(page);
     await signIn(page, email, "Brand-new-pass-678");
     ok(!page.url().includes("/login"), "after sign-out, sign-in with the new password works");
@@ -166,13 +167,16 @@ if (!backend) {
 
     // ---- 2. forgot password via the local mail catcher ------------------------
     const mailUp = await fetch(`${MAIL}/api/v1/messages`).then((r) => r.ok).catch(() => false);
-    if (!mailUp) skip("mail catcher not reachable on 54324: reset link step not run");
-    else {
-      await page.goto(`${APP}/auth/forgot-password`);
-      await page.fill("#forgot-email", email);
-      await page.getByRole("button", { name: /send the reset link/i }).click();
-      ok(await page.getByText(/if this address has an account/i).isVisible({ timeout: 10_000 }).catch(() => false), "forgot-password answers generically");
-      let link = null;
+    await page.goto(`${APP}/auth/forgot-password`);
+    await page.fill("#forgot-email", email);
+    await page.getByRole("button", { name: /send the reset link/i }).click();
+    ok(await page.getByText(/if this address has an account/i).waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), "forgot-password answers generically");
+    await page.goto(`${APP}/auth/forgot-password`);
+    await page.fill("#forgot-email", `nobody.${Date.now()}@example.test`);
+    await page.getByRole("button", { name: /send the reset link/i }).click();
+    ok(await page.getByText(/if this address has an account/i).waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), "an unknown address gets the very same answer");
+    let link = null;
+    if (mailUp) {
       for (let i = 0; i < 20 && !link; i++) {
         await new Promise((r) => setTimeout(r, 1000));
         const list = await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`).then((r) => r.json()).catch(() => null);
@@ -181,16 +185,30 @@ if (!backend) {
         const msg = await fetch(`${MAIL}/api/v1/message/${id}`).then((r) => r.json());
         link = (msg.HTML ?? msg.Text ?? "").match(/https?:\/\/[^"'\s<>]+(verify|callback)[^"'\s<>]*/)?.[0]?.replace(/&amp;/g, "&") ?? null;
       }
-      if (!link) skip("no reset e-mail found in the mail catcher (GoTrue mailer off?)");
-      else {
-        await page.goto(link);
-        await page.waitForURL(/update-password|mfa|login|forgot/, { timeout: 20_000 });
-        ok(page.url().includes("/auth/update-password"), "the reset link lands on the update-password page");
-        await page.fill("#new-password", "After-reset-pass-901");
-        await page.fill("#confirm-password", "After-reset-pass-901");
-        await page.getByRole("button", { name: /save new password|save password/i }).click();
-        ok(await page.getByText(/password saved/i).isVisible({ timeout: 10_000 }).catch(() => false), "a new password is saved after the reset link");
-      }
+    } else {
+      // No mail catcher exposed: build the same token_hash link the app e-mails (admin generate_link).
+      skip("mail catcher not reachable on 54324: reset link taken from admin generate_link instead of the inbox");
+      const g = await admin("/generate_link", { method: "POST", body: JSON.stringify({ type: "recovery", email }) });
+      const hashed = g.json?.hashed_token ?? g.json?.properties?.hashed_token;
+      if (hashed) link = `${APP}/auth/callback?token_hash=${hashed}&type=recovery&next=%2Fauth%2Fupdate-password`;
+    }
+    if (!link) skip("no reset link obtained");
+    else {
+      await signOut(page).catch(() => undefined);
+      await page.goto(link);
+      await page.waitForURL(/update-password|mfa|login|forgot/, { timeout: 20_000 });
+      ok(page.url().includes("/auth/update-password"), "the reset link lands on the update-password page");
+      await page.fill("#new-password", "After-reset-pass-901");
+      await page.fill("#confirm-password", "After-reset-pass-901");
+      await page.getByRole("button", { name: /save new password|save password/i }).click();
+      ok(await page.getByText(/password saved/i).waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), "a new password is saved after the reset link");
+      await signOut(page);
+      await signIn(page, email, "After-reset-pass-901");
+      ok(!page.url().includes("/login"), "sign-in with the password chosen after the reset works");
+      await signOut(page);
+      await page.goto(link);
+      await page.waitForURL(/forgot-password|update-password|login/, { timeout: 20_000 });
+      ok(/forgot-password\?error=(used|expired|invalid)/.test(page.url()), "opening the same reset link again shows the used/expired state");
     }
   } finally {
     await signOut(page).catch(() => undefined);
@@ -198,8 +216,9 @@ if (!backend) {
   }
 
   // ---- 3. MFA enrol + challenge for the admin (cleaned up afterwards) ---------
-  const adminUser = await userByEmail(ADMIN_EMAIL);
-  if (!adminUser) skip(`${ADMIN_EMAIL} not found on the local stack`);
+  const adminUser = SKIP_MFA ? null : await userByEmail(ADMIN_EMAIL);
+  if (SKIP_MFA) skip("MFA steps skipped (SKIP_MFA=1: TOTP is off on the shared stack)");
+  else if (!adminUser) skip(`${ADMIN_EMAIL} not found on the local stack`);
   else {
     const before = await deleteFactors(adminUser.id); // start clean
     if (before) console.log(`(removed ${before} stale factor(s) of ${ADMIN_EMAIL})`);
@@ -208,7 +227,7 @@ if (!backend) {
       await page.goto(`${APP}/auth/security`);
       await page.getByRole("button", { name: /set up two-step/i }).click();
       const secretEl = page.getByTestId("mfa-secret");
-      const shown = await secretEl.isVisible({ timeout: 10_000 }).catch(() => false);
+      const shown = await secretEl.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
       if (!shown) {
         skip("TOTP enrolment refused by the stack ([auth.mfa.totp] enroll_enabled = false locally)");
         await page.screenshot({ path: `${OUT}/mfa-enrol-refused.png`, fullPage: true });
@@ -217,14 +236,14 @@ if (!backend) {
         const secret = (await secretEl.textContent()).trim();
         await page.fill("#enrol-code", totp(secret));
         await page.getByRole("button", { name: /turn on two-step/i }).click();
-        ok(await page.getByText(/authenticator app/i).first().isVisible({ timeout: 10_000 }).catch(() => false), "TOTP enrolled from the account page");
+        ok(await page.getByText(/authenticator app/i).first().waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), "TOTP enrolled from the account page");
         await signOut(page);
         await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
         ok(page.url().includes("/auth/mfa"), "the next sign-in asks for the code");
         await page.screenshot({ path: `${OUT}/mfa-challenge-en.png`, fullPage: true });
         await page.fill("#mfa-code", "000000");
         await page.getByRole("button", { name: /continue/i }).click();
-        ok(await page.getByText(/did not work/i).isVisible({ timeout: 10_000 }).catch(() => false), "a wrong code is refused");
+        ok(await page.getByText(/did not work/i).waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), "a wrong code is refused");
         // Wait for a fresh 30 s window so the code is not a replay of the enrolment code.
         await new Promise((r) => setTimeout(r, 31_000));
         await page.fill("#mfa-code", totp(secret));

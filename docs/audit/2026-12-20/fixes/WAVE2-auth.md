@@ -48,6 +48,20 @@ Branch `wave2/auth`. Migration `20250420109300_auth_mfa_invites.sql`.
   - Run here: the expired, invalid and reset link pages, and the unknown-invite page, plus EN and FR at 390 px with no overflow. All checks pass.
   - Not run here: the password, forgot-password-by-mail and MFA steps. The local Supabase stack was down. Note also that the local `config.toml` has `[auth.mfa.totp] enroll_enabled = false`.
 
+### Browser run against the local stack (2026-12-22)
+`SKIP_MFA=1 node scripts/e2e/auth-n10.mjs` against port 3102 and the shared local stack: **all checks pass**. Covered:
+- Password: a throw-away synthetic user signs in with a password, sets a new password in `/auth/security`, signs out, and signs in again with the new password. A wrong password gets the generic error.
+- Forgot-password: an existing address and an unknown address get the identical answer.
+- Reset link:
+  - The mail catcher on 54324 is not exposed on this stack, so the `token_hash` recovery link came from admin `generate_link` instead.
+  - The link lands on `/auth/update-password`, the new password is saved and works for sign-in, and opening the same link again shows the used/expired state.
+
+The throw-away user is deleted afterwards. The shared users were never modified: all five still sign in with `password123` (checked).
+
+Not run:
+- **MFA:** TOTP is off in the shared stack's config, which was left unchanged.
+- **Invite flows** (test invite, accept, accept twice, expired): they need migration 109300, which is not applied to the shared stack. The same behaviour is covered by `tests/db/auth_mfa_invites.sql` on a throwaway DB.
+
 ## Production runbook
 1. Apply migration `20250420109300`. It is additive and idempotent, and it adds the enum values `staff_invitation` and `auth_link`.
 2. In the Supabase dashboard, open Auth → Multi-Factor and turn on TOTP (enrol and verify).
@@ -87,4 +101,4 @@ Branch `wave2/auth`. Migration `20250420109300_auth_mfa_invites.sql`.
 - Users who already have an account now accept invites through the link instead of being attached at once.
 - The idle timeout for the auth cookie (AUTH-14) is not part of this change.
 - The `/join` password flag (`NEXT_PUBLIC_PASSWORD_LOGIN`) is unchanged.
-- The password, reset and MFA browser steps still need one run against a local stack with TOTP enabled.
+- The MFA and invite browser steps still need one run against a stack with TOTP enabled and migration 109300 applied.
