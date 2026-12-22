@@ -307,3 +307,14 @@ Prerequisites: N02, N03 and the Stripe test keys done by you; D1 and D5 answered
 - **D3 Sports:** no single second sport. Ship a mix of sport packs to test across sports, and cover the full range within each sport (clubs, academies, camps, schools).
 - **D4 Native:** web app (PWA) only in 2027.
 - **Signup:** close public "Create your club" on production until gate 4.2 (show "Book a demo"); goes out with the next approved release.
+
+## Founder decisions recorded 2026-12-22 (sales kit and billing)
+
+1. Legal name on proposals and contracts: **Swiss Prep Sports Academy Sàrl**.
+2. Product name for January to March 2027: **DLANG Sports OS** (the naming decision of 15 Feb can still change it).
+3. AI assistant: **free for founding clubs** (24 months, as in the August offer); **CHF 69 per month** for other clubs.
+4. Subscription terms for other clubs: **3, 6 and 12 months**. The discount per term is a draft until the founder approves it. SaaS billing (N22) needs Stripe prices with `interval_count` 3 and 6 for these terms.
+5. VAT: the company is not VAT-registered, so **no VAT is charged**. Prices are final amounts.
+6. German one-pager: approved. Use it first with bilingual and warm German-speaking contacts.
+7. Custom domain: not included in any plan yet; listed as "coming, planned Q3 2027" (chosen by the team at the founder's request).
+8. Proof points: "saves admin hours" (no number until measured). **Payment reminders at 3 and 7 days after the due date.** DLang's dunning settings when reminders are switched on: level 1 = 3 days, level 2 = 7 days. The spacing rule from N08 uses the gap between the levels (4 days), so it works with this schedule.
