@@ -129,3 +129,9 @@ Decisions needed:
 6. The age is computed with the database `current_date` (UTC), not the club's time zone. This only matters on the birthday itself; confirm that this is acceptable.
 
 The privacy notice for parents and players should describe the rule that is chosen. Nothing in this migration changes who can read a note.
+
+## Pre-flight run on production, 2026-12-22 (read-only)
+- Policies applying `my_*_ids()` to public/anon: **99**, all in schema `public`, none in `storage`. Matches the migration list.
+- `pg_stat_statements` for the two age helpers: 4 rows, all of them the original `grant`/`revoke` DDL run by `postgres`. **No client calls.**
+- Owner of `ride_passengers`: `postgres`, `rolbypassrls = true`.
+Result: pre-flight passed.
