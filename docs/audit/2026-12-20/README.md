@@ -114,6 +114,14 @@ See `fixes/` for files, tests and rollback of each item.
   - App: `dlang-production-taq77ejfc` (`dpl_mrtmr6Zn1GQs4Ch49y8WGTYouG9c`), version de37cc7. Health ok, smoke test passed, public routes 200, `/signup` shows "Book a demo", staff and platform areas 307, unknown 404. Lighthouse mobile on production: /login 90, /join 91, /club 94.
   - Rollback: promote `dpl_FGRR8K4rYiJGgxhYGvz8dJ1zWjmY` (1k5k1zf1j); DB rollback in `docs/audit/2026-12-22-release/RUNBOOK.md` §8 (app-only first).
 
+- **2026-12-22 12:31 UTC (urgent hotfix, founder said "yes fix"):** migration `20250420109700_invite_claim_auth_email.sql` applied alone to production (database only, no app deploy).
+  - Why: security review B1. Invitations were claimed by matching the user-editable `profiles.email`, so any signed-in user could take over a pending invite.
+  - Pre-check: vulnerable; 0 invitations ever; 0 profiles whose e-mail differs from the confirmed auth e-mail; 0 invites accepted by another address (no sign of abuse).
+  - Dry run in one transaction ending in a raised exception (nothing persisted): profile e-mail write refused (42501), `claim_my_invitations()` = 0.
+  - Apply in one transaction (lock_timeout 5s). Verify: both functions use `auth_confirmed_email`, `trg_profiles_email_guard` present, helper not executable by `authenticated`, `billing_events.claimed_at` present, invitations 0.
+  - Exploit re-test on production, rolled back: refused, claimed 0. Health ok, smoke test passed.
+  - Rollback: `fixes/rollback/20250420109700_rollback.sql` (reopens B1).
+
 ## 5. Released 2026-12-21 (was: waiting for approval)
 : production release package
 1. Deploy the code (this branch) to app.dlangbasketball.ch.
