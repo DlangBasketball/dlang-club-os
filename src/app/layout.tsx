@@ -13,14 +13,22 @@ import { siteDocumentLang } from "@/lib/site/resolve";
 import { devFallbackMessages, getClientMessages } from "@/lib/i18n/client-catalog";
 import { I18nProvider } from "@/lib/i18n/client";
 import { CookieConsentBanner } from "@/components/compliance/cookie-consent-banner";
+import { CONSENT_COOKIE, parseConsent } from "@/lib/compliance/cookies";
 import { PwaRegister } from "@/components/pwa/pwa-register";
 import { MANIFEST_PATH, iconUrl, iconVersion } from "@/lib/pwa/manifest";
 
 // Design-system fonts (docs/design/DESIGN_SYSTEM.md). Each exposes a CSS
 // variable consumed by --font-display / --font-ui / --font-mono in globals.css.
 // A tenant with custom fonts overrides those tokens (src/lib/tenant/theme.ts).
+//
+// Preloading (PERF-07): `subsets` only decides which files are preloaded; the
+// @font-face rules still cover latin-ext (and more) through unicode-range, so
+// accented names load on demand. Only the faces the app chrome paints first
+// (Geist UI text, Barlow Condensed headings) are preloaded, Latin only.
+// Fraunces (club website headings) and Geist Mono (figures) load on use.
 const fontDisplay = Fraunces({
   subsets: ["latin", "latin-ext"],
+  preload: false,
   variable: "--font-fraunces",
   display: "swap",
   style: ["normal", "italic"],
@@ -28,14 +36,14 @@ const fontDisplay = Fraunces({
   fallback: ["Iowan Old Style", "Times New Roman", "serif"],
 });
 const fontUi = Geist({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   variable: "--font-geist",
   display: "swap",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
 // Athletic display face: heavy condensed capitals for page titles and big numbers.
 const fontCondensed = Barlow_Condensed({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   weight: ["700", "800", "900"],
   variable: "--font-condensed",
   display: "swap",
@@ -43,6 +51,7 @@ const fontCondensed = Barlow_Condensed({
 });
 const fontMono = Geist_Mono({
   subsets: ["latin", "latin-ext"],
+  preload: false,
   variable: "--font-geist-mono",
   display: "swap",
   fallback: ["ui-monospace", "Menlo", "monospace"],
@@ -96,8 +105,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Colour scheme (UX-18): the user's choice from the theme switcher (cookie),
   // else the club's own palette (dark for DLang). Brand hues stay the club's
   // in both schemes. Rendered on the server, so there is no flash.
-  const pref = parseThemePreference((await cookies()).get(THEME_COOKIE)?.value);
+  const cookieStore = await cookies();
+  const pref = parseThemePreference(cookieStore.get(THEME_COOKIE)?.value);
   const scheme = pref ?? (isDarkPalette(tenant.branding) ? "dark" : "light");
+  // Cookie banner server-rendered when no choice is stored (PERF-06); embeds never show it.
+  const requestPath = (await headers()).get("x-request-path") ?? "";
+  const consentPending = !parseConsent(cookieStore.get(CONSENT_COOKIE)?.value) && !requestPath.startsWith("/embed");
   const fontsHref = googleFontsHref(tenant.branding);
   const dark = scheme === "dark";
   // "system": both palettes in a <style> rule, switched by prefers-color-scheme
@@ -135,7 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {/* Only the root scope's client keys (PERF-05); route groups add their own ScopedI18nProvider. */}
           <I18nProvider ctx={i18n} messages={getClientMessages("root", i18n.catalogLocale)} devFallback={devFallbackMessages(i18n.catalogLocale)}>
             <TenantGate tenant={tenant}>{children}</TenantGate>
-            <CookieConsentBanner policyHref={`/legal/${tenant.slug}/cookies`} />
+            <CookieConsentBanner policyHref={`/legal/${tenant.slug}/cookies`} initialOpen={consentPending} />
             <PwaRegister />
           </I18nProvider>
         </TenantProvider>

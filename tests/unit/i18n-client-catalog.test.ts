@@ -5,6 +5,10 @@ import { pruneCatalog, getClientMessages } from "@/lib/i18n/client-catalog";
 import { CLIENT_KEYS } from "@/lib/i18n/client-keys.generated";
 import { getMessages } from "@/lib/i18n/messages";
 import type { Messages } from "@/lib/i18n/translator";
+import type { LocaleContext } from "@/lib/i18n/config";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { I18nProvider, useT } from "@/lib/i18n/client";
 
 // PERF-05: client providers get a pruned catalog derived from the source.
 describe("client catalog pruning", () => {
@@ -29,6 +33,49 @@ describe("client catalog pruning", () => {
     expect(() => execFileSync(process.execPath, ["--no-warnings", script, "--check"], { stdio: "pipe" })).not.toThrow();
   }, 60_000);
 });
+
+// PERF-wave1: parent sections send only their own keys; the client provider
+// merges them over the parent shell catalog.
+describe("client catalog sections", () => {
+  it("parent home is a section with a small shell underneath", () => {
+    const scopes = CLIENT_KEYS as Record<string, { prefixes: readonly string[]; keys: readonly string[] }>;
+    expect(scopes["parent/home"]).toBeDefined();
+    const shell = JSON.stringify(getClientMessages("parent", "fr-CH")).length;
+    const home = JSON.stringify(getClientMessages("parent/home" as never, "fr-CH")).length;
+    // The whole parent catalog was ~170 KB before sections.
+    expect(shell + home).toBeLessThan(60_000);
+  });
+
+  it("a section lists nothing its shell already covers", () => {
+    const scopes = CLIENT_KEYS as Record<string, { prefixes: readonly string[]; keys: readonly string[] }>;
+    for (const [id, allow] of Object.entries(scopes)) {
+      if (!id.includes("/")) continue;
+      const shell = scopes[id.split("/")[0]];
+      const covered = (k: string) => shell.keys.includes(k) || shell.prefixes.some((p) => k.startsWith(p));
+      for (const k of allow.keys) expect(covered(k), `${id}: ${k}`).toBe(false);
+      for (const p of allow.prefixes) expect(shell.prefixes.some((q) => p.startsWith(q)), `${id}: ${p}`).toBe(false);
+    }
+  });
+
+  it("an inheriting provider merges over the enclosing catalog (same locale only)", () => {
+    const ctx = { ...getLocaleCtx("fr-CH") };
+    const outer = { a: { x: "X" } } as unknown as Messages;
+    const inner = { b: { y: "Y" } } as unknown as Messages;
+    function Probe() {
+      const t = useT() as unknown as (k: string) => string;
+      return h("span", null, `${t("a.x")}|${t("b.y")}`);
+    }
+    const tree = (inherit: boolean, innerCtx = ctx) =>
+      renderToStaticMarkup(h(I18nProvider, { ctx, messages: outer, children: h(I18nProvider, { ctx: innerCtx, messages: inner, inherit, children: h(Probe) }) }));
+    expect(tree(true)).toBe("<span>X|Y</span>");
+    expect(tree(false)).toBe("<span>a.x|Y</span>");
+    expect(tree(true, { ...ctx, catalogLocale: "de-CH" })).toBe("<span>a.x|Y</span>");
+  });
+});
+
+function getLocaleCtx(catalogLocale: string): LocaleContext {
+  return { locale: "fr", catalogLocale, dir: "ltr", intlLocale: "fr-CH", currency: "CHF", timeZone: "Europe/Zurich", country: "CH", languages: ["fr"], orgId: null } as unknown as LocaleContext;
+}
 
 import { isOptimizableImageUrl } from "@/lib/media/optimizable-image";
 

@@ -65,9 +65,12 @@ const OPTIONAL: Exclude<ConsentCategory, "necessary">[] = ["functional", "analyt
  * is enabled until the visitor actively opts in. "Reject" is as prominent as
  * "Accept" (EDPB guidelines 03/2022 on deceptive design). GPC = no marketing.
  */
-export function CookieConsentBanner({ policyHref = "/legal" }: { policyHref?: string }) {
+export function CookieConsentBanner({ policyHref = "/legal", initialOpen = false }: { policyHref?: string; initialOpen?: boolean }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  // initialOpen: the root layout already knows (from the request cookie)
+  // that no choice was made, so the banner is in the server HTML and paints
+  // with the page instead of after hydration (PERF-06: it was the LCP element).
+  const [open, setOpen] = useState(initialOpen);
   const [details, setDetails] = useState(false);
   const [gpc, setGpc] = useState(false);
   const [choice, setChoice] = useState<Record<(typeof OPTIONAL)[number], boolean>>({ functional: false, analytics: false, marketing: false });
@@ -78,6 +81,7 @@ export function CookieConsentBanner({ policyHref = "/legal" }: { policyHref?: st
     const existing = readConsentCookie();
     if (existing) {
       setChoice({ functional: existing.functional, analytics: existing.analytics, marketing: existing.marketing });
+      setOpen(false);
     } else if (!window.location.pathname.startsWith("/embed")) {
       // Website embeds (iframes on the club's own site) set no optional
       // cookies and must not cover the widget with a banner.
