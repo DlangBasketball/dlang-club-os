@@ -3,7 +3,7 @@ import { Inbox } from "lucide-react";
 import { EmptyState, ErrorState } from "@/components/ui";
 import { RequestCard, type RequestCardData } from "@/components/player-access/request-card";
 import { loadGuardianRequests, playerPortalOn } from "@/components/player-access/load";
-import { requestTotal, sortRequests } from "@/components/player-access/rules";
+import { requestPayPath, requestTotal, sortRequests } from "@/components/player-access/rules";
 import { getI18n } from "@/lib/i18n/server";
 import type { GuardianRequest } from "@/lib/player/contract";
 
@@ -39,6 +39,7 @@ export default async function ParentRequestsPage() {
       })),
       total: total ? f.money(total.amount, total.currency) : null,
       forms: r.consentForms.map((x) => ({ key: x.key, title: x.title, version: x.version, required: x.required })),
+      payPath: requestPayPath(r),
     };
   };
 

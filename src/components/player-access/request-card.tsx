@@ -17,6 +17,8 @@ export type RequestCardData = {
   items: { kind: "camp" | "training"; title: string; when: string | null; price: string | null }[];
   total: string | null;
   forms: { key: string; title: string; version: number; required: boolean }[];
+  /** Approved: the family invoice to pay (server data; survives the refresh). */
+  payPath?: string | null;
 };
 
 const TONE = { pending: "warning", accepted: "success", declined: "neutral", expired: "neutral", revoked: "neutral" } as const;
@@ -34,7 +36,10 @@ export function RequestCard({ r }: { r: RequestCardData }) {
   const [keys, setKeys] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState<"approve" | "decline" | null>(null);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
-  const [payPath, setPayPath] = React.useState<string | null>(null);
+  const [approvedPath, setPayPath] = React.useState<string | null>(null);
+  // After approval the refresh moves this request into the history (a new
+  // card instance): the server's pay path keeps the "Pay the invoice" button.
+  const payPath = approvedPath ?? r.payPath ?? null;
   const [declining, setDeclining] = React.useState(false);
   const [note, setNote] = React.useState("");
   const id = React.useId();

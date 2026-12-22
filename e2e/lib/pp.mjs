@@ -70,8 +70,8 @@ export const note = (msg) => { results.push({ ok: null, msg }); console.log(`NOT
 /** Necessary-only cookie choice, so the consent banner does not cover the page. */
 const consentCookie = () => encodeURIComponent(JSON.stringify({ v: 1, necessary: true, functional: false, analytics: false, marketing: false, ts: new Date().toISOString(), gpc: false }));
 
-export async function newContext(browser, lang) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: lang === "fr" ? "fr-CH" : "en-GB" });
+export async function newContext(browser, lang, storageState) {
+  const ctx = await browser.newContext({ ...(storageState ? { storageState } : {}), viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: lang === "fr" ? "fr-CH" : "en-GB" });
   await ctx.addCookies([
     { name: "locale", value: lang, url: BASE },
     { name: "cos_cookie_consent", value: consentCookie(), url: BASE },
@@ -87,7 +87,38 @@ export async function newPage(ctx) {
   return page;
 }
 
+/**
+ * Password sign-in. The shared local GoTrue rate-limits sign-ins per IP, so
+ * a 429 / slow redirect is retried once after a pause; scripts should reuse
+ * sessions (signInCached) rather than sign in for every step.
+ */
 export async function signIn(page, email) {
+  try {
+    await signInOnce(page, email);
+  } catch {
+    console.log(`  (sign-in of ${email} slow or rate-limited: retrying in 60 s)`);
+    await page.waitForTimeout(60000);
+    await signInOnce(page, email);
+  }
+}
+
+const sessions = new Map();
+/** Reuse one session per user across flows (storageState); sign in again only when it is gone. */
+export async function signInCached(browser, lang, email) {
+  const ctx = await newContext(browser, lang, sessions.get(email));
+  const page = await newPage(ctx);
+  if (sessions.has(email)) {
+    // A protected path: signed out (session revoked / expired) it redirects to /login.
+    await page.goto(`${BASE}/player`, { waitUntil: "networkidle" });
+    if (!/\/login/.test(page.url())) return { ctx, page };
+  }
+  await signIn(page, email);
+  sessions.set(email, await ctx.storageState());
+  return { ctx, page };
+}
+export const forgetSession = (email) => sessions.delete(email);
+
+async function signInOnce(page, email) {
   await page.goto(`${BASE}/login`);
   await page.fill('input[type="email"]', email);
   await page.fill("#password", "password123");
@@ -102,7 +133,16 @@ export function evidence(dir) {
 
 export const text = (page) => page.evaluate(() => document.body.innerText);
 export const noMoney = (s) => !/\b(CHF|EUR|USD|Fr\.)\b|€|\$\s?\d/.test(s);
-export const goto = (page, p) => page.goto(`${BASE}${p}`, { waitUntil: "networkidle" });
+/** Navigate and let streamed (loading.tsx) pages settle; one retry when a client redirect aborts the load. */
+export async function goto(page, p) {
+  try {
+    return await page.goto(`${BASE}${p}`, { waitUntil: "networkidle" });
+  } catch (e) {
+    if (!/ERR_ABORTED|interrupted/.test(String(e?.message))) throw e;
+    await page.waitForTimeout(1000);
+    return page.goto(`${BASE}${p}`, { waitUntil: "networkidle" });
+  }
+}
 
 export function summary(file) {
   const failed = results.filter((r) => r.ok === false);

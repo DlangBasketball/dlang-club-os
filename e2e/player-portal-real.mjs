@@ -16,7 +16,7 @@
  */
 import {
   ATH, BASE, CAMP, FAMILY, ORG, PT_SERVICE, TEAM, U, check, chromium, evidence, goto, mintAccountToken, newContext,
-  newPage, noMoney, note, seed, signIn, sql, summary, text,
+  newPage, noMoney, note, seed, signIn, signInCached, forgetSession, sql, summary, text,
 } from "./lib/pp.mjs";
 
 const OUT = "docs/audit/2026-12-20/evidence/player-portal/real";
@@ -42,10 +42,14 @@ function rpcAs(email, call) {
 
 const browser = await chromium.launch();
 async function actor(lang, email) {
+  if (email) {
+    const a = await signInCached(browser, lang, email);
+    a.page.on("dialog", (d) => d.accept());
+    return a;
+  }
   const ctx = await newContext(browser, lang);
   const page = await newPage(ctx);
   page.on("dialog", (d) => d.accept());
-  if (email) await signIn(page, email);
   return { ctx, page };
 }
 
@@ -178,6 +182,7 @@ async function teen(lang) {
   await goto(t.page, "/player/home");
   const paused = (await t.page.locator('[data-testid="player-state-revoked"]').count()) > 0 || /\/login/.test(t.page.url());
   check(paused, `[${lang}] 12-17: child's app is paused (${new URL(t.page.url()).pathname})`);
+  forgetSession(U.teen);
   await signIn(t.page, U.teen).catch(() => null);
   await goto(t.page, "/player/home");
   check(await t.page.locator('[data-testid="player-state-revoked"]').isVisible(), `[${lang}] 12-17: signing in again shows the paused screen`);

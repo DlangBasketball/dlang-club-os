@@ -35,6 +35,8 @@ const { chromium } = require(execFileSync("npm", ["root", "-g"]).toString().trim
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3110";
 const PHASE = process.env.E2E_PHASE ?? "mock";
 const REAL = PHASE === "real";
+// Real backend: streamed pages must settle (and hydrate) before clicks.
+const LOADED = REAL ? "networkidle" : "load";
 const pp = REAL ? await import("./lib/pp.mjs") : null;
 const GUARDIAN = REAL ? "qa.pp.guardian1@example.test" : "parent1@dlang.test";
 const consentCookie = encodeURIComponent(JSON.stringify({ v: 1, necessary: true, functional: false, analytics: false, marketing: false, ts: new Date().toISOString(), gpc: false }));
@@ -64,15 +66,15 @@ async function flagOff(browser) {
   const ctx = await context(browser, "en");
   const page = await ctx.newPage();
   await signIn(page, GUARDIAN);
-  await page.goto(`${BASE}/parent/home`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}/parent/home`, { waitUntil: LOADED, timeout: 90000 });
   check((await page.locator('[data-testid="player-access-home"]').count()) === 0, "flag off: no player-access card on the parent home");
   // notFound(): a streamed page (loading.tsx) keeps HTTP 200, so check the content.
-  await page.goto(`${BASE}/parent/requests`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}/parent/requests`, { waitUntil: LOADED, timeout: 90000 });
   check((await page.locator('[data-testid="requests-page"]').count()) === 0, "flag off: /parent/requests renders the not-found page");
-  await page.goto(`${BASE}/parent/home`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}/parent/home`, { waitUntil: LOADED, timeout: 90000 });
   const kid = await page.evaluate(() => document.querySelector('a[href^="/parent/children/"]')?.getAttribute("href"));
   if (kid) {
-    await page.goto(`${BASE}${kid}`, { waitUntil: "load", timeout: 90000 });
+    await page.goto(`${BASE}${kid}`, { waitUntil: LOADED, timeout: 90000 });
     check((await page.locator('[data-testid="child-player-link"]').count()) === 0, "flag off: no Player app entry on the child page");
   }
   await shot(page, "flagoff-home");
@@ -86,12 +88,20 @@ async function guardianFlows(browser, lang) {
   page.on("console", (m) => { if (m.type() === "error") console.log(`  console error: ${m.text().slice(0, 200)}`); });
   page.on("pageerror", (e) => console.log(`  page error: ${e.message.slice(0, 200)}`));
   await page.clock.install();
-  if (REAL) pp.seed("both");
+  if (REAL) {
+    pp.seed("both");
+    // The pending child signs in on a phone first (the login exists; it shows the waiting screen).
+    const kc = await context(browser, lang);
+    const kp = await kc.newPage();
+    await signIn(kp, pp.U.kid);
+    await kc.close();
+  }
   await signIn(page, GUARDIAN);
 
   // Parent home: approval card (under the approval age) + requests count.
-  await page.goto(`${BASE}/parent/home`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}/parent/home`, { waitUntil: LOADED, timeout: 90000 });
   const card = page.locator('[data-testid="player-access-home"]');
+  await card.waitFor({ timeout: 30000 }).catch(() => null);
   check(await card.isVisible(), `[${lang}] home shows the approval / requests card`);
   check(await noOverflow(page), `[${lang}] home has no horizontal overflow at 390px`);
   await card.scrollIntoViewIfNeeded();
@@ -103,12 +113,13 @@ async function guardianFlows(browser, lang) {
   check(!!pendingHref, `[${lang}] approval card links to the child's player page`);
 
   // S3: approve in the app (consent recorded server-side).
-  await page.goto(`${BASE}${pendingHref}`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}${pendingHref}`, { waitUntil: LOADED, timeout: 90000 });
   await shot(page, `${lang}-child-pending`);
   const approve = page.locator('[data-testid^="approve-"]').first();
   const before = await page.locator('[data-testid="account-status"]').innerText();
   await approve.click();
   await page.locator('[data-testid^="signout-"]').waitFor({ timeout: 20000 }).catch(() => null);
+  if (REAL) await page.waitForFunction((b) => document.querySelector('[data-testid="account-status"]')?.textContent !== b, before, { timeout: 20000 }).catch(() => null);
   const after = await page.locator('[data-testid="account-status"]').innerText();
   check(after !== before, `[${lang}] status changes after approval (${before} -> ${after})`);
   await shot(page, `${lang}-child-approved`);
@@ -118,8 +129,9 @@ async function guardianFlows(browser, lang) {
   check(await signOut.isVisible(), `[${lang}] devices list with "Sign out this phone"`);
   await page.locator('[data-testid^="revoke-"]').click();
   await page.waitForTimeout(1200);
-  await page.reload({ waitUntil: "load", timeout: 90000 });
-  check(await page.locator('[data-testid^="approve-"]').isVisible(), `[${lang}] revoked by me: restore offered (only the revoker / admin)`);
+  await page.reload({ waitUntil: LOADED, timeout: 90000 });
+  await page.locator('[data-testid^="approve-"]').first().waitFor({ timeout: 20000 }).catch(() => null);
+  check(await page.locator('[data-testid^="approve-"]').first().isVisible(), `[${lang}] revoked by me: restore offered (only the revoker / admin)`);
   await shot(page, `${lang}-child-revoked`);
 
   // S1: pair a phone for a child without a login (third child, else any "none").
@@ -135,7 +147,7 @@ async function guardianFlows(browser, lang) {
   })();
   check(!!pairable, `[${lang}] a child without a login offers "Set up my child's phone"`);
   if (pairable) {
-    await page.goto(`${BASE}/parent/children/${pairable}/player/pair`, { waitUntil: "load", timeout: 90000 });
+    await page.goto(`${BASE}/parent/children/${pairable}/player/pair`, { waitUntil: LOADED, timeout: 90000 });
     check(await page.locator('[data-testid="pair-create"]').isDisabled(), `[${lang}] code needs the approval tick first`);
     await shot(page, `${lang}-pair-consent`);
     await page.locator('[data-testid="pair-consent"]').check();
@@ -160,30 +172,40 @@ async function guardianFlows(browser, lang) {
     pp.seed("both"); // the child is pending again, the camp + PT request is open
     approveToken = pp.mintAccountToken(pp.ATH.kid, "approve", GUARDIAN);
   }
-  await page.goto(`${BASE}/consent/player/${approveToken}`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}/consent/player/${approveToken}`, { waitUntil: LOADED, timeout: 90000 });
   check(await page.locator('[data-testid="token-approve"]').isDisabled(), `[${lang}] e-mail approval needs the tick`);
   await shot(page, `${lang}-consent-approve`);
   await page.locator('[data-testid="token-consent"]').check();
   await page.locator('[data-testid="token-approve"]').click();
   await page.waitForTimeout(1500);
+  if (REAL) {
+    // Real: the approve link is single use. After the refresh the page confirms the approval; revoking stays
+    // in the parent app or the separate revoke link (covered by player-portal-real.mjs teen).
+    await page.locator('[data-testid="token-done"]').waitFor({ timeout: 20000 }).catch(() => null);
+    await shot(page, `${lang}-consent-approved`);
+    check(await page.locator('[data-testid="token-done"]').isVisible(), `[${lang}] after approval the link confirms it (no "not a guardian" message)`);
+    check(pp.sql(`select status from public.player_accounts where athlete_id = '${pp.ATH.kid}'`) === "active", `[${lang}] e-mail link: approval reaches the database`);
+  } else {
   await shot(page, `${lang}-consent-approved`);
   check(await page.locator('[data-testid="token-revoke"]').isVisible(), `[${lang}] after approval the link offers Revoke`);
   await page.locator('[data-testid="token-revoke"]').click();
   await page.waitForTimeout(1500);
   await shot(page, `${lang}-consent-revoked`);
-  if (REAL) check(pp.sql(`select status from public.player_accounts where athlete_id = '${pp.ATH.kid}'`) === "revoked", `[${lang}] e-mail link: approve then revoke reach the database`);
-  await page.goto(`${BASE}/consent/player/not-a-valid-token-xyz123`, { waitUntil: "load", timeout: 90000 });
+  }
+  await page.goto(`${BASE}/consent/player/not-a-valid-token-xyz123`, { waitUntil: LOADED, timeout: 90000 });
   check((await page.locator('[role="alert"]').count()) > 0, `[${lang}] unknown token: neutral "not valid" message, no data`);
 
   // Requests inbox: approve-and-pay the camp, decline the PT with a note.
-  await page.goto(`${BASE}/parent/requests`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}/parent/requests`, { waitUntil: LOADED, timeout: 90000 });
   check(await noOverflow(page), `[${lang}] requests inbox fits 390px`);
   await shot(page, `${lang}-requests`);
-  const camp = REAL ? page.locator('[data-testid^="request-"]').filter({ has: page.locator('[data-testid="approve-request"]') }).first()
-    : page.locator('[data-testid="request-mock-req-camp"]');
+  // Pin the card by its id: approving / opening the decline form changes its buttons (and moves it into the history).
+  const pin = async (btn) => page.locator(`[data-testid="${await page.locator('[data-testid^="request-"]').filter({ has: page.locator(`[data-testid="${btn}"]`) }).first().getAttribute("data-testid", { timeout: 15000 }).catch(() => "none")}"]`);
+  const camp = REAL ? await pin("approve-request") : page.locator('[data-testid="request-mock-req-camp"]');
   if (await camp.locator('[data-testid="approve-request"]').count()) {
     check(await camp.locator('[data-testid="approve-request"]').isDisabled(), `[${lang}] required consent blocks approval`);
-    await camp.locator('input[type="checkbox"]').first().check();
+    if (REAL) for (const cb of await camp.locator('input[type="checkbox"]').all()) await cb.check();
+    else await camp.locator('input[type="checkbox"]').first().check();
     await camp.locator('[data-testid="approve-request"]').click();
     await camp.locator('[data-testid="pay-invoice"]').waitFor({ timeout: 15000 });
     check(await camp.locator('[data-testid="pay-invoice"]').isVisible(), `[${lang}] approved: "Pay the invoice" (card / TWINT / QR-bill)`);
@@ -197,8 +219,7 @@ async function guardianFlows(browser, lang) {
             select public.player_request_training(jsonb_build_object('service_id','${pp.PT_SERVICE}','session_id','${sess}','token_hash',encode(sha256(('pt-${lang}-' || now())::bytea),'hex')), gen_random_uuid()); commit;`);
     await page.reload({ waitUntil: "networkidle" });
   }
-  const pt = REAL ? page.locator('[data-testid^="request-"]').filter({ has: page.locator('[data-testid="decline-open"]') }).first()
-    : page.locator('[data-testid="request-mock-req-pt"]');
+  const pt = REAL ? await pin("decline-open") : page.locator('[data-testid="request-mock-req-pt"]');
   if (await pt.locator('[data-testid="decline-open"]').count()) {
     await pt.locator('[data-testid="decline-open"]').click();
     await pt.locator("textarea").fill("Not this week");
@@ -214,7 +235,7 @@ async function guardianFlows(browser, lang) {
   const anon = await context(browser, lang);
   const ap = await anon.newPage();
   const anonToken = REAL ? (pp.seed("none"), pp.mintAccountToken(pp.ATH.kid, "approve", GUARDIAN)) : `mock-approve-${lang}-AAAAAAAAAAAA`;
-  await ap.goto(`${BASE}/consent/player/${anonToken}`, { waitUntil: "load", timeout: 90000 });
+  await ap.goto(`${BASE}/consent/player/${anonToken}`, { waitUntil: LOADED, timeout: 90000 });
   check(await ap.locator('[data-testid="token-signin"]').isVisible(), `[${lang}] signed out: sign-in to approve, no child data`);
   await shot(ap, `${lang}-consent-signed-out`);
   await anon.close();
@@ -224,7 +245,7 @@ async function adminSettings(browser, lang) {
   const ctx = await context(browser, lang);
   const page = await ctx.newPage();
   await signIn(page, "admin@dlang.test");
-  await page.goto(`${BASE}/admin/settings/player-app`, { waitUntil: "load", timeout: 90000 });
+  await page.goto(`${BASE}/admin/settings/player-app`, { waitUntil: LOADED, timeout: 90000 });
   const age = page.locator('[data-testid="approval-age"]');
   check(await age.isVisible(), `[${lang}] admin settings: approval age field`);
   await age.fill("19");

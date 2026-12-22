@@ -77,6 +77,7 @@ delete from public.registrations where athlete_id in (select id from qa_ath)
 delete from public.event_rsvps where athlete_id in (select id from qa_ath)
    or event_id in (select id from public.events where team_id = 'c0a0e2e0-0000-4000-8000-0000000000e1');
 delete from public.events where team_id = 'c0a0e2e0-0000-4000-8000-0000000000e1';
+delete from public.events where id = 'c0a0e2e0-0000-4000-8000-0000000000e9';  -- other club's event (cross-tenant URL check)
 delete from public.team_memberships where team_id = 'c0a0e2e0-0000-4000-8000-0000000000e1' or athlete_id in (select id from qa_ath);
 delete from public.team_coaches where team_id = 'c0a0e2e0-0000-4000-8000-0000000000e1';
 delete from public.teams where id = 'c0a0e2e0-0000-4000-8000-0000000000e1';
@@ -201,18 +202,23 @@ begin
     end if;
   end loop;
 
+  -- Another club's event (FC Seeblick demo org): the cross-tenant "open by URL" check.
+  insert into public.events (id, org_id, type, title, location_text, starts_at, ends_at, status)
+  values ('c0a0e2e0-0000-4000-8000-0000000000e9', '20000000-0000-0000-0000-000000000002', 'training', 'QA Other club practice', 'QA Elsewhere',
+          (current_date + 2 + time '18:00') at time zone 'Europe/Zurich', (current_date + 2 + time '19:00') at time zone 'Europe/Zurich', 'scheduled');
+
   -- Camp open for registration, Mon-Fri, with a whole-week and a day-pick option.
   v_mon := current_date + (8 - extract(isodow from current_date)::int) + 21;   -- a Monday 4 weeks out
   insert into public.programs (id, org_id, slug, name, kind, status, currency, min_age, max_age, is_public, is_active, capacity)
   values ('c0a0e2e0-0000-4000-8000-0000000000c1', v_org, 'qa-portal-camp', 'QA Portal Camp', 'camp', 'published', 'CHF',
-          6, 18, false, true, 30)
+          6, null, false, true, 30)
   on conflict (id) do update set name = excluded.name, status = 'published', archived_at = null, status_before_archive = null,
      min_age = excluded.min_age, max_age = excluded.max_age, currency = excluded.currency, is_active = true;
   insert into public.camp_editions (id, org_id, program_id, name, starts_on, ends_on, capacity, status, location_name)
   values ('c0a0e2e0-0000-4000-8000-0000000000c2', v_org, 'c0a0e2e0-0000-4000-8000-0000000000c1', 'Week QA',
           v_mon, v_mon + 4, 20, 'published', 'QA Hall');
   insert into public.camp_age_groups (id, org_id, program_id, label, min_age, max_age, is_active, sort)
-  values ('c0a0e2e0-0000-4000-8000-0000000000c3', v_org, 'c0a0e2e0-0000-4000-8000-0000000000c1', 'QA 6-18', 6, 18, true, 10);
+  values ('c0a0e2e0-0000-4000-8000-0000000000c3', v_org, 'c0a0e2e0-0000-4000-8000-0000000000c1', 'QA 6+', 6, null, true, 10);
   insert into public.camp_price_options (id, org_id, program_id, label, days_count, includes_lunch, price, is_active, sort) values
     ('c0a0e2e0-0000-4000-8000-0000000000c4', v_org, 'c0a0e2e0-0000-4000-8000-0000000000c1', 'QA Full week', 5, true, 250, true, 10),
     ('c0a0e2e0-0000-4000-8000-0000000000c5', v_org, 'c0a0e2e0-0000-4000-8000-0000000000c1', 'QA Pick 2 days', 2, false, 110, true, 20);

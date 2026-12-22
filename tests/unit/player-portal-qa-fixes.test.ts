@@ -109,3 +109,30 @@ describe("device label", () => {
     expect(deviceLabel(null)).toBeNull();
   });
 });
+
+describe("approved request keeps its pay link", () => {
+  const item = { kind: "camp" as const, itemId: "r1", title: "Camp", startsAt: null, endsAt: null, amount: 110, currency: "CHF", status: "confirmed" };
+  it("requestPayPath: one invoice -> its page, several -> the list, pending/none -> null", async () => {
+    const { requestPayPath } = await import("@/components/player-access/rules");
+    expect(requestPayPath({ status: "accepted", items: [{ ...item, invoiceId: "i1" }] })).toBe("/parent/invoices/i1");
+    expect(requestPayPath({ status: "accepted", items: [{ ...item, invoiceId: "i1" }, { ...item, itemId: "b1", invoiceId: "i2" }] })).toBe("/parent/invoices");
+    expect(requestPayPath({ status: "accepted", items: [{ ...item, invoiceId: null }] })).toBeNull();
+    expect(requestPayPath({ status: "pending", items: [{ ...item, invoiceId: "i1" }] })).toBeNull();
+  });
+  it("an accepted request card (after the refresh) still shows Pay the invoice", async () => {
+    const { RequestCard } = await import("@/components/player-access/request-card");
+    const r = { id: "c1", child: "Tom", status: "accepted", heldUntil: null, items: [{ kind: "camp", title: "Camp", when: null, price: "CHF 110.00" }], total: null, forms: [], payPath: "/parent/invoices/i1" };
+    const html = render("en", RequestCard, { r });
+    expect(html).toContain('data-testid="pay-invoice"');
+    expect(html).toContain('href="/parent/invoices/i1"');
+  });
+});
+
+describe("approve link after use", () => {
+  it("page source shows the approved confirmation, not the 'not a guardian' message, for an active account", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync("src/app/consent/player/[token]/page.tsx", "utf8");
+    expect(src).toMatch(/!v\.canApprove && v\.status === "active"[\s\S]*consentPage\.done\.active/);
+    expect(src).toMatch(/!v\.canApprove && v\.status === "pending"[\s\S]*consentPage\.done\.expired/);
+  });
+});

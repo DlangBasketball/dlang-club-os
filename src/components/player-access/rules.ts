@@ -88,3 +88,14 @@ export function deviceLabel(ua: string | null | undefined): string | null {
     : /Chrome\/|CriOS\//.test(s) ? "Chrome" : /Safari\//.test(s) ? "Safari" : null;
   return [os, br].filter(Boolean).join(" · ") || null;
 }
+
+/**
+ * Where an approved request is paid: its one family invoice, or the invoice
+ * list when the approval issued several. Server data, so the link survives the
+ * refresh that moves the request into the history.
+ */
+export function requestPayPath(r: Pick<GuardianRequest, "status" | "items">): string | null {
+  if (r.status !== "accepted") return null;
+  const ids = [...new Set(r.items.map((i) => i.invoiceId).filter((x): x is string => typeof x === "string" && x.length > 0))];
+  return ids.length === 1 ? `/parent/invoices/${ids[0]}` : ids.length > 1 ? "/parent/invoices" : null;
+}
