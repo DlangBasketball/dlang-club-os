@@ -54,8 +54,10 @@ const VIEWPORTS = {
 };
 const TEXT = {
   en: { title: "Player app", none: "No login", pending: "Waiting for a guardian", active: "Active", assist: "Confirm approval on behalf of a guardian",
+        revoked: "Turned off", restore: "Restore access on behalf of a guardian",
         future: "The date cannot be in the future.", showCode: "Show a pairing code", list: "Player logins to follow up", done: "Recorded." },
   fr: { title: "App joueur", none: "Pas d'accès", pending: "En attente d'un responsable", active: "Actif", assist: "Confirmer l'accord au nom d'un responsable",
+        revoked: "Désactivé", restore: "Réactiver l'accès au nom d'un responsable",
         future: "La date ne peut pas être dans le futur.", showCode: "Afficher un code d'appairage", list: "Accès joueurs à suivre", done: "Enregistré." },
 };
 
@@ -151,6 +153,22 @@ async function pass(browser, vp, lang, last) {
       check(await page.locator('[data-testid="admin-player-last-assisted"]').isVisible(), `${tag}: panel shows the assisted record`);
       check((await page.locator('[data-testid="assisted-form"]').count()) === 0, `${tag}: no assisted form once active`);
       await shot(page, `${tag}-active`);
+      // Restore (QA finding C): pause access from the panel, then restore with the assisted form.
+      await page.locator('[data-testid="admin-player-pause"] summary').click();
+      await page.locator(`[data-testid="revoke-${ASSIST}"]`).click();
+      await page.waitForTimeout(1500);
+      await page.reload({ waitUntil: "networkidle" });
+      check((await page.locator('[data-testid="admin-player-status"]').innerText()).includes(L.revoked), `${tag}: paused -> "${L.revoked}"`);
+      check((await page.locator('[data-testid="admin-player-assist"] summary').innerText()).includes(L.restore), `${tag}: restore form offered for the turned-off account`);
+      await shot(page, `${tag}-restore`);
+      await page.selectOption('[data-testid="assisted-guardian"]', { index: 1 });
+      await page.locator('[data-testid="assisted-channel-in_person"]').check();
+      await page.locator('[data-testid="assisted-check"]').check();
+      await page.locator('[data-testid="assisted-submit"]').click();
+      await page.waitForFunction(() => (document.querySelector('[data-testid="assisted-status"]')?.textContent ?? "").length > 0, null, { timeout: 30000 });
+      check((await page.locator('[data-testid="assisted-status"]').innerText()).startsWith(L.done), `${tag}: restore recorded`);
+      await page.reload({ waitUntil: "networkidle" });
+      check((await page.locator('[data-testid="admin-player-status"]').innerText()).includes(L.active), `${tag}: restored -> "${L.active}"`);
     }
   } else {
     // Already approved by an earlier run: the record is shown instead.

@@ -1,0 +1,443 @@
+{
+  "base": "http://127.0.0.1:3113",
+  "passed": 109,
+  "failed": 0,
+  "results": [
+    {
+      "ok": true,
+      "msg": "desktop-en: settings links the follow-up list"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: follow-up list title (en)"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: list filtered by name shows the player"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: list has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: a filter with no match shows the empty state"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: Player app panel on the athlete page"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: panel title in en"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: status \"No login\""
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: set-up offered"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: no assisted form without a login"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: invite form (child's e-mail)"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: admin pairing has no guardian consent tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: \"Show a pairing code\" button"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: pairing code shown (HX63-KGT9)"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: QR shown"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: 10-minute countdown"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: athlete page (set-up) has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: status \"Waiting for a guardian\""
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: assisted form title in en"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: guardian picker lists this athlete's guardians (2), names only"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: submit disabled until guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: a future date is refused"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: note capped at 300 characters"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: still disabled without the confirmation tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: enabled with guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-en: assisted form has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: settings links the follow-up list"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: follow-up list title (en)"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: list filtered by name shows the player"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: list has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: a filter with no match shows the empty state"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: Player app panel on the athlete page"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: panel title in en"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: status \"No login\""
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: set-up offered"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: no assisted form without a login"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: invite form (child's e-mail)"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: admin pairing has no guardian consent tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: \"Show a pairing code\" button"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: athlete page (set-up) has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: status \"Waiting for a guardian\""
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: assisted form title in en"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: guardian picker lists this athlete's guardians (2), names only"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: submit disabled until guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: a future date is refused"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: note capped at 300 characters"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: still disabled without the confirmation tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: enabled with guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-en: assisted form has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: settings links the follow-up list"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: follow-up list title (fr)"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: list filtered by name shows the player"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: list has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: a filter with no match shows the empty state"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: Player app panel on the athlete page"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: panel title in fr"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: status \"Pas d'accès\""
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: set-up offered"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: no assisted form without a login"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: invite form (child's e-mail)"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: admin pairing has no guardian consent tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: \"Afficher un code d'appairage\" button"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: pairing code shown (V6WR-JPAX)"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: QR shown"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: 10-minute countdown"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: athlete page (set-up) has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: status \"En attente d'un responsable\""
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: assisted form title in fr"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: guardian picker lists this athlete's guardians (2), names only"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: submit disabled until guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: a future date is refused"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: note capped at 300 characters"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: still disabled without the confirmation tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: enabled with guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "desktop-fr: assisted form has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: settings links the follow-up list"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: follow-up list title (fr)"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: list filtered by name shows the player"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: list has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: a filter with no match shows the empty state"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: Player app panel on the athlete page"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: panel title in fr"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: status \"Pas d'accès\""
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: set-up offered"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: no assisted form without a login"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: invite form (child's e-mail)"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: admin pairing has no guardian consent tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: \"Afficher un code d'appairage\" button"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: pairing code shown (E244-U9EX)"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: QR shown"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: 10-minute countdown"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: athlete page (set-up) has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: status \"En attente d'un responsable\""
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: assisted form title in fr"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: guardian picker lists this athlete's guardians (2), names only"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: submit disabled until guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: a future date is refused"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: note capped at 300 characters"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: still disabled without the confirmation tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: enabled with guardian + tick"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: assisted form has no horizontal overflow"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: assisted approval recorded (Enregistré. Le compte de Lina est actif et les responsables sont avertis.)"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: status now \"Actif\""
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: panel shows the assisted record"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: no assisted form once active"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: paused -> \"Désactivé\""
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: restore form offered for the turned-off account"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: restore recorded"
+    },
+    {
+      "ok": true,
+      "msg": "mobile-fr: restored -> \"Actif\""
+    }
+  ]
+}

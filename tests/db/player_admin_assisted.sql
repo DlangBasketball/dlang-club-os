@@ -394,7 +394,7 @@ begin
   perform pp.ok(pp.j(pp.run(pp.get('CARLA'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))))->>'status' = 'active', 'C setup: Carla approves');
   perform pp.ok(pp.j(pp.run(pp.get('G2'), format('select public.player_account_revoke(%L, ''not now'')::text', pp.get('MATEO'))))->>'status' = 'revoked', 'C setup: guardian 2 revokes');
   v := pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_admin_view(%L)::text', pp.get('MATEO'))));
-  perform pp.ok(v->>'status' = 'revoked' and v->>'revoked_by' = 'guardian' and (v->>'restore_needs_form')::boolean
+  perform pp.ok(v->>'status' = 'revoked' and v->>'revoked_by' = 'guardian' and (v->>'restore_needs_form')::boolean and (v->>'has_login')::boolean
                 and v->'guardians' @> jsonb_build_array(jsonb_build_object('profile_id', pp.get('G2'), 'can_confirm', true, 'is_revoker', true),
                                                         jsonb_build_object('profile_id', pp.get('CARLA'), 'can_confirm', false)),
                 'C: admin view: only the revoking guardian can be named');
