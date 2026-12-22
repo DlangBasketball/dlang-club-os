@@ -45,7 +45,10 @@ export async function GET(request: Request) {
   if (kind === "entities") {
     // PAY-19: totals per legal entity (finance_entity_report checks admin / finance and the org).
     const r = await loadEntityReport(range);
-    if (r.error !== null) return fail(r.error);
+    if (r.error !== null) {
+      return NextResponse.json({ error: t(`finance.entities.errors.${r.error}`) },
+        { status: r.error === "NOT_AUTHORIZED" ? 403 : r.error === "INVALID_RANGE" ? 400 : 500 });
+    }
     filename = `finance-by-entity_${suffix}.csv`;
     ({ headers, rows } = entityCsv(r.data, range, {
       entity: t("finance.entities.entity"), online: t("finance.entities.onlineColumn"), currency: t("finance.filters.currency"),

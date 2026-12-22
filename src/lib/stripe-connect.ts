@@ -244,32 +244,45 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
     cancel_url: back,
   };
   const payer = payerTag(input.customerEmail);
-  const remember = async (session: Stripe.Checkout.Session) => {
-    if (!session.url) return;
+  // The URL is handed out only after the session row is stored. The row is the
+  // database's last word on routing (trg_invoice_checkout_sessions_route) and the
+  // PAY-10 "one session per invoice" record. If it cannot be stored, the session
+  // is expired at Stripe before anyone has its URL, and the checkout is refused.
+  const remember = async (session: Stripe.Checkout.Session): Promise<string> => {
+    if (!session.url) throw new Error("Could not start checkout");
     const { error } = await admin.from("invoice_checkout_sessions").upsert({
       org_id: profile.orgId, invoice_id: input.invoiceId, installment_id: input.installmentId ?? null,
       stripe_session_id: session.id, stripe_account_id: profile.stripeAccountId, amount_minor: amountMinor, currency,
       url: session.url, status: "open", expires_at: new Date((session.expires_at ?? checkoutExpiresAt(now)) * 1000).toISOString(),
     }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
-    if (error) console.warn("[stripe] could not store checkout session:", error.message);
+    if (!error) return session.url;
+    try {
+      await stripe.checkout.sessions.expire(session.id, {}, opts);
+    } catch (err) {
+      // Nobody has the URL; Stripe expires it at expires_at (at most 90 minutes).
+      console.warn("[stripe] could not expire an unrecorded checkout session:", (err as Error).message);
+    }
+    if (/ENTITY_OFFLINE_ONLY/.test(error.message ?? "")) throw new CheckoutRefused("ENTITY_OFFLINE_ONLY");
+    console.warn("[stripe] could not store checkout session:", error.message);
+    throw new Error("Could not record the checkout session");
   };
 
   const types = stripeMethodTypes(input.methods);
   if (types.length) {
+    let explicit: Stripe.Checkout.Session | null = null;
     try {
-      const s = await stripe.checkout.sessions.create(
+      explicit = await stripe.checkout.sessions.create(
         { ...base, payment_method_types: types },
         connectOptions(profile, checkoutIdempotencyKey(req, "types", payer)),
       );
-      if (s.url) { await remember(s); return s.url; }
     } catch (err) {
       console.warn("[stripe] explicit payment_method_types rejected, using automatic methods:", (err as Error).message);
     }
+    // Outside the try: a refused or failed store is fatal, never a reason to open a second session.
+    if (explicit?.url) return remember(explicit);
   }
   const s = await stripe.checkout.sessions.create(base, connectOptions(profile, checkoutIdempotencyKey(req, "auto", payer)));
-  if (!s.url) throw new Error("Could not start checkout");
-  await remember(s);
-  return s.url;
+  return remember(s);
 }
 
 /**

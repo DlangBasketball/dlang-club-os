@@ -21,7 +21,7 @@ export default async function FinanceEntitiesPage({ searchParams }: { searchPara
   const range = rangeFrom(sp, todayKey());
   const res = await loadEntityReport(range);
   const header = <PageHeader title={t("finance.entities.title")} description={t("finance.entities.description")} />;
-  if (res.error !== null) return <div className="animate-fade-up space-y-6">{header}<FinanceNav t={t} active="entities" /><ErrorState message={res.error} /></div>;
+  if (res.error !== null) return <div className="animate-fade-up space-y-6">{header}<FinanceNav t={t} active="entities" /><ErrorState message={t(`finance.entities.errors.${res.error}`)} /></div>;
   const rows = res.data;
   const totals = entityTotals(rows);
   const unassigned = t("finance.reports.unassigned");

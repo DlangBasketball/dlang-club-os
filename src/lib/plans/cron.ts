@@ -1,5 +1,6 @@
 import "server-only";
 import { getOrgPaymentProfile, type OrgPaymentProfile } from "@/lib/payments/settings";
+import { invoiceOnlineAccount } from "@/lib/payments/invoice-settings";
 import { todayIn } from "@/lib/payments/plans";
 import { logError } from "@/lib/log";
 import { plansAdminDb, type GenerateRow } from "./db";
@@ -20,6 +21,11 @@ import { autopayPlatformEnabled } from "./autopay-gate";
  *      succeeded -> receipt; requires_action -> email a pay link;
  *      declined -> retry +3 d / +7 d (club setting), then fallback to QR-bill.
  *   4. overdue reminders (repeated every N days) and card-expiry notices.
+ * Entity routing (20250420108900): autopay only charges an invoice routed to
+ * the club's connected account (public.invoice_online_account). A bank /
+ * QR-bill-only invoice (e.g. the association's) is never charged off-session:
+ * it is skipped here, refused by autopay_begin_charge, left out of the SQL
+ * work list, and gets the normal QR-bill reminders instead.
  * Safe to run several times a day: every step is claimed / marked in SQL.
  */
 export type CronSummary = { orgs: number; invoices: number; reminders: number; charges: number; failed: number; overdue: number; expiring: number; errors: number };
@@ -58,11 +64,17 @@ async function familiesWithAutopay(orgId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((m) => m.family_id));
 }
 
-type ChargeOutcome = "succeeded" | "processing" | "requires_action" | "failed" | "fallback" | "skipped";
+type ChargeOutcome = "succeeded" | "processing" | "requires_action" | "failed" | "fallback" | "skipped" | "bank_only";
 
-async function chargeOne(profile: OrgPaymentProfile, row: Pick<WorkRow, "installment_id" | "due_date">, today: string, sum: CronSummary): Promise<ChargeOutcome> {
+export async function chargeOne(
+  profile: OrgPaymentProfile, row: Pick<WorkRow, "installment_id" | "due_date" | "invoice_id">, today: string, sum: CronSummary,
+): Promise<ChargeOutcome> {
   // PAY-27: no off-session charge, not even claimed, while the platform switch is off.
   if (!autopayPlatformEnabled()) return "skipped";
+  // Entity routing: only an invoice routed to this connected account is charged.
+  // Anything else stays on the QR-bill path (reminders); nothing is claimed.
+  const routed = row.invoice_id ? await invoiceOnlineAccount(row.invoice_id, profile.orgId) : null;
+  if (!routed || !profile.stripeAccountId || routed !== profile.stripeAccountId) return "bank_only";
   const db = plansAdminDb();
   const { data: begun, error } = await db.rpc("autopay_begin_charge", { p_installment: row.installment_id, p_today: today });
   if (error) { sum.errors += 1; logError("billing.cron.begin", error); return "skipped"; }
@@ -103,10 +115,10 @@ async function chargeOne(profile: OrgPaymentProfile, row: Pick<WorkRow, "install
 export async function chargeInstalmentNow(orgId: string, installmentId: string): Promise<ChargeOutcome> {
   const profile = await getOrgPaymentProfile(orgId);
   if (!profile.stripeReady) return "skipped";
-  const { data } = await plansAdminDb().from("payment_plan_installments").select("id,org_id,due_date").eq("id", installmentId).eq("org_id", orgId).maybeSingle();
+  const { data } = await plansAdminDb().from("payment_plan_installments").select("id,org_id,due_date,invoice_id").eq("id", installmentId).eq("org_id", orgId).maybeSingle();
   if (!data) return "skipped";
   const sum: CronSummary = { orgs: 0, invoices: 0, reminders: 0, charges: 0, failed: 0, overdue: 0, expiring: 0, errors: 0 };
-  return chargeOne(profile, { installment_id: data.id, due_date: data.due_date }, todayIn(await orgTimeZone(orgId)), sum);
+  return chargeOne(profile, { installment_id: data.id, due_date: data.due_date, invoice_id: data.invoice_id ?? "" }, todayIn(await orgTimeZone(orgId)), sum);
 }
 
 export async function runOrgBilling(orgId: string, opts: { today?: string; generateUntil?: string } = {}): Promise<CronSummary> {

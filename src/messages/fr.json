@@ -576,7 +576,14 @@
       "ENTITY_OFFLINE_ONLY": "Cette facture se paie uniquement par virement bancaire ou QR-facture. La carte et TWINT ne sont pas disponibles pour elle."
     },
     "bankOnly": "Payez cette facture par virement bancaire à {creditor}, avec la référence ci-dessous. La carte et TWINT ne sont pas disponibles pour elle.",
-    "bankOnlyQr": "Payez cette facture par virement bancaire ou avec la QR-facture à {creditor} : scannez le code QR dans votre application bancaire, ou utilisez le compte et la référence ci-dessous. La carte et TWINT ne sont pas disponibles pour elle."
+    "bankOnlyQr": "Payez cette facture par virement bancaire ou avec la QR-facture à {creditor} : scannez le code QR dans votre application bancaire, ou utilisez le compte et la référence ci-dessous. La carte et TWINT ne sont pas disponibles pour elle.",
+    "payableErrors": {
+      "NOT_FOUND": "Facture introuvable.",
+      "ALREADY_PAID": "Cette facture est déjà payée.",
+      "NOT_ISSUED": "Cette facture n'a pas encore été émise.",
+      "CANCELLED": "Cette facture a été annulée.",
+      "NOTHING_DUE": "Il ne reste rien à payer sur cette facture."
+    }
   },
   "booking": {
     "title": "Réservations",
@@ -3274,7 +3281,12 @@
       "refunded": "Remboursé",
       "open": "Ouvert",
       "totalsTitle": "Total du club",
-      "footnote": "Ouvert = encore dû aujourd'hui sur les factures émises dans la période. Le total du club est la somme de toutes les entités."
+      "footnote": "Ouvert = encore dû aujourd'hui sur les factures émises dans la période. Le total du club est la somme de toutes les entités.",
+      "errors": {
+        "NOT_AUTHORIZED": "Seuls les administrateurs et le service financier du club peuvent voir ce rapport.",
+        "INVALID_RANGE": "Choisissez une période valide (date de fin après la date de début, 10 ans au plus).",
+        "generic": "Le rapport n'a pas pu être chargé. Veuillez réessayer."
+      }
     }
   },
   "development": {
@@ -5561,7 +5573,8 @@
         "failed": "À nouveau refusé ; la prochaine tentative est planifiée.",
         "fallback": "Refusé : la famille a été invitée à payer par QR-facture ou en ligne.",
         "skipped": "Rien à prélever (payé, pas de carte active ou paiement automatique désactivé).",
-        "queued": "Nouvelle tentative prévue au prochain passage."
+        "queued": "Nouvelle tentative prévue au prochain passage.",
+        "bank_only": "Pas de débit : cette facture se paie uniquement par virement bancaire ou QR-facture."
       },
       "status": {
         "processing": "Prélèvement par carte en cours",
@@ -5691,7 +5704,8 @@
       "NOT_FAILED": "Ce prélèvement n'a pas échoué.",
       "ONLINE_UNAVAILABLE": "Le paiement en ligne n'est pas disponible pour le moment.",
       "generic": "Une erreur est survenue. Veuillez réessayer.",
-      "invalidInput": "Veuillez vérifier le formulaire."
+      "invalidInput": "Veuillez vérifier le formulaire.",
+      "AUTOPAY_BANK_ONLY": "Le paiement automatique par carte n'est disponible que pour les plans payables par carte. Vos plans se paient par virement bancaire ou QR-facture."
     }
   },
   "media": {

@@ -36,3 +36,18 @@ export async function getInvoicePaymentProfile(orgId: string, invoiceId: string)
   const [profile, account] = await Promise.all([getOrgPaymentProfile(orgId), invoiceOnlineAccount(invoiceId, orgId)]);
   return routeProfile(profile, account);
 }
+
+/**
+ * Of these invoices (all of `orgId`), the ones routed to the org's connected
+ * account. Call only after the caller's own RLS-scoped read authorised them.
+ * At most `limit` distinct invoices are looked up; the rest count as bank-only
+ * (fail closed).
+ */
+export async function onlineInvoiceIds(orgId: string, invoiceIds: readonly (string | null | undefined)[], accountId: string | null, limit = 60): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!accountId) return out;
+  const ids = Array.from(new Set(invoiceIds.filter((x): x is string => !!x))).slice(0, limit);
+  const routes = await Promise.all(ids.map(async (id) => [id, await invoiceOnlineAccount(id, orgId)] as const));
+  for (const [id, acct] of routes) if (acct && acct === accountId) out.add(id);
+  return out;
+}
