@@ -4,11 +4,19 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionUser } from "@/lib/auth/get-user";
-import { SITE_URL } from "@/lib/constants";
-import type { AppRole } from "@/lib/auth/roles";
+import { ROLE_HOME, type AppRole } from "@/lib/auth/roles";
 import type { FamilyClient } from "@/lib/family/db";
 import { getTranslations } from "@/lib/i18n/server";
 import { logError } from "@/lib/log";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
+import { getOrgEmailContext } from "@/lib/email/org-context";
+import { emailTranslator } from "@/lib/email/templates";
+import { hashConsentToken, newConsentToken } from "@/lib/public-entry/token";
+import { revalidatePersonEverywhere } from "@/lib/people/revalidate";
+import { isStaffInviteToken } from "./invite-status";
+import { INVITE_PATH_PREFIX } from "./auth-paths";
+import { allowAuthAttempt } from "./throttle";
+import { sendAuthLinkEmail } from "./auth-links";
 
 export type InviteInput = {
   email: string;
@@ -21,7 +29,7 @@ export type InviteInput = {
 };
 
 /**
- * AUTH-19: errors carry a stable code and a translated message
+ * AUTH-19 / N11: errors carry a stable code and a translated message
  * (adminInvitations.errors.*); raw GoTrue / Postgres text is only logged.
  */
 export type InviteErrorCode =
@@ -34,51 +42,51 @@ export type InviteErrorCode =
   | "NOT_FOUND"
   | "SEND_FAILED"
   | "LINK_FAILED"
+  | "TOO_SOON"
+  | "INVALID_EMAIL"
   | "GENERIC";
 
-export type ActionResult = { ok: true } | { ok: false; error: string; code: InviteErrorCode };
+/**
+ * `link`: the invite link, for the admin to copy and send another way (chat,
+ * text message). Safe to show to the club's admin: it only opens the invite
+ * page; accepting needs the invitee's own account (same e-mail).
+ */
+export type ActionResult =
+  | { ok: true; link?: string }
+  | { ok: false; error: string; code: InviteErrorCode; link?: string };
 
-async function fail(code: InviteErrorCode, raw?: unknown): Promise<{ ok: false; error: string; code: InviteErrorCode }> {
+async function fail(code: InviteErrorCode, raw?: unknown, link?: string): Promise<{ ok: false; error: string; code: InviteErrorCode; link?: string }> {
   if (raw) logError(`invitations.${code}`, raw);
   const t = await getTranslations();
-  return { ok: false, code, error: t.dynamic(`adminInvitations.errors.${code}`, undefined, t("adminInvitations.errors.GENERIC")) };
+  return { ok: false, code, error: t.dynamic(`adminInvitations.errors.${code}`, undefined, t("adminInvitations.errors.GENERIC")), ...(link ? { link } : {}) };
 }
 
-type Admin = ReturnType<typeof createAdminClient>;
-type InvitationRow = {
-  id: string;
-  email: string;
-  role: AppRole;
-  family_id: string | null;
-  coach_id: string | null;
-  relation: string | null;
-  athlete_id: string | null;
-};
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /**
- * Admin invites a user. Flow:
- *  1) Record the invitation (RLS allows admins only) — this is what the
- *     handle_new_user trigger reads to auto-link the user on first sign-in.
- *  2) Send the Supabase invite email via the service role.
- * If the email already has an account, we link them directly instead.
- * If the e-mail cannot be sent (and there is no account to link), the new
- * invitation row is removed again: no orphan `pending` row (AUTH-19).
+ * Admin invites a user. Flow (N11):
+ *  1) Record the invitation with the SHA-256 of a fresh link token (RLS:
+ *     admins of the club only). Expires after 7 days.
+ *  2) E-mail the link /auth/invite/<token> in the club's branded e-mail.
+ *  3) The invitee opens it, signs in (link, password, Google / Apple) with
+ *     the invited address and accepts: staff_invite_accept() grants the
+ *     role stored on the row, never one from the URL. Idempotent.
+ * When the e-mail fails the row stays ("Send failed" in the list) and the
+ * admin gets the link to copy, or can press Resend later.
  */
 export async function inviteUser(input: InviteInput): Promise<ActionResult> {
   const me = await getSessionUser();
   if (!me || !me.orgId || !me.roles.includes("admin")) return fail("NOT_ADMIN");
   const orgId = me.orgId;
+  const email = (input.email ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 254) return fail("INVALID_EMAIL");
+  if (!["admin", "finance", "coach", "parent", "player"].includes(input.role)) return fail("GENERIC");
 
   // Linked records must belong to the inviting club: never trust ids from the
   // client (the DB trigger trg_invitations_same_org enforces the same rule).
   const admin = createAdminClient();
   if (input.familyId) {
-    const { data: fam } = await admin
-      .from("families")
-      .select("id")
-      .eq("id", input.familyId)
-      .eq("org_id", orgId)
-      .maybeSingle();
+    const { data: fam } = await admin.from("families").select("id").eq("id", input.familyId).eq("org_id", orgId).maybeSingle();
     if (!fam) return fail("FAMILY_NOT_FOUND");
   }
   if (input.role === "player") {
@@ -94,196 +102,258 @@ export async function inviteUser(input: InviteInput): Promise<ActionResult> {
     if (ath.player_profile_id) return fail("PLAYER_ALREADY_LINKED");
   }
   if (input.coachId) {
-    const { data: coach } = await admin
-      .from("coaches")
-      .select("id")
-      .eq("id", input.coachId)
-      .eq("org_id", orgId)
-      .maybeSingle();
+    const { data: coach } = await admin.from("coaches").select("id").eq("id", input.coachId).eq("org_id", orgId).maybeSingle();
     if (!coach) return fail("COACH_NOT_FOUND");
   }
 
+  const { token, hash } = newConsentToken();
   const supabase = await createClient();
   const { data: created, error: insertError } = await supabase
     .from("invitations")
     .insert({
       org_id: orgId,
-      email: input.email,
+      email,
       role: input.role,
       family_id: input.familyId ?? null,
-      coach_id: input.coachId ?? null,
+      coach_id: input.role === "coach" ? input.coachId ?? null : null,
       relation: input.relation ?? null,
       athlete_id: input.role === "player" ? input.athleteId ?? null : null,
       invited_by: me.id,
+      token_hash: hash,
+      send_count: 1,
+      last_sent_at: new Date().toISOString(),
     })
-    .select("id")
+    .select("id,expires_at")
     .single();
   // uniq_invitations_pending: one open invitation per e-mail and club -> use "Resend".
   if (insertError) return fail(insertError.code === "23505" ? "ALREADY_PENDING" : "GENERIC", insertError);
 
-  const sent = await deliverInvitation(admin, orgId, {
-    id: created.id,
-    email: input.email,
-    role: input.role,
-    family_id: input.familyId ?? null,
-    coach_id: input.coachId ?? null,
-    relation: input.relation ?? null,
-    athlete_id: input.role === "player" ? input.athleteId ?? null : null,
-  });
-  if (!sent.ok && sent.code === "SEND_FAILED") {
-    // Nothing went out and nobody can accept it: remove the row we just created.
-    await admin.from("invitations").delete().eq("id", created.id).eq("org_id", orgId).eq("status", "pending");
-  }
+  const res = await deliver(orgId, created.id, { email, role: input.role, isTest: false, expiresAt: created.expires_at, token, inviterId: me.id });
   revalidatePath("/admin/invitations");
-  return sent;
+  return res;
 }
 
-/**
- * Sends (or re-sends) the invite e-mail for a pending invitation; when the
- * address already has an account, links it directly instead.
- */
-async function deliverInvitation(admin: Admin, orgId: string, inv: InvitationRow): Promise<ActionResult> {
-  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(inv.email, {
-    redirectTo: `${SITE_URL}/auth/callback?next=/onboarding`,
-    data: { invited_role: inv.role },
-  });
-  if (!inviteError) return { ok: true };
+/** "Send a test invite to myself": proves the e-mail arrives and the link opens. Grants nothing. */
+export async function sendTestInvite(): Promise<ActionResult> {
+  const me = await getSessionUser();
+  if (!me || !me.orgId || !me.roles.includes("admin") || !me.email) return fail("NOT_ADMIN");
+  if (!(await allowAuthAttempt("invite", `test:${me.id}`))) return fail("TOO_SOON");
+  const supabase = await createClient();
+  // One open test invite per admin: older ones are revoked.
+  await supabase
+    .from("invitations")
+    .update({ status: "revoked" })
+    .eq("org_id", me.orgId)
+    .eq("email", me.email)
+    .eq("is_test", true)
+    .eq("status", "pending");
+  const { token, hash } = newConsentToken();
+  const { data: created, error } = await supabase
+    .from("invitations")
+    .insert({
+      org_id: me.orgId,
+      email: me.email,
+      role: "coach",
+      invited_by: me.id,
+      token_hash: hash,
+      is_test: true,
+      send_count: 1,
+      last_sent_at: new Date().toISOString(),
+    })
+    .select("id,expires_at")
+    .single();
+  if (error) return fail("GENERIC", error);
+  const res = await deliver(me.orgId, created.id, { email: me.email, role: "coach", isTest: true, expiresAt: created.expires_at, token, inviterId: me.id });
+  revalidatePath("/admin/invitations");
+  return res;
+}
 
-  // If the user already exists, the invite email errors. The invitation row
-  // is in place; link an existing user immediately so they're ready on login.
-  // listUsers() returns one page (50 accounts): on a platform with more
-  // users an existing account was "not found" and the invitation failed.
-  // The profile row carries the account id and e-mail.
-  const existing = await findAccountByEmail(admin, inv.email);
-  if (!existing) return fail("SEND_FAILED", inviteError);
-
-  // An existing account may only be linked when it belongs to this club or
-  // to no club yet. A member of another club is never given roles here:
-  // roles and family links in a foreign org would be a tenant hop.
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("org_id")
-    .eq("id", existing.id)
-    .maybeSingle();
-  // A member of another club gets a MEMBERSHIP in this club (one login,
-  // several clubs). Roles and family links are created in this club only,
-  // by consume_invitation(); their current club does not change.
-  if (profile?.org_id && profile.org_id !== orgId) {
-    const famDb = admin as unknown as FamilyClient;
-    const { data: linked, error: linkErr } = await famDb.rpc("consume_invitation", { p_inv: inv.id, p_profile: existing.id });
-    if (linkErr || !linked) return fail("LINK_FAILED", linkErr ?? "consume_invitation returned false");
-    return { ok: true };
-  }
-  if (profile && !profile.org_id) {
-    const { error: homeError } = await admin
-      .from("profiles")
-      .update({ org_id: orgId })
-      .eq("id", existing.id)
-      .is("org_id", null);
-    if (homeError) return fail("LINK_FAILED", homeError);
-  }
-
-  if (inv.family_id) {
-    const { error: famErr } = await admin.from("family_members").upsert(
-      { family_id: inv.family_id, profile_id: existing.id, relation: inv.relation ?? "guardian" },
-      { onConflict: "family_id,profile_id", ignoreDuplicates: true },
-    );
-    if (famErr) return fail("LINK_FAILED", famErr);
-  }
-  if (inv.role === "player" && inv.athlete_id) {
-    // Player account: linked to the athlete, never a staff role.
-    const famDb = admin as unknown as FamilyClient;
-    const { data: linked, error: linkErr } = await (famDb.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(
-      "ta_link_player", { p_athlete: inv.athlete_id, p_profile: existing.id, p_org: orgId });
-    if (linkErr || linked !== true) return linkErr ? fail("LINK_FAILED", linkErr) : fail("PLAYER_ALREADY_LINKED");
-  }
-  if (inv.role !== "parent" && inv.role !== "player") {
-    // Unique (org_id, profile_id, role): re-inviting someone who already
-    // holds the role is a no-op, not an error.
-    const { error: roleErr } = await admin
-      .from("staff_roles")
-      .upsert({ org_id: orgId, profile_id: existing.id, role: inv.role }, { onConflict: "org_id,profile_id,role", ignoreDuplicates: true });
-    if (roleErr) return fail("LINK_FAILED", roleErr);
-  }
-  if (inv.coach_id) {
-    const { error: coachErr } = await admin
-      .from("coaches")
-      .update({ profile_id: existing.id })
-      .eq("id", inv.coach_id)
-      .eq("org_id", orgId);
-    if (coachErr) return fail("LINK_FAILED", coachErr);
+/** E-mail the invite link; record the outcome on the row. */
+async function deliver(
+  orgId: string,
+  id: string,
+  inv: { email: string; role: AppRole; isTest: boolean; expiresAt: string; token: string; inviterId: string },
+): Promise<ActionResult> {
+  const admin = createAdminClient();
+  const link = `${INVITE_PATH_PREFIX}${inv.token}`;
+  let emailed = false;
+  try {
+    const { data: inviter } = await admin.from("profiles").select("full_name").eq("id", inv.inviterId).maybeSingle();
+    const res = await dispatchNotification({
+      orgId,
+      type: "staff_invitation",
+      recipientProfileId: null,
+      toEmail: inv.email,
+      vars: {
+        role: inv.role,
+        is_test: inv.isTest,
+        booker_name: (inviter as { full_name: string | null } | null)?.full_name ?? "",
+        expires_at: inv.expiresAt,
+        portal_path: link,
+      },
+    });
+    emailed = res.emailOk;
+  } catch (e) {
+    logError("invitations.deliver", e);
   }
   await admin
     .from("invitations")
-    .update({ status: "accepted", accepted_at: new Date().toISOString(), accepted_by: existing.id })
-    .eq("id", inv.id)
-    .eq("org_id", orgId)
-    .eq("status", "pending");
-  return { ok: true };
+    .update({ send_status: emailed ? "sent" : "failed" })
+    .eq("id", id)
+    .eq("org_id", orgId);
+  const { link: abs } = await absoluteLink(orgId, link);
+  if (!emailed) return fail("SEND_FAILED", undefined, abs);
+  return { ok: true, link: abs };
+}
+
+async function absoluteLink(orgId: string, path: string): Promise<{ link: string }> {
+  const ctx = await getOrgEmailContext(orgId);
+  return { link: ctx.link(path) };
 }
 
 /**
- * Admin re-sends a still-pending invitation (lost e-mail, SMTP fixed, or the
- * link expired). A failed resend keeps the row: it was already valid before.
+ * Admin re-sends an open or expired invitation: a NEW token (the old link
+ * stops working at once), a fresh 7 days, then the e-mail again.
  */
 export async function resendInvitation(id: string): Promise<ActionResult> {
   const me = await getSessionUser();
   if (!me || !me.orgId || !me.roles.includes("admin")) return fail("NOT_ADMIN");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("NOT_FOUND");
-  // RLS read: only this club's admins see the row.
+  const { token, hash } = newConsentToken();
   const supabase = await createClient();
-  const { data: inv } = await supabase
-    .from("invitations")
-    .select("id,email,role,family_id,coach_id,relation,athlete_id,org_id,status")
-    .eq("id", id)
-    .maybeSingle();
-  if (!inv || inv.org_id !== me.orgId || inv.status !== "pending") return fail("NOT_FOUND");
-  const admin = createAdminClient();
-  const res = await deliverInvitation(admin, me.orgId, inv as unknown as InvitationRow);
-  if (res.ok) {
-    // A fresh e-mail gets a fresh validity window.
-    // Service role (the column is not client-writable), pinned to the admin's club.
-    await admin
-      .from("invitations")
-      .update({ expires_at: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString() } as never)
-      .eq("id", id)
-      .eq("org_id", me.orgId)
-      .eq("status", "pending");
+  const { data, error } = await supabase.rpc("staff_invite_renew", { p_id: id, p_token_hash: hash });
+  if (error) {
+    if (/TOO_SOON/.test(error.message)) return fail("TOO_SOON");
+    if (/NOT_FOUND|NOT_ADMIN/.test(error.message)) return fail("NOT_FOUND");
+    if (error.code === "23505") return fail("ALREADY_PENDING");
+    return fail("GENERIC", error);
   }
+  const row = (data ?? {}) as { email?: string; role?: AppRole; is_test?: boolean };
+  const { data: fresh } = await supabase.from("invitations").select("expires_at").eq("id", id).maybeSingle();
+  const res = await deliver(me.orgId, id, {
+    email: row.email ?? "",
+    role: row.role ?? "coach",
+    isTest: Boolean(row.is_test),
+    expiresAt: (fresh as { expires_at?: string } | null)?.expires_at ?? new Date().toISOString(),
+    token,
+    inviterId: me.id,
+  });
   revalidatePath("/admin/invitations");
   return res;
 }
 
-/** Admin revokes a still-pending invitation. */
+/** Admin revokes a still-open invitation. */
 export async function revokeInvitation(id: string): Promise<ActionResult> {
   const me = await getSessionUser();
-  if (!me || !me.roles.includes("admin")) return fail("NOT_ADMIN");
+  if (!me || !me.orgId || !me.roles.includes("admin")) return fail("NOT_ADMIN");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("NOT_FOUND");
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("invitations")
     .update({ status: "revoked" })
     .eq("id", id)
-    .eq("status", "pending");
+    .eq("org_id", me.orgId)
+    .eq("status", "pending")
+    .select("id");
   if (error) return fail("GENERIC", error);
+  if (!data || data.length === 0) return fail("NOT_FOUND");
   revalidatePath("/admin/invitations");
   return { ok: true };
 }
 
-/**
- * The auth account of an e-mail address: its profile row (same id), else a
- * paged search of the auth users (an account whose profile is missing).
- */
-async function findAccountByEmail(admin: Admin, email: string): Promise<{ id: string } | null> {
-  const wanted = email.trim().toLowerCase();
-  const { data: profs } = await admin.from("profiles").select("id,email").ilike("email", wanted.replace(/[\\%_]/g, (c) => `\\${c}`)).limit(5);
-  const hit = (profs ?? []).find((p) => (p.email ?? "").toLowerCase() === wanted);
-  if (hit) return { id: hit.id };
-  for (let page = 1; page <= 50; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error || !data) return null;
-    const u = data.users.find((x) => x.email?.toLowerCase() === wanted);
-    if (u) return { id: u.id };
-    if (data.users.length < 1000) return null;
+// ---------------------------------------------------------------------------
+// Invitee side (/auth/invite/[token])
+// ---------------------------------------------------------------------------
+
+export type AcceptResult =
+  | { ok: true; next: string; test: boolean; already: boolean }
+  | { ok: false; error: string; code: string };
+
+const ACCEPT_CODES = ["NOT_AUTHENTICATED", "NOT_FOUND", "ALREADY_USED", "REVOKED", "EXPIRED", "WRONG_ACCOUNT", "ACCEPT_FAILED"] as const;
+
+/** The signed-in owner of the invited address accepts (role, club, links come from the row). */
+export async function acceptStaffInvite(token: string): Promise<AcceptResult> {
+  const t = await getTranslations();
+  const no = (code: string): AcceptResult => ({ ok: false, code, error: t.dynamic(`authInvite.errors.${code}`, undefined, t("authInvite.errors.ACCEPT_FAILED")) });
+  if (!isStaffInviteToken(token)) return no("NOT_FOUND");
+  const me = await getSessionUser();
+  if (!me) return no("NOT_AUTHENTICATED");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("staff_invite_accept", { p_token_hash: hashConsentToken(token) });
+  if (error) {
+    const code = ACCEPT_CODES.find((c) => new RegExp(`\\b${c}\\b`).test(error.message));
+    if (!code) logError("invitations.accept", error);
+    return no(code ?? "ACCEPT_FAILED");
   }
-  return null;
+  const r = (data ?? {}) as { org_id?: string; role?: AppRole; is_test?: boolean; already?: boolean };
+  if (r.is_test) return { ok: true, next: "", test: true, already: Boolean(r.already) };
+  // The invite's club becomes the current one (one login, several clubs).
+  if (r.org_id && r.org_id !== me.orgId) {
+    const { error: sw } = await (supabase as unknown as FamilyClient).rpc("switch_current_org", { p_org: r.org_id });
+    if (sw) logError("invitations.accept.switch", sw);
+  }
+  revalidatePersonEverywhere(r.org_id ?? null);
+  try {
+    revalidatePath("/", "layout");
+  } catch {
+    /* no request context */
+  }
+  // Parents finish onboarding first; everyone else lands on their role's home
+  // (the area layout applies the MFA gate for staff).
+  const next = r.role === "parent" ? "/onboarding" : ROLE_HOME[r.role ?? "parent"] ?? "/";
+  return { ok: true, next, test: false, already: Boolean(r.already) };
+}
+
+/** Not signed in yet: a sign-in link to the invited address (never shown), back to this invite. */
+export async function sendInviteSignInLink(token: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  const t = await getTranslations();
+  const generic = { ok: true as const, message: t("authInvite.linkSent") };
+  if (!isStaffInviteToken(token)) return generic;
+  const hash = hashConsentToken(token);
+  if (!(await allowAuthAttempt("linkEmail", `invite:${hash}`))) return { ok: false, error: t("auth.errorRateLimited") };
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("invitations")
+    .select("email,status,expires_at")
+    .eq("token_hash", hash)
+    .maybeSingle();
+  const inv = data as { email: string; status: string; expires_at: string } | null;
+  if (!inv || inv.status !== "pending" || new Date(inv.expires_at).getTime() <= Date.now()) return generic;
+  await sendAuthLinkEmail({ email: inv.email, kind: "signin", next: `${INVITE_PATH_PREFIX}${token}`, createUser: true });
+  return generic;
+}
+
+/** Expired / revoked link: "Ask for a new invite". The inviter gets an in-app notice (once a day). */
+export async function requestNewInvite(token: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  const t = await getTranslations();
+  const done = { ok: true as const, message: t("authInvite.renewalAsked") };
+  if (!isStaffInviteToken(token)) return done;
+  const hash = hashConsentToken(token);
+  if (!(await allowAuthAttempt("invite", `renew:${hash}`))) return { ok: false, error: t("auth.errorRateLimited") };
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("staff_invite_request_renewal", { p_token_hash: hash });
+  if (error) {
+    logError("invitations.renewal", error);
+    return done;
+  }
+  const r = (data ?? {}) as { notify?: boolean; org_id?: string; invited_by?: string | null; role?: string };
+  if (r.notify && r.org_id && r.invited_by) {
+    try {
+      const { data: p } = await admin.from("profiles").select("locale,locale_set_at").eq("id", r.invited_by).maybeSingle();
+      const prof = p as { locale: string | null; locale_set_at: string | null } | null;
+      const ctx = await getOrgEmailContext(r.org_id, prof?.locale_set_at ? prof.locale : null);
+      const et = emailTranslator(ctx.brand);
+      const role = et.dynamic(`roles.${r.role ?? "coach"}`, undefined, r.role ?? "");
+      await dispatchNotification({
+        orgId: r.org_id,
+        type: "announcement",
+        recipientProfileId: r.invited_by,
+        email: false,
+        vars: { title: et("authInvite.renewalNotice.title"), message: et("authInvite.renewalNotice.body", { role }) },
+      });
+    } catch (e) {
+      logError("invitations.renewal.notify", e);
+    }
+  }
+  return done;
 }

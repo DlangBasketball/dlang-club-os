@@ -279,8 +279,8 @@
     "heroBody": "Un unico sistema per iscrizioni, pagamenti, allenamenti, lavoro degli allenatori e comunicazione con i genitori.",
     "statusLabel": "Stato",
     "statusOperational": "Operativo",
-    "passwordLabel": "Password (account demo)",
-    "passwordHint": "Lascia vuoto per ricevere invece un link di accesso.",
+    "passwordLabel": "Password (facoltativa)",
+    "passwordHint": "Lascia vuoto per ricevere un link di accesso monouso via e-mail.",
     "signIn": "Accedi",
     "signingIn": "Accesso in corso…",
     "passwordError": "Indirizzo e-mail o password non corretti.",
@@ -15431,7 +15431,7 @@
   },
   "adminInvitations": {
     "title": "Inviti",
-    "description": "Invita genitori e staff via e-mail. Al primo accesso vengono collegati automaticamente alla loro famiglia o al loro ruolo.",
+    "description": "Invita staff e famiglie via e-mail. Il link vale 7 giorni; la persona accede con l'indirizzo invitato e accetta.",
     "empty": "Nessun invito per ora",
     "emptyHint": "Invita un genitore per iniziare.",
     "colRole": "Ruolo",
@@ -15451,15 +15451,34 @@
       "COACH_NOT_FOUND": "Allenatore non trovato.",
       "ALREADY_PENDING": "C'è già un invito aperto per questo indirizzo. Usa «Invia di nuovo» nell'elenco qui sotto.",
       "NOT_FOUND": "Questo invito non è più aperto.",
-      "SEND_FAILED": "Non è stato possibile inviare l'e-mail di invito, quindi nessun invito è stato creato. Controlla l'indirizzo e riprova; se l'errore persiste, occorre verificare l'invio di e-mail del club.",
+      "SEND_FAILED": "L'invito è salvato, ma non è stato possibile inviare l'e-mail. Copia il link qui sotto e invialo tu, oppure premi più tardi Invia di nuovo.",
       "LINK_FAILED": "Questa persona ha già un account, ma non è stato possibile collegarlo. Riprova.",
-      "GENERIC": "Non è stato possibile salvare l'invito. Riprova."
+      "GENERIC": "Non è stato possibile salvare l'invito. Riprova.",
+      "TOO_SOON": "Appena inviato. Attendi qualche secondo prima di inviare di nuovo.",
+      "INVALID_EMAIL": "Inserisci un indirizzo e-mail valido."
     },
     "resend": "Invia di nuovo",
     "revoke": "Revoca",
-    "resent": "Invito inviato di nuovo.",
+    "resent": "Nuovo invito inviato. Il link precedente non funziona più.",
     "revoked": "Invito revocato.",
-    "revokeConfirm": "Revocare questo invito? Il link nell'e-mail smetterà di funzionare."
+    "revokeConfirm": "Ritirare questo invito? Il link nell'e-mail smetterà di funzionare.",
+    "testButton": "Inviami un invito di prova",
+    "testSent": "Invito di prova inviato al tuo indirizzo. Aprilo per verificare il link.",
+    "testBadge": "Prova",
+    "sendCount": "{count, plural, one {inviato # volta} other {inviato # volte}}",
+    "openedOn": "aperto il {date}",
+    "renewalRequested": "Nuovo invito richiesto",
+    "linkLabel": "Link di invito",
+    "copyLink": "Copia il link",
+    "copied": "Copiato",
+    "state": {
+      "sent": "Inviato",
+      "opened": "Aperto",
+      "accepted": "Accettato",
+      "expired": "Scaduto",
+      "revoked": "Ritirato",
+      "failed": "Invio non riuscito"
+    }
   },
   "adminNotifications": {
     "title": "Notifiche",
@@ -16390,5 +16409,212 @@
       "cta": "Apri le richieste",
       "footer": "Inviato all'indirizzo commerciale della piattaforma."
     }
+  },
+  "authFlows": {
+    "backToSignIn": "Torna all'accesso",
+    "errors": {
+      "generic": "Qualcosa è andato storto. Riprova.",
+      "email": "Inserisci un indirizzo e-mail valido.",
+      "sessionExpired": "La sessione è terminata. Accedi di nuovo.",
+      "notAdmin": "Solo gli amministratori del club possono farlo."
+    },
+    "forgot": {
+      "link": "Password dimenticata?",
+      "title": "Reimposta la password",
+      "intro": "Inserisci l'indirizzo e-mail con cui accedi. Se ha un account, inviamo un link per scegliere una nuova password.",
+      "submit": "Invia il link",
+      "sent": "Se questo indirizzo ha un account, un link di reimpostazione è in arrivo. Funziona una sola volta e scade presto. Controlla anche lo spam.",
+      "again": "Usa un altro indirizzo",
+      "linkFailed": {
+        "expired": "Questo link è scaduto. Richiedine uno nuovo qui sotto.",
+        "used": "Questo link è già stato usato. Richiedine uno nuovo qui sotto.",
+        "invalid": "Questo link non è valido. Richiedine uno nuovo qui sotto."
+      }
+    },
+    "update": {
+      "title": "Scegli una nuova password",
+      "intro": "Hai effettuato l'accesso come {email}. Scegli una password che non usi altrove.",
+      "expiredTitle": "Link scaduto",
+      "expiredBody": "Questo link è scaduto o è già stato usato. Richiedine uno nuovo: bastano pochi secondi.",
+      "newLink": "Inviami un nuovo link"
+    },
+    "password": {
+      "sectionTitle": "Password",
+      "sectionBody": "Imposta una password per accedere senza aspettare un'e-mail. Il link via e-mail continua a funzionare.",
+      "label": "Password",
+      "newLabel": "Nuova password",
+      "confirmLabel": "Ripeti la password",
+      "hint": "Almeno {min} caratteri. Una breve frase è facile da ricordare.",
+      "set": "Salva la password",
+      "change": "Salva la nuova password",
+      "saved": "Password salvata. Ora puoi usarla per accedere.",
+      "errors": {
+        "tooShort": "La password è troppo corta.",
+        "tooLong": "La password è troppo lunga.",
+        "mismatch": "Le due password non coincidono.",
+        "tooSimple": "Questa password è troppo facile da indovinare.",
+        "same": "Questa è già la tua password. Scegline una nuova.",
+        "weak": "Questa password è troppo debole. Scegline una più lunga.",
+        "needsMfa": "Inserisci prima il codice della verifica in due passaggi, poi cambia la password."
+      }
+    },
+    "link": {
+      "expired": "Questo link di accesso è scaduto. I link valgono solo per poco tempo.",
+      "used": "Questo link di accesso è già stato usato. Ogni link funziona una sola volta.",
+      "denied": "L'accesso è stato annullato.",
+      "invalid": "Questo link di accesso non è valido.",
+      "resend": "Invia un nuovo link",
+      "resendTo": "Invia un nuovo link a {email}"
+    },
+    "oauth": {
+      "or": "oppure",
+      "google": "Continua con Google",
+      "apple": "Continua con Apple",
+      "failed": "L'accesso con questo fornitore non ha funzionato. Usa la tua e-mail o riprova."
+    },
+    "mfa": {
+      "sectionTitle": "Verifica in due passaggi",
+      "sectionBody": "Dopo la password o il link via e-mail, inserisci un codice a 6 cifre di un'app di autenticazione (Google Authenticator, Microsoft Authenticator, 1Password…).",
+      "setUp": "Attiva la verifica in due passaggi",
+      "step1": "Apri l'app di autenticazione e aggiungi un account.",
+      "step2": "Scansiona il codice QR o inserisci la chiave qui sotto.",
+      "step3": "Inserisci il codice a 6 cifre mostrato dall'app.",
+      "qrAlt": "Codice QR per aggiungere questo account all'app di autenticazione",
+      "manualKey": "Non riesci a scansionare? Inserisci questa chiave nell'app:",
+      "copyKey": "Copia la chiave",
+      "copied": "Copiato",
+      "codeLabel": "Codice a 6 cifre",
+      "confirm": "Attiva la verifica in due passaggi",
+      "enrolled": "La verifica in due passaggi è attiva.",
+      "factorName": "App di autenticazione",
+      "addedOn": "Aggiunta il {date}",
+      "remove": "Rimuovi",
+      "removeConfirm": "Rimuovere questa app di autenticazione? Accederai senza codice finché non ne aggiungi un'altra.",
+      "removed": "App di autenticazione rimossa.",
+      "challengeTitle": "Inserisci il codice",
+      "challengeIntro": "Apri l'app di autenticazione e inserisci il codice a 6 cifre di questo club.",
+      "verify": "Continua",
+      "lostDevice": "Telefono perso? Chiedi a un amministratore del club di reimpostare la tua verifica in due passaggi, poi accedi di nuovo.",
+      "useOtherAccount": "Esci e usa un altro account",
+      "errors": {
+        "enrolFailed": "Non è stato possibile attivare la verifica in due passaggi. Riprova.",
+        "badCode": "Il codice non ha funzionato. Controlla l'ora del telefono e prova il codice più recente.",
+        "noFactor": "Nessuna app di autenticazione è configurata per questo account.",
+        "verifyFirst": "Inserisci prima il codice (esci e accedi di nuovo), poi rimuovi l'app."
+      }
+    },
+    "security": {
+      "menu": "Accesso e sicurezza",
+      "title": "Accesso e sicurezza",
+      "intro": "Account: {email}",
+      "cardBody": "Password, verifica in due passaggi e disconnessione dagli altri dispositivi.",
+      "open": "Apri Accesso e sicurezza",
+      "back": "Torna all'app",
+      "requiredBanner": "Il tuo club richiede la verifica in due passaggi per gli account di amministrazione e finanze. Attivala qui sotto per continuare.",
+      "tab": "Sicurezza",
+      "settingTitle": "Verifica in due passaggi per lo staff",
+      "settingBody": "Se attiva, gli utenti di amministrazione e finanze inseriscono a ogni accesso un codice da un'app di autenticazione. Allenatori e famiglie non sono obbligati, ma possono attivarla per sé.",
+      "stateOn": "Richiesta per amministrazione e finanze",
+      "stateOff": "Non richiesta",
+      "turnOn": "Richiedila",
+      "turnOff": "Non richiederla più",
+      "confirmOn": "Richiedere la verifica in due passaggi a tutti gli utenti di amministrazione e finanze? Chi non l'ha dovrà attivarla alla pagina successiva.",
+      "confirmOff": "Non richiedere più la verifica in due passaggi per amministrazione e finanze?",
+      "turnedOn": "La verifica in due passaggi è ora richiesta per lo staff.",
+      "turnedOff": "La verifica in due passaggi non è più richiesta.",
+      "enrolFirst": "Per richiederla, attiva prima la verifica in due passaggi sul tuo account.",
+      "enrolLink": "Attivala ora",
+      "staffTitle": "Account dello staff",
+      "staffBody": "Chi usa la verifica in due passaggi. Se qualcuno perde il telefono, reimpostala: la persona accede con password o link via e-mail e la riattiva.",
+      "mfaOn": "Due passaggi attiva",
+      "mfaOff": "Due passaggi disattiva",
+      "reset": "Reimposta",
+      "resetConfirm": "Rimuovere l'app di autenticazione di {name}? La persona la riattiverà al prossimo accesso.",
+      "resetDone": "{count, plural, =0 {Niente da reimpostare.} one {# app di autenticazione rimossa.} other {# app di autenticazione rimosse.}}",
+      "errors": {
+        "factorFirst": "Attiva prima la verifica in due passaggi sul tuo account.",
+        "notSelf": "Rimuovi la tua app in Accesso e sicurezza.",
+        "notMember": "Questa persona non è membro del tuo club."
+      }
+    },
+    "signOutAll": {
+      "title": "Esci ovunque",
+      "body": "Chiude le tue sessioni su tutti i telefoni, tablet e computer, compreso questo.",
+      "button": "Esci da tutti i dispositivi",
+      "confirm": "Uscire ora da tutti i dispositivi?"
+    }
+  },
+  "authInvite": {
+    "title": "Unisciti a {club}",
+    "intro": "{club} ti invita a usare l'app del club come {role}.",
+    "testTitle": "Invito di prova",
+    "testIntro": "Questa è una prova dell'e-mail di invito del club. Accettarla non cambia nulla.",
+    "testPassed": "Prova riuscita: l'e-mail di invito è arrivata e il link funziona. Non è stato modificato nulla.",
+    "expires": "Valido fino al {when}",
+    "signedInAs": "Accesso effettuato come {email}",
+    "accept": "Accetta l'invito",
+    "signInFirst": "Questo invito è per {hint}. Accedi con quell'indirizzo per accettarlo.",
+    "emailMeLink": "Inviami un link di accesso",
+    "signInOther": "Accedi con password, Google o Apple",
+    "linkSent": "Se l'invito è ancora aperto, un link di accesso è in arrivo all'indirizzo invitato. Aprilo, poi accetta qui.",
+    "wrongAccount": "Hai effettuato l'accesso come {email}, ma questo invito è per {hint}. Esci e accedi con l'indirizzo invitato.",
+    "switchAccount": "Esci e cambia account",
+    "privacy": "Accettando colleghi il tuo account solo a questo club. Il club vede il tuo nome e la tua e-mail.",
+    "notFoundTitle": "Invito non trovato",
+    "notFoundBody": "Questo link di invito non è più valido. Forse è stato sostituito da un'e-mail più recente: usa l'ultima o chiedi al club un nuovo invito.",
+    "expiredTitle": "Invito scaduto",
+    "expiredBody": "Gli inviti valgono 7 giorni. Chiedine uno nuovo a {club}.",
+    "revokedTitle": "Invito ritirato",
+    "revokedBody": "{club} ha ritirato questo invito. Contatta il club se pensi che sia un errore.",
+    "askNew": "Chiedi un nuovo invito",
+    "renewalAsked": "Fatto. Il club è stato avvisato e può inviarti un nuovo invito.",
+    "renewalNotice": {
+      "title": "Un invito va rinnovato",
+      "body": "Una persona invitata come {role} ha aperto un invito scaduto o ritirato e ne chiede uno nuovo. Apri Inviti e premi Invia di nuovo."
+    },
+    "acceptedTitle": "Invito accettato",
+    "acceptedMine": "Hai già accettato questo invito a {club}.",
+    "acceptedOther": "Questo invito a {club} è già stato accettato.",
+    "openApp": "Apri l'app",
+    "signIn": "Accedi",
+    "errors": {
+      "NOT_AUTHENTICATED": "Accedi prima.",
+      "NOT_FOUND": "Questo link di invito non è più valido.",
+      "ALREADY_USED": "Questo invito è già stato accettato da un altro account.",
+      "REVOKED": "Questo invito è stato ritirato dal club.",
+      "EXPIRED": "Questo invito è scaduto. Chiedine uno nuovo al club.",
+      "WRONG_ACCOUNT": "Questo invito è per un altro indirizzo e-mail. Accedi con l'indirizzo invitato.",
+      "ACCEPT_FAILED": "Non è stato possibile accettare l'invito. Riprova."
+    },
+    "email": {
+      "title": "Invito a {club}",
+      "testTitle": "Invito di prova da {club}",
+      "subject": "{club} ti invita come {role}",
+      "testSubject": "Prova: l'e-mail di invito di {club} funziona",
+      "heading": "Sei invitato/a a {club}",
+      "testHeading": "Invito di prova",
+      "body": "{inviter} ti invita a {club} come {role}.",
+      "line": "{inviter} ti invita a usare l'app di {club} come {role}.",
+      "testLine": "Questa e-mail di prova mostra che gli inviti del tuo club arrivano. Apri il link per verificare che funzioni: non viene modificato nulla.",
+      "expires": "L'invito è valido fino al {when}.",
+      "ignore": "Se non aspettavi questa e-mail, puoi ignorarla.",
+      "cta": "Apri l'invito"
+    }
+  },
+  "authLink": {
+    "signin": {
+      "title": "Accedi a {club}",
+      "subject": "Il tuo link di accesso per {club}",
+      "body": "Usa il pulsante qui sotto per accedere. Il link funziona una sola volta.",
+      "cta": "Accedi"
+    },
+    "recovery": {
+      "title": "Reimposta la password",
+      "subject": "Reimposta la tua password di {club}",
+      "body": "È stata richiesta la reimpostazione della password di questo account. Usa il pulsante qui sotto per sceglierne una nuova.",
+      "cta": "Scegli una nuova password"
+    },
+    "validity": "Per la tua sicurezza il link scade presto e funziona una sola volta.",
+    "ignore": "Se non hai chiesto nulla, ignora questa e-mail: non cambia niente."
   }
 }

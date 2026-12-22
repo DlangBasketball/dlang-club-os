@@ -80,6 +80,10 @@ select 'OK: ' || (public.provision_tenant('Lakers Youth','lakers-youth','basketb
 select case when public.is_slug_available('lakers-youth') then 'FAIL' else 'PASS' end || ' — slug now taken';
 select case when count(*) = 1 and bool_and(slug = 'lakers-youth') then 'PASS' else 'FAIL' end || ' — founder sees only new org' from public.organizations;
 select case when count(*) = 1 and bool_and(status = 'trialing' and trial_ends_at > now() + interval '13 days') then 'PASS' else 'FAIL' end || ' — 14-day trial' from public.subscriptions;
+-- N10 (20250420109300): a club created by provision_tenant requires MFA for
+-- staff, so the founder's admin powers need an AAL2 session (TOTP enrolled).
+select case when (select require_mfa_for_staff from public.organizations where slug = 'lakers-youth') and not public.is_admin() then 'PASS' else 'FAIL' end || ' — new club requires MFA: founder at AAL1 is not admin yet';
+set request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000aa03","aal":"aal2"}';
 select case when public.is_admin() then 'PASS' else 'FAIL' end || ' — founder is admin';
 -- Packaging (migration 20250420102100, §4.1): Club includes multiple teams; bookings moved to Academy.
 select case when public.org_has_feature(public.current_org_id(), 'multi_team') then 'PASS' else 'FAIL' end || ' — club trial has multiple teams';

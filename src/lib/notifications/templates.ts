@@ -27,6 +27,8 @@ export type NotifType =
   | "attendance_no_show_correction"
   | "guardian_consent_request"
   | "relative_invitation"
+  | "staff_invitation"
+  | "auth_link"
   | "announcement";
 
 export const ENUM_FOR: Record<NotifType, string> = {
@@ -46,6 +48,8 @@ export const ENUM_FOR: Record<NotifType, string> = {
   attendance_no_show_correction: "attendance_no_show_correction",
   guardian_consent_request: "guardian_consent_request",
   relative_invitation: "relative_invitation",
+  staff_invitation: "staff_invitation",
+  auth_link: "auth_link",
   announcement: "system",
 };
 
@@ -95,6 +99,13 @@ export type NotifVars = {
   // Relative invitation (src/lib/participants/invite-notify.ts)
   /** aunt_uncle | grandparent | adult_sibling | family_friend | other_carer */
   relation?: string;
+  // Staff invitation (src/lib/auth/invitations.ts)
+  /** app_role of the invitation (admin | finance | coach | parent | player). */
+  role?: string;
+  /** "Send a test invite to myself": nothing is granted when it is accepted. */
+  is_test?: boolean;
+  // Sign-in / password reset links (src/lib/auth/auth-links.ts)
+  auth_kind?: "signin" | "recovery";
 };
 
 export type Rendered = { title: string; body: string; link?: string; subject: string; html: string };
@@ -443,6 +454,41 @@ export const TEMPLATES: Record<NotifType, Builder> = {
         ...(v.expires_at ? [html("participants.invite.email.expires", { when: at(v.expires_at) })] : []),
         html("participants.invite.email.ignore"),
       ], { label: txt("participants.invite.email.cta"), href: link }),
+    };
+  },
+  staff_invitation: (v) => {
+    const inviter = v.booker_name?.trim() || tr("consentRequest.email.someone");
+    const role = tidy(tr(`roles.${v.role ?? "coach"}` as MessageKey));
+    const link = v.portal_path ?? "/";
+    const club = clubName(v);
+    return {
+      title: txt(v.is_test ? "authInvite.email.testTitle" : "authInvite.email.title", { club }),
+      body: txt("authInvite.email.body", { inviter, club, role }),
+      link,
+      subject: txt(v.is_test ? "authInvite.email.testSubject" : "authInvite.email.subject", { club, role }),
+      html: shell(txt(v.is_test ? "authInvite.email.testHeading" : "authInvite.email.heading", { club }), [
+        greeting(v),
+        v.is_test ? html("authInvite.email.testLine") : html("authInvite.email.line", { inviter, club, role }, ["inviter"]),
+        ...(v.expires_at ? [html("authInvite.email.expires", { when: at(v.expires_at) })] : []),
+        html("authInvite.email.ignore"),
+      ], { label: txt("authInvite.email.cta"), href: link }),
+    };
+  },
+  auth_link: (v) => {
+    const kind = v.auth_kind === "recovery" ? "recovery" : "signin";
+    const link = v.portal_path ?? "/login";
+    const club = clubName(v);
+    return {
+      title: txt(`authLink.${kind}.title`, { club }),
+      body: txt(`authLink.${kind}.body`),
+      link,
+      subject: txt(`authLink.${kind}.subject`, { club }),
+      html: shell(txt(`authLink.${kind}.title`, { club }), [
+        greeting(v),
+        html(`authLink.${kind}.body`),
+        html("authLink.validity"),
+        html("authLink.ignore"),
+      ], { label: txt(`authLink.${kind}.cta`), href: link }),
     };
   },
   announcement: (v) => ({

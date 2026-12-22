@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 
-const TABS: { href: string; label?: string; labelKey?: "appSettings.tab" | "website.admin.tab" | "languageSettings.tab" | "billing.entities.tab" | "billing.seasons.tab" | "sportPacks.settings.tab" }[] = [
+const TABS: { href: string; label?: string; labelKey?: "appSettings.tab" | "website.admin.tab" | "languageSettings.tab" | "billing.entities.tab" | "billing.seasons.tab" | "sportPacks.settings.tab" | "authFlows.security.tab" }[] = [
   { href: "/admin/settings", label: "Club profile" },
   { href: "/admin/settings/branding", label: "Branding & venues" },
   { href: "/admin/settings/app", labelKey: "appSettings.tab" },
@@ -16,6 +16,7 @@ const TABS: { href: string; label?: string; labelKey?: "appSettings.tab" | "webs
   { href: "/admin/settings/payments", label: "Online payments" },
   { href: "/admin/settings/website", labelKey: "website.admin.tab" },
   { href: "/admin/settings/staff", label: "Staff & roles" },
+  { href: "/admin/settings/security", labelKey: "authFlows.security.tab" },
   { href: "/admin/settings/notifications", label: "Templates" },
   { href: "/admin/settings/privacy", label: "Privacy & data" },
   { href: "/admin/settings/audit", label: "Audit log" },

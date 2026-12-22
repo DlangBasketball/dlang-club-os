@@ -5,6 +5,7 @@ import { inviteUser } from "@/lib/auth/invitations";
 import { Card, CardBody, Button, Input, Label } from "@/components/ui";
 import type { AppRole } from "@/lib/auth/roles";
 import { useT } from "@/lib/i18n/client";
+import { CopyInviteLink } from "./copy-link";
 
 export function InviteForm({
   families,
@@ -25,11 +26,13 @@ export function InviteForm({
   const [coachId, setCoachId] = React.useState(defaultCoachId ?? "");
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = React.useState(false);
+  const [link, setLink] = React.useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
     setMsg(null);
+    setLink(null);
     const res = await inviteUser({
       email,
       role,
@@ -45,6 +48,8 @@ export function InviteForm({
     } else {
       setMsg({ ok: false, text: res.error });
     }
+    // E-mail not delivered: the invite is saved, the admin can send the link another way.
+    if (!res.ok && res.link) setLink(res.link);
   }
 
   return (
@@ -106,9 +111,8 @@ export function InviteForm({
             <Button type="submit" disabled={pending}>
               {pending ? t("adminInvitations.sending") : t("adminInvitations.send")}
             </Button>
-            {msg && (
-              <span className={`ml-3 text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</span>
-            )}
+            <span role={msg && !msg.ok ? "alert" : "status"} aria-live="polite" className={`ml-3 text-sm ${msg?.ok ? "text-success" : "text-danger"}`}>{msg?.text ?? ""}</span>
+            {link && <CopyInviteLink link={link} />}
           </div>
         </form>
       </CardBody>
