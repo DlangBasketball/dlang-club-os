@@ -6,7 +6,7 @@ import { getI18n, getLocaleContext, getTranslations } from "@/lib/i18n/server";
 import { logError } from "@/lib/log";
 import { addDayKey, zonedDayKey } from "@/lib/staff/hours";
 import type { Json } from "@/types/database";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import { applicationFee, connectOptions } from "@/lib/stripe-connect";
 import { getOrgPaymentProfile } from "@/lib/payments/settings";
 import { toMinorUnits } from "@/lib/payments/currency";
@@ -259,7 +259,7 @@ export async function startDonationCheckout(input: Record<string, unknown>): Pro
   if (!c || !c.is_public || !campaignOpen({ status: c.status, startsOn: c.starts_on, endsOn: c.ends_on }, zonedDayKey(new Date(), timeZone))) {
     return fail(t, "operations.errors.campaignClosed");
   }
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(tenant.id);
   const profile = await getOrgPaymentProfile(tenant.id);
   if (!stripe || !profile.stripeReady) return fail(t, "operations.errors.onlineUnavailable");
   try {

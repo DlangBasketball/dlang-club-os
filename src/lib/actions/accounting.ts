@@ -10,7 +10,7 @@ import { getTranslations } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/translator";
 import { writeAudit } from "@/lib/people/server";
 import { logError } from "@/lib/log";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import { getOrgPaymentProfile } from "@/lib/payments/settings";
 import { toMinorUnits } from "@/lib/payments/currency";
 import { accountingAdminDb, accountingDb } from "@/lib/accounting/db";
@@ -315,7 +315,7 @@ export async function createRefundRequest(input: z.input<typeof refundCreateSche
 
 async function sendStripeRefund(orgId: string, requestId: string, params: { payment_intent: string; account: string | null; amount: number; currency: string; idempotency_key: string }): Promise<{ ok: boolean; error?: string }> {
   const admin = accountingAdminDb();
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(orgId);
   let refundId: string | null = null;
   let failure: string | null = null;
   if (!stripe) {

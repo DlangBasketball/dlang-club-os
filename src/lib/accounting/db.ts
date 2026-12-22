@@ -61,6 +61,8 @@ export type DunningCaseRow = {
 export type DunningNoticeRow = {
   id: string; org_id: string; case_id: string; invoice_id: string; family_id: string; level: number; fee_amount: number;
   adjustment_id: string | null; balance: number; currency: string; ref_due_date: string; sent_at: string | null; send_attempts: number;
+  // N08 (20250420109500): claim of the run that e-mails it; run date it was created for.
+  send_claimed_at: string | null; notice_date: string | null;
   created_at: string; updated_at: string;
 };
 export type ReimbursementRow = {

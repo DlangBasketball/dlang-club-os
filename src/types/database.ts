@@ -756,7 +756,7 @@ export type Database = {
         Insert: Record<string, unknown>; Update: Record<string, unknown>; Relationships: [];
       };
       email_logs: {
-        Row: { id: string; org_id: string; recipient_id: string | null; to_email: string; subject: string | null; template: string | null; status: "queued" | "sent" | "delivered" | "bounced" | "failed"; provider_id: string | null; invoice_id: string | null; error: string | null; attempts: number; html: string | null; notification_id: string | null; sent_at: string | null; updated_at: string; created_at: string };
+        Row: { id: string; org_id: string; recipient_id: string | null; to_email: string; subject: string | null; template: string | null; status: "queued" | "sent" | "delivered" | "bounced" | "failed" | "suppressed"; provider_id: string | null; invoice_id: string | null; error: string | null; attempts: number; html: string | null; notification_id: string | null; sent_at: string | null; updated_at: string; created_at: string };
         Insert: Record<string, unknown>; Update: Record<string, unknown>; Relationships: [];
       };
       organizations: {
@@ -768,7 +768,14 @@ export type Database = {
           plan: string; status: string; data_region: string;
           // club hub hero (20250420101100)
           cover_path: string | null; cover_focal_x: number; cover_focal_y: number;
+          // demo sandbox club, platform operator only (20250420109500)
+          is_demo: boolean;
         };
+        Insert: Record<string, unknown>; Update: Record<string, unknown>; Relationships: [];
+      };
+      // --- demo sandbox logins, platform table (migration 20250420109500) ----
+      demo_logins: {
+        Row: { user_id: string; org_id: string; role: "admin" | "coach" | "parent"; created_at: string; updated_at: string };
         Insert: Record<string, unknown>; Update: Record<string, unknown>; Relationships: [];
       };
       // --- media library (migration 20250420101100) -------------------------

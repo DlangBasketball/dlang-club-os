@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getOrgEmailContext } from "@/lib/email/org-context";
 import { getStandaloneI18n } from "@/lib/i18n/messages";
 import { brandedMessage } from "@/lib/email/templates";
-import { sendEmail } from "@/lib/email/resend";
+import { sendEmail, emailLogStatus, emailLogError } from "@/lib/email/resend";
 import { recipients } from "@/lib/plans/notify";
 import { logError } from "@/lib/log";
 import { getPaymentSettings } from "@/lib/data/payment-settings";
@@ -68,10 +68,10 @@ export async function sendDunningNotice(orgId: string, n: DunningNotice): Promis
       const { data: log } = await admin.from("email_logs")
         .insert({ org_id: orgId, recipient_id: r.profileId, to_email: r.email, subject: msg.subject, template: `dunning.level${level}`, html: msg.html, status: "queued", attempts: 0, invoice_id: n.invoice_id })
         .select("id").single();
-      const res = await sendEmail({ to: r.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
+      const res = await sendEmail({ orgId: orgId, to: r.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
       if (log) {
         await admin.from("email_logs")
-          .update({ status: res.ok ? "sent" : "failed", attempts: 1, error: res.ok ? null : res.error ?? "unknown", sent_at: res.ok ? new Date().toISOString() : null })
+          .update({ status: emailLogStatus(res), attempts: 1, error: emailLogError(res), sent_at: res.ok ? new Date().toISOString() : null })
           .eq("id", (log as { id: string }).id);
       }
       if (res.ok) sent += 1;

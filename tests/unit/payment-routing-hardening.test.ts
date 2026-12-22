@@ -39,7 +39,8 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
   }),
 }));
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/stripe", () => {
+  const m = {
   getStripe: () => ({
     checkout: {
       sessions: {
@@ -55,7 +56,9 @@ vi.mock("@/lib/stripe", () => ({
     paymentIntents: { create: async () => { state.intents += 1; return { id: "pi_test_1", status: "succeeded", client_secret: "s" }; } },
     customers: { create: async () => ({ id: "cus_test_1" }) },
   }),
-}));
+};
+  return { ...m, getStripeForOrg: async () => m.getStripe() };
+});
 vi.mock("@/lib/plans/db", () => ({
   plansAdminDb: () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {

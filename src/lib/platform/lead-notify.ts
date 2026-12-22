@@ -34,7 +34,7 @@ export async function notifySalesOfLead(lead: LeadSummary): Promise<void> {
       t("platformLeads.email.country", { country: lead.country ?? dash }),
       t("platformLeads.email.size", { size: lead.athletesBand ? t.dynamic(`signupGate.demo.bands.${lead.athletesBand}`, {}, lead.athletesBand) : dash }),
     ];
-    const res = await sendEmail({
+    const res = await sendEmail({ orgId: null,
       to,
       subject: t("platformLeads.email.subject", { platform: PLATFORM_NAME }),
       html: messagingEmailHtml({

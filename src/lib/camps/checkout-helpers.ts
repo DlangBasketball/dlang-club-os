@@ -58,11 +58,11 @@ export async function notifyCampRegistration(orgId: string, programName: string,
         ...parentOrg.brand, parentName, programName, children, invoiceNumber, totalChf: total,
         dueDateLabel: parentOrg.f.date(new Date(Date.now() + 14 * 864e5)), manageUrl: parentOrg.link("/login"),
       });
-      await sendEmail({ to: parentEmail, subject: conf.subject, html: conf.html, fromName: parentOrg.senderName ?? parentOrg.clubName });
+      await sendEmail({ orgId: orgId, to: parentEmail, subject: conf.subject, html: conf.html, fromName: parentOrg.senderName ?? parentOrg.clubName });
     }
     for (const to of await getOrgAlertRecipients(orgId)) {
       const alert = adminRegistrationAlert({ ...org.brand, programName, parentName, children, totalChf: total, invoiceNumber });
-      await sendEmail({ to, subject: alert.subject, html: alert.html, fromName: org.senderName ?? org.clubName });
+      await sendEmail({ orgId: orgId, to, subject: alert.subject, html: alert.html, fromName: org.senderName ?? org.clubName });
     }
   } catch (e) {
     logError("camp.notify", e);

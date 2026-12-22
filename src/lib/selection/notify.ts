@@ -50,7 +50,7 @@ export async function notifySelection(orgId: string, applicationId: string, kind
         await admin.from("notifications").insert({ org_id: orgId, recipient_id: r.profileId, type: "registration", title, body: intro, link: path });
         await pushOnly({ orgId, profileIds: [r.profileId], category: "announcements", title, body: intro, path, tag: `selection-${a.id}` });
       }
-      const res = await sendEmail({ to: r.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
+      const res = await sendEmail({ orgId: orgId, to: r.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
       if (res.ok) sent += 1;
     }
   } catch (e) {
@@ -70,7 +70,7 @@ export async function notifyStaffNewApplication(orgId: string, programId: string
     const intro = t("selection.email.staffNew.intro", { program: prog?.name ?? "" });
     const msg = brandedMessage({ ...org.brand, title, intro, cta: { label: t("selection.email.staffNew.cta"), url: org.link(`/admin/selection/${programId}`) } });
     for (const to of await getOrgAlertRecipients(orgId)) {
-      await sendEmail({ to, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
+      await sendEmail({ orgId: orgId, to, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
     }
     const { data: pcs } = await selectionAdminDb().from("program_coaches").select("coach_id").eq("program_id", programId).eq("org_id", orgId);
     const coachIds = ((pcs ?? []) as { coach_id: string }[]).map((p) => p.coach_id);

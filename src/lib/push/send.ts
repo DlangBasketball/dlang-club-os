@@ -3,6 +3,8 @@ import { familyAdminDb } from "@/lib/family/db";
 import { logError } from "@/lib/log";
 import { buildPushPayload, type PushMessage } from "./payload";
 import { sendWebPush, vapidFromEnv } from "./webpush";
+import { isDemoOrg } from "@/lib/demo/guard";
+import { SUPPRESSED_DEMO } from "@/lib/demo/policy";
 
 /** Is Web Push configured on this deployment (VAPID keys set)? */
 export function pushConfigured(): boolean {
@@ -26,6 +28,11 @@ export async function deliverPush(orgId: string, items: (PushMessage & { profile
   if (!keys || !items.length) return 0;
   let sent = 0;
   try {
+    // Demo sandbox clubs never push to real devices (N21); unknown = not sent.
+    if (await isDemoOrg(orgId)) {
+      console.info(`[push] ${SUPPRESSED_DEMO}: org ${orgId}, ${items.length} message(s)`);
+      return 0;
+    }
     const db = familyAdminDb();
     const ids = Array.from(new Set(items.map((i) => i.profileId)));
     const { data: subs, error } = await db

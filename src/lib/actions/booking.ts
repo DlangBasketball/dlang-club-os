@@ -126,11 +126,11 @@ export async function bookSession(athleteId: string, serviceId: string, slotId: 
     const payNote = payWith === "credits" ? t("email.booking.paidCredits", { count: res.credits_used ?? 0 }) : t("training.email.payInvoice", { amount: org.f.money(res.price_chf ?? 0) });
     const clubName = org.clubName;
     const parent = bookingConfirmation({ ...org.brand, parentName: me.fullName ?? "", athleteName, serviceName, coachName, when, payNote });
-    if (me.email) await sendEmail({ to: me.email, subject: parent.subject, html: parent.html, fromName: org.senderName ?? clubName });
+    if (me.email) await sendEmail({ orgId: me.orgId, to: me.email, subject: parent.subject, html: parent.html, fromName: org.senderName ?? clubName });
     if (coachEmail) {
       const coachWhen = booking ? coachOrg.f.dateTime((booking as { slot_start: string }).slot_start) : when;
       const alert = coachBookingAlert({ ...coachOrg.brand, coachName, athleteName, serviceName, when: coachWhen });
-      await sendEmail({ to: coachEmail, subject: alert.subject, html: alert.html, fromName: org.senderName ?? clubName });
+      await sendEmail({ orgId: me.orgId, to: coachEmail, subject: alert.subject, html: alert.html, fromName: org.senderName ?? clubName });
     }
   } catch { /* email is best-effort */ }
 

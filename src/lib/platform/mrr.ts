@@ -13,7 +13,9 @@ export type MrrSummary = {
   byPlan: { plan: string; count: number }[];
 };
 
-export function summarizeMrr(rows: TenantOverviewRow[], now: Date = new Date()): MrrSummary {
+export function summarizeMrr(allRows: TenantOverviewRow[], now: Date = new Date()): MrrSummary {
+  // Demo sandbox clubs are never revenue, never tenants in the KPIs (N21).
+  const rows = allRows.filter((r) => !r.is_demo);
   const cur = new Map<string, { mrr: number; paying: number }>();
   const plans = new Map<string, number>();
   let paying = 0,

@@ -5,6 +5,7 @@ import { orgTimeZone } from "@/lib/plans/settings";
 import { accountingAdminDb, type AccountingClient } from "./db";
 import { sendDunningNotice, type DunningNotice } from "./notify";
 import { orgsWithFeature } from "@/lib/upgrades/server";
+import { demoOrgIds } from "@/lib/demo/guard";
 
 /**
  * Daily accounting work, run from the billing cron (GET /api/billing/cron,
@@ -59,7 +60,10 @@ export async function runAccountingCron(opts: { today?: string } = {}): Promise<
   const total = empty();
   const db = accountingAdminDb();
   const accounting = await orgsWithFeature("accounting");
-  for (const orgId of (await orgsWithWork(db)).filter(accounting.has)) {
+  // Demo sandbox clubs: no reminders, no fees (also refused in SQL by dunning_run).
+  // A failed lookup does not stop real clubs; the per-org guards (SQL, e-mail, Stripe) still hold.
+  const demo = await demoOrgIds().catch((e) => { logError("accounting.cron.demo", e); return new Set<string>(); });
+  for (const orgId of (await orgsWithWork(db)).filter((id) => accounting.has(id) && !demo.has(id))) {
     try {
       const s = await runOrgAccounting(orgId, db, opts);
       for (const k of Object.keys(total) as (keyof AccountingCronSummary)[]) total[k] += s[k];

@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email/resend";
+import { sendEmail, emailLogStatus, emailLogError } from "@/lib/email/resend";
 import { getOrgEmailContext } from "@/lib/email/org-context";
 import { render, ENUM_FOR, type NotifType } from "@/lib/notifications/templates";
 import { pushOnly } from "@/lib/family/notify";
@@ -128,14 +128,14 @@ export function liveTransport(): AlertTransport {
       const { data: log } = await admin.from("email_logs")
         .insert({ org_id: a.orgId, recipient_id: a.guardianProfileId, to_email: a.guardianEmail, subject: r.subject, template: typeOf(a), html: r.html, status: "queued", attempts: 0 })
         .select("id").single();
-      const sent = await sendEmail({
+      const sent = await sendEmail({ orgId: a.orgId,
         to: a.guardianEmail, subject: r.subject, html: r.html, fromName: org.senderName ?? org.clubName,
         tags: [{ name: "org", value: a.orgId }, { name: "kind", value: "attendance_alert" }],
       });
       const logId = (log as { id: string } | null)?.id;
       if (logId) {
         await admin.from("email_logs").update({
-          status: sent.ok ? "sent" : "failed", attempts: 1, error: sent.ok ? null : sent.error ?? "unknown", provider_id: sent.id ?? null,
+          status: emailLogStatus(sent), attempts: 1, error: emailLogError(sent), provider_id: sent.id ?? null,
           sent_at: sent.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString(),
         }).eq("id", logId);
       }

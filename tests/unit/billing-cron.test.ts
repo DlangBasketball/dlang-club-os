@@ -26,7 +26,8 @@ vi.mock("@/lib/plans/db", () => ({
 // ---- Stripe mock ------------------------------------------------------------
 const created: { params: Record<string, unknown>; opts: Record<string, unknown> }[] = [];
 let stripeBehaviour: () => unknown = () => ({ id: "pi_ok", status: "succeeded" });
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/stripe", () => {
+  const m = {
   getStripe: () => ({
     paymentIntents: {
       create: async (params: Record<string, unknown>, opts: Record<string, unknown>) => {
@@ -37,7 +38,9 @@ vi.mock("@/lib/stripe", () => ({
       },
     },
   }),
-}));
+};
+  return { ...m, getStripeForOrg: async () => m.getStripe() };
+});
 vi.mock("@/lib/stripe-connect", () => ({
   applicationFee: async () => 300,
   connectOptions: (p: { stripeAccountId: string | null }, key?: string) => ({ stripeAccount: p.stripeAccountId, ...(key ? { idempotencyKey: key } : {}) }),

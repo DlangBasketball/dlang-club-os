@@ -30,12 +30,15 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
   }),
 }));
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/stripe", () => {
+  const m = {
   getStripe: () => ({
     checkout: { sessions: { create: async () => { state.created += 1; return { id: `cs_test_${state.created}`, url: "https://checkout.stripe.test/s", expires_at: Math.floor(Date.now() / 1000) + 3600 }; } } },
     paymentIntents: { create: async () => { state.intents += 1; return { id: "pi_test_1", client_secret: "pi_test_1_secret" }; } },
   }),
-}));
+};
+  return { ...m, getStripeForOrg: async () => m.getStripe() };
+});
 
 const { routeProfile } = await import("@/lib/payments/entity-routing");
 const { methodsForInvoice } = await import("@/lib/payments/settings");

@@ -1,5 +1,5 @@
 import "server-only";
-import { sendEmail } from "@/lib/email/resend";
+import { sendEmail, emailLogStatus, emailLogError } from "@/lib/email/resend";
 import { getOrgEmailContext, type OrgEmailContext } from "@/lib/email/org-context";
 import { getStandaloneI18n } from "@/lib/i18n/messages";
 import type { Translator } from "@/lib/i18n/translator";
@@ -146,13 +146,13 @@ async function deliver(opts: {
         .insert({ org_id: opts.orgId, recipient_id: r.id, to_email: r.email, subject: built.subject, template: `messaging_${opts.type}`, html, status: "queued", attempts: 0, notification_id: notificationId })
         .select("id")
         .single();
-      const sent = await sendEmail({ to: r.email, subject: built.subject, html, fromName: org.senderName ?? org.clubName });
+      const sent = await sendEmail({ orgId: opts.orgId, to: r.email, subject: built.subject, html, fromName: org.senderName ?? org.clubName });
       if (sent.ok) emails += 1;
       const logId = (log as { id: string } | null)?.id;
       if (logId) {
         await db
           .from("email_logs")
-          .update({ status: sent.ok ? "sent" : "failed", attempts: 1, error: sent.ok ? null : sent.error ?? "unknown", sent_at: sent.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+          .update({ status: emailLogStatus(sent), attempts: 1, error: emailLogError(sent), sent_at: sent.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
           .eq("id", logId);
       }
     }

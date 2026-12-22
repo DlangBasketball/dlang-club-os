@@ -380,13 +380,13 @@ async function notifyBooking(me: Me, bookingId: string, payNoteKey: "credits" | 
       : t(payNoteKey === "package" ? "training.email.payPackage" : "training.email.payCredits");
     if (me.email && me.roles.includes("parent")) {
       const mail = bookingConfirmation({ ...org.brand, parentName: me.fullName ?? "", athleteName, serviceName, coachName, when, payNote });
-      await sendEmail({ to: me.email, subject: mail.subject, html: mail.html, fromName: org.senderName ?? org.clubName });
+      await sendEmail({ orgId: me.orgId, to: me.email, subject: mail.subject, html: mail.html, fromName: org.senderName ?? org.clubName });
     }
     if (coach?.profile_id) {
       const { data: cp } = await admin.from("profiles").select("email").eq("id", coach.profile_id).maybeSingle();
       if (cp?.email) {
         const alert = coachBookingAlert({ ...coachOrg.brand, coachName, athleteName, serviceName, when: coachOrg.f.dateTime(b.slot_start) });
-        await sendEmail({ to: cp.email, subject: alert.subject, html: alert.html, fromName: coachOrg.senderName ?? coachOrg.clubName });
+        await sendEmail({ orgId: me.orgId, to: cp.email, subject: alert.subject, html: alert.html, fromName: coachOrg.senderName ?? coachOrg.clubName });
       }
     }
   } catch (e) {

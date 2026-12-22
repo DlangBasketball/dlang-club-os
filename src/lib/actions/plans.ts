@@ -8,7 +8,7 @@ import { getTranslations } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/translator";
 import type { Json } from "@/types/database";
 import { logError } from "@/lib/log";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
 import { getInvoicePaymentProfile, onlineInvoiceIds } from "@/lib/payments/invoice-settings";
@@ -242,7 +242,7 @@ export async function payInstalment(installmentId: string): Promise<{ ok: true; 
   const balance = Number((outstanding as { balance?: number } | null)?.balance ?? 0);
   const due = Math.min(Number(inst.amount) - Number(inst.amount_paid), balance);
   if (!(due > 0)) return fail(t, "NOTHING_OUTSTANDING");
-  if (!getStripe()) return fail(t, "ONLINE_UNAVAILABLE");
+  if (!(await getStripeForOrg(inv.org_id))) return fail(t, "ONLINE_UNAVAILABLE");
   const profile = await getInvoicePaymentProfile(inv.org_id, inv.id);
   if (profile.offlineReason === "entity") return { ok: false, error: t("payments.checkoutErrors.ENTITY_OFFLINE_ONLY") };
   const methods = methodsForInvoice(profile, inv.currency ?? profile.currency).filter((m) => m.via === "stripe");
@@ -283,7 +283,7 @@ export async function payPlanBalance(planId: string): Promise<{ ok: true; url: s
   if (!inv || inv.org_id !== me.orgId) return fail(t, "INSTALMENT_NOT_FOUND");
   const balance = Number((outstanding as { balance?: number } | null)?.balance ?? 0);
   if (!(balance > 0)) return fail(t, "NOTHING_OUTSTANDING");
-  if (!getStripe()) return fail(t, "ONLINE_UNAVAILABLE");
+  if (!(await getStripeForOrg(inv.org_id))) return fail(t, "ONLINE_UNAVAILABLE");
   const profile = await getInvoicePaymentProfile(inv.org_id, inv.id);
   if (profile.offlineReason === "entity") return { ok: false, error: t("payments.checkoutErrors.ENTITY_OFFLINE_ONLY") };
   const methods = methodsForInvoice(profile, inv.currency ?? profile.currency).filter((m) => m.via === "stripe");
@@ -502,7 +502,7 @@ export async function startAutopaySetup(familyId: string, accepted: boolean): Pr
   const settings = await loadPlanSettings(me.orgId);
   if (!settings.autopayEnabled) return fail(t, "AUTOPAY_DISABLED");
   const org = await getOrgPaymentProfile(me.orgId);
-  if (!getStripe() || !org.stripeReady || !org.stripeAccountId) return fail(t, "ONLINE_UNAVAILABLE");
+  if (!(await getStripeForOrg(me.orgId)) || !org.stripeReady || !org.stripeAccountId) return fail(t, "ONLINE_UNAVAILABLE");
   // Entity routing: a card is saved only for a family with an open plan routed
   // to the club's connected account. Bank / QR-bill-only (association) plans
   // are never charged off-session, so autopay is refused for them.

@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getOrgEmailContext } from "@/lib/email/org-context";
 import { getStandaloneI18n } from "@/lib/i18n/messages";
 import { brandedMessage } from "@/lib/email/templates";
-import { sendEmail } from "@/lib/email/resend";
+import { sendEmail, emailLogStatus, emailLogError } from "@/lib/email/resend";
 import { orgsWithFeature } from "@/lib/upgrades/server";
 import { logError } from "@/lib/log";
 import { alumniAdminDb } from "./db";
@@ -37,11 +37,11 @@ export async function sendAlumniEmail(opts: {
   const { data: logRow } = await admin.from("email_logs")
     .insert({ org_id: opts.orgId, recipient_id: null, to_email: opts.to, subject: msg.subject, template: "alumni_message", html: msg.html, status: "queued", attempts: 0 })
     .select("id").single();
-  const res = await sendEmail({ to: opts.to, subject: msg.subject, html: msg.html, replyTo: opts.replyTo ?? undefined, fromName: org.senderName ?? org.clubName });
+  const res = await sendEmail({ orgId: opts.orgId, to: opts.to, subject: msg.subject, html: msg.html, replyTo: opts.replyTo ?? undefined, fromName: org.senderName ?? org.clubName });
   const logId = (logRow as { id: string } | null)?.id;
   if (logId) {
     await admin.from("email_logs").update({
-      status: res.ok ? "sent" : "failed", attempts: 1, error: res.ok ? null : res.error ?? "unknown",
+      status: emailLogStatus(res), attempts: 1, error: emailLogError(res),
       sent_at: res.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString(),
     }).eq("id", logId);
   }
@@ -89,7 +89,7 @@ export async function runAlumniFollowUps(today = new Date().toISOString().slice(
       const intro = t("alumni.followUp.intro", { name, date: org.f.date(c.follow_up_on) });
       await admin.from("notifications").insert({ org_id: c.org_id, recipient_id: c.by_user, type: "system", title, body: intro, link: path });
       const msg = brandedMessage({ ...org.brand, title, intro, cta: { label: t("alumni.followUp.cta"), url: org.link(path) } });
-      await sendEmail({ to: p.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
+      await sendEmail({ orgId: c.org_id, to: p.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
       notified += 1;
     }
   } catch (e) {

@@ -48,10 +48,15 @@ export async function getAllPlans(): Promise<PlanWithPrices[]> {
 export async function getTenantOverview(): Promise<TenantOverviewRow[]> {
   await requirePlatformAdmin();
   const db = asPlatform(await createClient());
-  const { data, error } = await db.rpc("platform_tenant_overview");
+  const [{ data, error }, { data: demos }] = await Promise.all([
+    db.rpc("platform_tenant_overview"),
+    db.from("organizations").select("id").eq("is_demo", true),
+  ]);
   if (error) throw new Error(error.message);
+  const demo = new Set(((demos ?? []) as { id: string }[]).map((o) => o.id));
   return ((data ?? []) as TenantOverviewRow[]).map((r) => ({
     ...r,
+    is_demo: demo.has(r.org_id),
     athletes: Number(r.athletes ?? 0),
     staff: Number(r.staff ?? 0),
     mrr: Number(r.mrr ?? 0),

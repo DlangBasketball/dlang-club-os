@@ -136,6 +136,8 @@ export type PlatformOrgRow = {
   suspended_reason: string | null;
   created_at: string;
   updated_at: string;
+  /** Demo sandbox club (N21, platform-managed). */
+  is_demo: boolean;
 };
 
 export type TenantOverviewRow = {
@@ -159,6 +161,8 @@ export type TenantOverviewRow = {
   max_athletes: number | null;
   max_staff: number | null;
   mrr: number;
+  /** Demo sandbox club (N21): listed, but left out of revenue and tenant KPIs. */
+  is_demo?: boolean;
 };
 
 export type SignupPlan = {

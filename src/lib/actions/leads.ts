@@ -9,7 +9,7 @@ import { getTenant } from "@/lib/tenant/server";
 import { getTranslations } from "@/lib/i18n/server";
 import { getStandaloneI18n } from "@/lib/i18n/messages";
 import { getOrgEmailContext } from "@/lib/email/org-context";
-import { sendEmail } from "@/lib/email/resend";
+import { sendEmail, emailLogStatus, emailLogError } from "@/lib/email/resend";
 import { logError } from "@/lib/log";
 import { msgAdminDb, msgDb } from "@/lib/messaging/db";
 import { messagingEmailHtml } from "@/lib/messaging/email";
@@ -139,7 +139,7 @@ export async function replyToLead(input: { leadId: string; body: string }): Prom
     cta: null,
     footer: tl("messaging.email.leadReply.footer"),
   });
-  const sent = await sendEmail({ to: lead.email, subject, html, fromName: org.senderName ?? org.clubName });
+  const sent = await sendEmail({ orgId: me.orgId, to: lead.email, subject, html, fromName: org.senderName ?? org.clubName });
   const { error } = await db.from("contact_lead_replies").insert({ org_id: me.orgId, lead_id: lead.id, author_id: me.id, body: p.data.body, email_sent: sent.ok });
   if (error) {
     logError("leads.reply", error);
@@ -152,7 +152,7 @@ export async function replyToLead(input: { leadId: string; body: string }): Prom
     .eq("org_id", me.orgId);
   await db.from("email_logs").insert({
     org_id: me.orgId, recipient_id: null, to_email: lead.email, subject, template: "messaging_lead_reply", html,
-    status: sent.ok ? "sent" : "failed", attempts: 1, error: sent.ok ? null : sent.error ?? "unknown", sent_at: sent.ok ? new Date().toISOString() : null,
+    status: emailLogStatus(sent), attempts: 1, error: emailLogError(sent), sent_at: sent.ok ? new Date().toISOString() : null,
   });
   await writeAudit(me, "lead.reply", "contact_leads", lead.id, { email_sent: sent.ok });
   revalidatePath(`/admin/leads/${lead.id}`);

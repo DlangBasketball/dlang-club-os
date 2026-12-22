@@ -83,7 +83,7 @@ export async function inviteSecondGuardian(input: InviteGuardianInput): Promise<
         cta: { label: t("family.email.guardianAdded.cta"), url: org.link("/parent/home") },
         footer: t("family.email.footer"),
       });
-      await sendEmail({ to: p.data.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
+      await sendEmail({ orgId: me.orgId, to: p.data.email, subject: msg.subject, html: msg.html, fromName: org.senderName ?? org.clubName });
     } else {
       const { error: invErr } = await db.auth.admin.inviteUserByEmail(p.data.email, { redirectTo, data: { invited_role: "parent" } });
       if (invErr && !/already/i.test(invErr.message)) logError("family.inviteGuardian.email", invErr);

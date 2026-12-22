@@ -15,7 +15,7 @@ import { computePrice } from "@/lib/pricing/discounts";
 import { methodsForInvoice } from "@/lib/payments/settings";
 import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import type { Json } from "@/types/database";
 import { CLUB_MEDIA_BUCKET, shopAdminDb, shopDb } from "@/lib/shop/db";
 import { createClient } from "@/lib/supabase/server";
@@ -381,7 +381,7 @@ export async function payGuestOrder(token: string): Promise<ShopResult<{ url: st
   if (!found || found.order.status !== "pending_payment" || !found.order.invoice_id || !found.invoiceNumber) {
     return fail("shop.errors.notPayable", tenant.id);
   }
-  if (!getStripe()) return fail("shop.errors.noOnlinePayment", tenant.id);
+  if (!(await getStripeForOrg(tenant.id))) return fail("shop.errors.noOnlinePayment", tenant.id);
   const profile = await getInvoicePaymentProfile(tenant.id, found.order.invoice_id);
   if (!profile.stripeReady) return fail("shop.errors.noOnlinePayment", tenant.id);
   const methods = methodsForInvoice(profile, found.order.currency).filter((m) => m.via === "stripe");

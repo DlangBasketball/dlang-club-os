@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionUser } from "@/lib/auth/get-user";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { loadPayableInvoice } from "@/lib/payments/invoice-payable";
 import { roundMoney } from "@/lib/payments/currency";
@@ -137,7 +137,7 @@ export async function sendInvoice(id: string): Promise<ActionResult> {
       dueDateLabel: org.f.date(inv.due_date),
       payUrl: org.link(`/parent/invoices/${id}`),
     });
-    await sendEmail({ to: family.contact_email, subject: t.subject, html: t.html, fromName: org.senderName ?? clubName });
+    await sendEmail({ orgId: me.orgId, to: family.contact_email, subject: t.subject, html: t.html, fromName: org.senderName ?? clubName });
   }
   revalidatePath(`/admin/invoices/${id}`);
   revalidatePath("/admin/invoices");
@@ -238,7 +238,7 @@ export async function sendReminder(id: string): Promise<ActionResult> {
     dueDateLabel: org.f.date(inv.due_date),
     payUrl: org.link(`/parent/invoices/${id}`),
   });
-  const res = await sendEmail({ to: family.contact_email, subject: t.subject, html: t.html, fromName: org.senderName ?? clubName });
+  const res = await sendEmail({ orgId: me.orgId, to: family.contact_email, subject: t.subject, html: t.html, fromName: org.senderName ?? clubName });
   if (!res.ok && res.error === "email-not-configured") return fail("emailNotConfigured");
   return { ok: true };
 }
@@ -265,7 +265,7 @@ export async function createCheckoutSession(invoiceId: string): Promise<{ ok: tr
     }
   }
 
-  if (!getStripe()) return fail("paymentsNotConfigured");
+  if (!(await getStripeForOrg(inv.orgId))) return fail("paymentsNotConfigured");
   // Entity routing: card / TWINT only for an invoice whose issuing entity takes online payments.
   const profile = await getInvoicePaymentProfile(inv.orgId, inv.id);
   if (profile.offlineReason === "entity") return { ok: false, error: (await getTranslations())("payments.checkoutErrors.ENTITY_OFFLINE_ONLY") };

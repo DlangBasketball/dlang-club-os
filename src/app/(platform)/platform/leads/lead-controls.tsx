@@ -4,7 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import type { ActionResult } from "@/lib/platform/actions";
-import { eraseLead, setLeadStatus, setPublicSignup } from "@/lib/platform/lead-actions";
+import { draftDemoAccess, eraseLead, setLeadStatus, setPublicSignup } from "@/lib/platform/lead-actions";
+import { DRAFT_LOCALES, type DraftLocale } from "@/lib/platform/demo-access";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/platform/leads-types";
 
 function useAction() {
@@ -104,6 +105,66 @@ export function SignupSwitch({ enabled }: { enabled: boolean }) {
         {pending ? "Working…" : next ? "Open public signup" : "Close public signup"}
       </Button>
       <Note />
+    </div>
+  );
+}
+
+export type DemoAccessLabels = { open: string; language: string; draft: string; copy: string; copied: string; note: string; subject: string };
+
+/**
+ * "Send demo access": drafts the e-mail text (server action, nothing is sent)
+ * for the operator to copy into their own mail client.
+ */
+export function DemoAccessDraft({ leadId, defaultLocale, labels }: { leadId: string; defaultLocale: DraftLocale; labels: DemoAccessLabels }) {
+  const [open, setOpen] = React.useState(false);
+  const [locale, setLocale] = React.useState<DraftLocale>(defaultLocale);
+  const [pending, start] = React.useTransition();
+  const [draft, setDraft] = React.useState<{ subject: string; body: string } | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [copied, setCopied] = React.useState(false);
+  const load = (l: DraftLocale) =>
+    start(async () => {
+      const r = await draftDemoAccess(leadId, l);
+      if (r.ok) { setDraft({ subject: r.subject, body: r.body }); setError(null); } else { setDraft(null); setError(r.error); }
+      setCopied(false);
+    });
+  if (!open) {
+    return (
+      <Button size="sm" variant="secondary" onClick={() => { setOpen(true); load(locale); }}>
+        {labels.open}
+      </Button>
+    );
+  }
+  return (
+    <div className="w-80 space-y-2">
+      <label className="flex items-center gap-2 text-xs text-ink-3">
+        {labels.language}
+        <select
+          value={locale}
+          disabled={pending}
+          onChange={(e) => { const l = e.target.value as DraftLocale; setLocale(l); load(l); }}
+          className="h-8 rounded border border-line bg-surface-input px-2 text-sm text-ink"
+        >
+          {DRAFT_LOCALES.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
+        </select>
+      </label>
+      {error && <p className="text-xs text-danger">{error}</p>}
+      {draft && (
+        <>
+          <div className="text-xs text-ink-3">{labels.subject}: <span className="text-ink">{draft.subject}</span></div>
+          <textarea aria-label={labels.draft} readOnly value={draft.body} rows={10} className="w-full rounded border border-line bg-surface-input p-2 text-xs text-ink" />
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void navigator.clipboard?.writeText(`${draft.subject}\n\n${draft.body}`).then(() => setCopied(true))}
+            >
+              {copied ? labels.copied : labels.copy}
+            </Button>
+          </div>
+        </>
+      )}
+      <p className="text-[11px] text-ink-3">{labels.note}</p>
     </div>
   );
 }

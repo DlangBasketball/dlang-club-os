@@ -17,9 +17,11 @@ export async function getAddonRevenueRows(): Promise<{ rows: AddonRevenueRow[]; 
   const db = await upgradesUserDb();
   const [{ data }, { data: orgs }] = await Promise.all([
     db.from("org_feature_grants").select("*").in("kind", ["addon", "trial"]).limit(20000),
-    db.from("organizations").select("id, name").limit(20000),
+    db.from("organizations").select("id, name, is_demo").limit(20000),
   ]);
-  const rows = (data ?? []) as FeatureGrantRow[];
+  // Demo sandbox clubs are never platform revenue (N21).
+  const demo = new Set(((orgs ?? []) as { id: string; is_demo?: boolean }[]).filter((o) => o.is_demo).map((o) => o.id));
+  const rows = ((data ?? []) as FeatureGrantRow[]).filter((r) => !demo.has(r.org_id));
   const names = new Map(((orgs ?? []) as { id: string; name: string }[]).map((o) => [o.id, o.name]));
   return {
     rows,

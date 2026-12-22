@@ -86,7 +86,8 @@ vi.mock("@/lib/supabase/admin", () => ({
     }),
   }),
 }));
-vi.mock("@/lib/stripe", () => ({
+vi.mock("@/lib/stripe", () => {
+  const m = {
   getStripe: () => ({
     checkout: {
       sessions: {
@@ -109,7 +110,9 @@ vi.mock("@/lib/stripe", () => ({
       },
     },
   }),
-}));
+};
+  return { ...m, getStripeForOrg: async () => m.getStripe() };
+});
 
 const { createInvoiceCheckout, createOnboardingLink, ensureConnectAccount } = await import("@/lib/stripe-connect");
 

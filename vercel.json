@@ -8,7 +8,8 @@
     "src/app/api/billing/cron/route.ts": { "maxDuration": 300 },
     "src/app/api/club-admin/cron/route.ts": { "maxDuration": 300 },
     "src/app/api/attendance/cron/route.ts": { "maxDuration": 300 },
-    "src/app/api/messaging/cron/route.ts": { "maxDuration": 60 }
+    "src/app/api/messaging/cron/route.ts": { "maxDuration": 60 },
+    "src/app/api/platform/cron/demo-reset/route.ts": { "maxDuration": 120 }
   },
   "crons": [
     { "path": "/api/billing/cron", "schedule": "0 5 * * *" },
@@ -20,7 +21,8 @@
     { "path": "/api/attendance/cron", "schedule": "10 17 * * *" },
     { "path": "/api/consent/cron", "schedule": "45 7 * * *" },
     { "path": "/api/messaging/cron", "schedule": "*/5 * * * *" },
-    { "path": "/api/platform/cron/usage", "schedule": "55 2 * * *" }
+    { "path": "/api/platform/cron/usage", "schedule": "55 2 * * *" },
+    { "path": "/api/platform/cron/demo-reset", "schedule": "30 2 * * *" }
   ],
   "headers": [
     {
