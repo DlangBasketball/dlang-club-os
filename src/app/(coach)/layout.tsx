@@ -10,6 +10,8 @@ import { upgradeNav } from "@/lib/upgrades/nav";
 import { FeatureGate } from "@/components/upgrades/feature-gate";
 import { alumniHiddenHrefs } from "@/lib/alumni/data";
 import { ScopedI18nProvider } from "@/lib/i18n/scoped-provider";
+import { CoachOfflineLayer } from "@/components/attendance/offline/coach-offline-layer";
+import { isOfflineSnapshotRequest } from "@/lib/attendance/offline/snapshot-server";
 
 export default async function CoachGroupLayout({
   children,
@@ -17,11 +19,14 @@ export default async function CoachGroupLayout({
   children: React.ReactNode;
 }) {
   const user = await requireArea("coach", ["coach", "admin"]);
-  const [notifs, me, alerts, opsHidden, orgs, upg, alumniHidden] = await Promise.all([getNavNotifications(), getMyCoachPhoto(user.id).catch(() => null), getBannerAlerts(user), operationsHiddenHrefs(user), getMyOrgs(), upgradeNav(user, "coach"), alumniHiddenHrefs(user)]);
+  // Offline copies (N20) never carry notifications.
+  const snapshot = await isOfflineSnapshotRequest();
+  const [notifs, me, alerts, opsHidden, orgs, upg, alumniHidden] = await Promise.all([snapshot ? Promise.resolve({ items: [], unread: 0 }) : getNavNotifications(), getMyCoachPhoto(user.id).catch(() => null), getBannerAlerts(user), operationsHiddenHrefs(user), getMyOrgs(), upgradeNav(user, "coach"), alumniHiddenHrefs(user)]);
   // Client catalog for this route group only (PERF-05).
   return (
     <ScopedI18nProvider scope="coach">
       <AppShell navKey="coach" user={user} orgs={orgs} notifications={{ data: notifs }} profilePhotoUrl={me ? me.photoUrl : undefined} hiddenHrefs={[...opsHidden, ...upg.hidden, ...alumniHidden]}>
+        <CoachOfflineLayer userId={user.id} />
         <AlertBanner alerts={alerts} />
         <FeatureGate feature="coach_app" area="coach">{children}</FeatureGate>
       </AppShell>

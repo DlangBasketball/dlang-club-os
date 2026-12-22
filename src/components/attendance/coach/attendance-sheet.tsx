@@ -19,8 +19,13 @@ import { GuestDialog } from "./guest-dialog";
 import { ModalDialog } from "./modal-dialog";
 import { ReportedAbsenceNote } from "./reported-absence";
 import { draftStorageKey } from "./draft-storage";
+import { readRecord, recordFromState, refreshOfflinePage, registerOpenSheet, requestBackgroundSync, writeRecord } from "@/lib/attendance/offline/client";
+import type { OfflineRecord } from "@/lib/attendance/offline/queue";
+import { SyncChip } from "@/components/attendance/offline/sync-chip";
 
 type SaveUi = "idle" | "saving" | "saved" | "failed" | "offline" | "refused";
+/** Refusals that mean the coach can no longer write this sheet: the marks are dropped and shown as rejected. */
+const DROP_CODES = new Set(["NOT_AUTHORIZED", "EVENT_NOT_FOUND"]);
 type CoachOption = { id: string; name: string };
 
 /**
@@ -65,25 +70,41 @@ export function CoachAttendanceSheet({
     return m ? `${m.first_name} ${m.last_name}` : "";
   }, [byId]);
 
-  // Restore a draft kept on this device (after a reload / offline / crash).
-  React.useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        const next = restoreDraft(stateRef.current, JSON.parse(raw));
-        if (next !== stateRef.current && hasUnsaved(next)) { commit(next); setRestored(true); }
-      }
-    } catch { /* storage unavailable: nothing to restore */ }
-  }, [storageKey, commit]);
+  // This tab owns the sheet's queue record while it is open (the background agent skips it).
+  React.useEffect(() => registerOpenSheet(eventId), [eventId]);
 
-  // Keep unsaved work on this device (athlete ids and statuses only).
+  // Restore marks kept on this device (offline queue; older drafts from localStorage).
+  const record = React.useRef<OfflineRecord | null>(null);
+  const [loaded, setLoaded] = React.useState(false);
   React.useEffect(() => {
-    try {
-      const d = toStoredDraft(state);
-      if (d) window.localStorage.setItem(storageKey, JSON.stringify(d));
-      else window.localStorage.removeItem(storageKey);
-    } catch { /* quota / private mode: the in-memory state still holds the changes */ }
-  }, [state, storageKey]);
+    let live = true;
+    (async () => {
+      const rec = await readRecord(userId, eventId);
+      let legacy: unknown = null;
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) legacy = JSON.parse(raw);
+        window.localStorage.removeItem(storageKey);
+      } catch { /* storage unavailable */ }
+      if (!live) return;
+      record.current = rec;
+      let next = stateRef.current;
+      if (rec) next = restoreDraft(next, { ...rec, v: 2 });
+      if (legacy) next = restoreDraft(next, legacy);
+      if (next !== stateRef.current && hasUnsaved(next)) { commit(next); setRestored(true); }
+      setLoaded(true);
+    })();
+    return () => { live = false; };
+  }, [userId, eventId, storageKey, commit]);
+
+  // Keep unsaved work on this device (athlete ids, statuses, tap keys and times only).
+  React.useEffect(() => {
+    if (!loaded) return;
+    if (!toStoredDraft(state) && !record.current) return;
+    const rec = recordFromState(userId, eventId, state, record.current);
+    record.current = rec;
+    void writeRecord(rec);
+  }, [state, loaded, userId, eventId]);
 
   const reload = React.useCallback(async () => {
     try {
@@ -116,11 +137,25 @@ export function CoachAttendanceSheet({
           try {
             res = await saveAttendance({
               eventId, expectedVersion: batch.expectedVersion, requestId: batch.requestId, ackReported: batch.ackReported,
-              marks: batch.marks.map((m) => ({ athleteId: m.athleteId, status: m.status, baseRev: m.baseRev })),
+              marks: batch.marks.map((m) => ({
+                athleteId: m.athleteId, status: m.status, baseRev: m.baseRev,
+                ...(m.key ? { key: m.key } : {}), ...(m.at ? { clientAt: new Date(m.at).toISOString() } : {}),
+              })),
             });
           } catch {
             commit(applySaveFailure(stateRef.current, { retryable: true }));
             setSaveUi(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "failed");
+            requestBackgroundSync();
+            return false;
+          }
+          if (!res.ok && res.code && DROP_CODES.has(res.code)) {
+            // Access removed (or the session is gone): these marks can never be saved by this coach.
+            const s = stateRef.current;
+            const pending = { ...s.pending };
+            for (const m of batch.marks) if (pending[m.athleteId]?.key === m.key) delete pending[m.athleteId];
+            commit({ ...s, pending, inflight: null });
+            setNotice(t("coachOffline.rejected", { count: batch.marks.length, reason: res.error }));
+            setSaveUi("idle");
             return false;
           }
           if (!res.ok || !res.data) {
@@ -145,6 +180,13 @@ export function CoachAttendanceSheet({
     return p;
   }, [commit, eventId, reload, router, t]);
 
+  // Saved online: refresh this sheet's offline copy (debounced) so an offline reopen shows the saved marks.
+  React.useEffect(() => {
+    if (saveUi !== "saved") return;
+    const h = window.setTimeout(() => { void refreshOfflinePage(userId, `/coach/trainings/${eventId}/attendance`); }, 3000);
+    return () => window.clearTimeout(h);
+  }, [saveUi, userId, eventId]);
+
   // Autosave: shortly after the last tap, when the tab is hidden, when back online.
   const pendingKey = React.useMemo(() => JSON.stringify(state.pending), [state.pending]);
   React.useEffect(() => {
@@ -167,11 +209,24 @@ export function CoachAttendanceSheet({
   }, [flush]);
 
   // ---- taps -----------------------------------------------------------------------
-  function choose(athleteId: string, status: FinalStatus) {
-    if (needsAck(stateRef.current, athleteId, status)) { setAckFor(athleteId); return; }
-    commit(setStatus(stateRef.current, athleteId, status));
-    if (saveUi === "saved") setSaveUi("idle");
-  }
+  // Row handlers are stable (rows are memoised): a tap re-renders only its own row.
+  const handlers = React.useRef<RowActions | null>(null);
+  handlers.current = {
+    choose(athleteId: string, status: FinalStatus) {
+      if (needsAck(stateRef.current, athleteId, status)) { setAckFor(athleteId); return; }
+      commit(setStatus(stateRef.current, athleteId, status));
+      setSaveUi((ui) => (ui === "saved" ? "idle" : ui));
+    },
+    keepMine: (athleteId: string) => commit(resolveConflict(stateRef.current, athleteId, "mine")),
+    takeTheirs: (athleteId: string) => commit(resolveConflict(stateRef.current, athleteId, "theirs")),
+    removeGuest: (athleteId: string) => { void dropGuest(athleteId); },
+  };
+  const rowActions = React.useMemo<RowActions>(() => ({
+    choose: (id, st) => handlers.current!.choose(id, st),
+    keepMine: (id) => handlers.current!.keepMine(id),
+    takeTheirs: (id) => handlers.current!.takeTheirs(id),
+    removeGuest: (id) => handlers.current!.removeGuest(id),
+  }), []);
   function confirmAck() {
     if (!ackFor) return;
     commit(setStatus(acknowledge(stateRef.current, ackFor), ackFor, "unexcused"));
@@ -254,11 +309,8 @@ export function CoachAttendanceSheet({
               status={effectiveStatus(state, m.athlete_id)}
               unsaved={Boolean(state.pending[m.athlete_id]) && (saveUi === "failed" || saveUi === "offline" || saveUi === "refused")}
               conflict={state.conflicts[m.athlete_id] ?? null}
-              onChoose={(s) => choose(m.athlete_id, s)}
-              onKeepMine={() => commit(resolveConflict(stateRef.current, m.athlete_id, "mine"))}
-              onTakeTheirs={() => commit(resolveConflict(stateRef.current, m.athlete_id, "theirs"))}
               canRemoveGuest={m.is_guest && m.rev === 0 && m.status === "unmarked" && !state.pending[m.athlete_id]}
-              onRemoveGuest={() => dropGuest(m.athlete_id)}
+              actions={rowActions}
             />
           ))}
         </ul>
@@ -267,7 +319,8 @@ export function CoachAttendanceSheet({
       {/* Sticky save / finalize bar */}
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-2xl border-t border-border bg-surface/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
         <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center">
-          <SaveStatus ui={saveUi} unsaved={unsavedCount} error={saveError} />
+          <SaveStatus ui={saveUi} unsaved={unsavedCount} error={saveError}
+                      synced={<SyncChip userId={userId} eventId={eventId} />} />
           <div className="flex gap-2 sm:ml-auto">
             {(saveUi === "failed" || saveUi === "offline") && (
               <Button type="button" variant="secondary" size="lg" onClick={() => void flush()}>{t("coachTrainings.sheet.save.retry")}</Button>
@@ -320,6 +373,8 @@ export function CoachAttendanceSheet({
         reload={reload}
         onDone={() => {
           try { window.localStorage.removeItem(storageKey); } catch { /* ignore */ }
+          record.current = null;
+          void writeRecord({ delete: `${userId}:${eventId}` });
           router.refresh();
         }}
         formatCount={(n) => f.number(n)}
@@ -328,36 +383,48 @@ export function CoachAttendanceSheet({
   );
 }
 
-function SaveStatus({ ui, unsaved, error }: { ui: SaveUi; unsaved: number; error: string | null }) {
+function SaveStatus({ ui, unsaved, error, synced }: { ui: SaveUi; unsaved: number; error: string | null; synced: React.ReactNode }) {
   const t = useT();
-  let body: React.ReactNode;
-  if (ui === "saving") body = <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t("coachTrainings.sheet.save.saving")}</>;
-  else if (ui === "offline") body = <><CloudOff className="h-4 w-4 text-warning" aria-hidden /> {t("coachTrainings.sheet.save.offline")}</>;
-  else if (ui === "failed") body = <><AlertTriangle className="h-4 w-4 text-warning" aria-hidden /> {t("coachTrainings.sheet.save.failed")}</>;
-  else if (ui === "refused") body = <><AlertTriangle className="h-4 w-4 text-danger" aria-hidden /> {t("coachTrainings.sheet.save.refused", { error: error ?? "" })}</>;
-  else if (unsaved > 0) body = t("coachTrainings.sheet.save.unsaved", { count: unsaved });
-  else if (ui === "saved") body = t("coachTrainings.sheet.save.saved");
-  else body = null;
+  let message: React.ReactNode = null;
+  if (ui === "saving") message = <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> {t("coachTrainings.sheet.save.saving")}</>;
+  else if (ui === "offline") message = <><CloudOff className="h-4 w-4 shrink-0 text-warning" aria-hidden /> {t("coachTrainings.sheet.save.offline")}</>;
+  else if (ui === "failed") message = <><AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden /> {t("coachTrainings.sheet.save.failed")}</>;
+  else if (ui === "refused") message = <><AlertTriangle className="h-4 w-4 shrink-0 text-danger" aria-hidden /> {t("coachTrainings.sheet.save.refused", { error: error ?? "" })}</>;
+  // Per-sheet queue chip: marks waiting on this device, else Synced (also after the page re-rendered with the new version).
+  const chip = unsaved > 0
+    ? <Badge tone="warning" data-testid="sync-chip">{t("coachOffline.waiting", { count: unsaved })}</Badge>
+    : ui === "saved" ? <Badge tone="success" data-testid="sync-chip">{t("coachOffline.synced")}</Badge>
+    : ui === "idle" ? synced : null;
   return (
-    <p role="status" aria-live="polite" className="flex min-h-[1.5rem] items-center gap-2 text-sm text-text-secondary">
-      {body}
-    </p>
+    <div role="status" aria-live="polite" className="flex min-h-[1.5rem] flex-wrap items-center gap-2 text-sm text-text-secondary">
+      {chip}
+      {message && <span className="flex items-center gap-2">{message}</span>}
+    </div>
   );
 }
 
-function PlayerRow({
-  mark, status, unsaved, conflict, onChoose, onKeepMine, onTakeTheirs, canRemoveGuest, onRemoveGuest,
+type RowActions = {
+  choose: (athleteId: string, status: FinalStatus) => void;
+  keepMine: (athleteId: string) => void;
+  takeTheirs: (athleteId: string) => void;
+  removeGuest: (athleteId: string) => void;
+};
+
+const PlayerRow = React.memo(function PlayerRow({
+  mark, status, unsaved, conflict, canRemoveGuest, actions,
 }: {
   mark: SheetMark;
   status: MarkStatus;
   unsaved: boolean;
   conflict: SheetState["conflicts"][string] | null;
-  onChoose: (s: FinalStatus) => void;
-  onKeepMine: () => void;
-  onTakeTheirs: () => void;
   canRemoveGuest: boolean;
-  onRemoveGuest: () => void;
+  actions: RowActions;
 }) {
+  const id = mark.athlete_id;
+  const onChoose = React.useCallback((st: FinalStatus) => actions.choose(id, st), [actions, id]);
+  const onKeepMine = () => actions.keepMine(id);
+  const onTakeTheirs = () => actions.takeTheirs(id);
+  const onRemoveGuest = () => actions.removeGuest(id);
   const t = useT();
   const f = useFormat();
   const name = `${mark.first_name} ${mark.last_name}`;
@@ -412,7 +479,7 @@ function PlayerRow({
       <StatusPicker value={status} onChange={onChoose} label={t("coachTrainings.sheet.statusGroup", { name })} />
     </li>
   );
-}
+});
 
 function focusPlayer(athleteId: string) {
   const el = document.getElementById(`player-${athleteId}`);

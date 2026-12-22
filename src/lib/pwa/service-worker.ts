@@ -1,3 +1,6 @@
+import { idbRun, queueApplyOutcome, queueTakeBatch, OFFLINE_SYNC_TAG, OFFLINE_SYNC_URL } from "@/lib/attendance/offline/queue";
+import { isOfflinePagePath, SNAPSHOT_MAX_AGE_MS, USER_CACHE_PREFIX } from "@/lib/attendance/offline/snapshot";
+
 /**
  * Service worker for the installable club app. Deliberately tiny and
  * framework-free; served by src/app/sw.js/route.ts at /sw.js (scope "/").
@@ -6,8 +9,16 @@
  *   - "static":   same-origin, hashed build assets (/_next/static/*) and the
  *                 generated app icons -> cache-first.
  *   - "navigate": page navigations -> network-first; when the network fails
- *                 the translated offline page is shown. Navigation responses
- *                 are NEVER written to the cache (pages can hold personal data).
+ *                 the translated offline page is shown. The worker NEVER
+ *                 writes navigation responses to a cache (pages can hold
+ *                 personal data). Exception (N20, offline attendance): the
+ *                 coach app itself stores reduced "snapshot" copies of the
+ *                 coach home and today's / tomorrow's sheets in a per-user
+ *                 cache (src/lib/attendance/offline/*); when the network
+ *                 fails (or hangs) the worker serves those copies for those
+ *                 paths only, up to 36 h old. The cache is dropped at logout
+ *                 (POST /auth/signout), on another user's sign-in and on
+ *                 every new deployment.
  *   - "bypass":   everything else, untouched by the worker: API routes, auth,
  *                 server-component/data payloads, image proxy (may carry
  *                 signed athlete photos), PDF downloads, cross-origin,
@@ -81,7 +92,16 @@ const STATIC_CACHE = PREFIX + "static-" + VERSION;
 const OFFLINE_CACHE = PREFIX + "offline-" + VERSION;
 const OFFLINE_URL = ${JSON.stringify(OFFLINE_PATH)};
 const MAX_STATIC = ${SW_MAX_STATIC_ENTRIES};
+const USER_PREFIX = ${JSON.stringify(USER_CACHE_PREFIX)};
+const SNAPSHOT_MAX_AGE = ${SNAPSHOT_MAX_AGE_MS};
+const SNAPSHOT_WAIT_MS = 6000;
+const SYNC_TAG = ${JSON.stringify(OFFLINE_SYNC_TAG)};
+const SYNC_URL = ${JSON.stringify(OFFLINE_SYNC_URL)};
 const policy = (${swRequestPolicy.toString()});
+const isOfflinePagePath = (${isOfflinePagePath.toString()});
+const idbRun = (${idbRun.toString()});
+const takeBatch = (${queueTakeBatch.toString()});
+const applyOutcome = (${queueApplyOutcome.toString()});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -120,11 +140,41 @@ async function cacheFirst(request) {
   return response;
 }
 
+// The coach app's own offline copy of this path (per-user cache, fresh enough), or undefined.
+async function offlineCopy(request) {
+  let path;
+  try { path = new URL(request.url).pathname; } catch (e) { return undefined; }
+  if (!isOfflinePagePath(path)) return undefined;
+  const keys = (await caches.keys()).filter((k) => k.indexOf(USER_PREFIX) === 0);
+  for (const k of keys) {
+    const cache = await caches.open(k);
+    const hit = await cache.match(path, { ignoreSearch: true, ignoreVary: true });
+    if (!hit) continue;
+    const at = Number(hit.headers.get("x-club-cached-at") || 0);
+    if (Date.now() - at < SNAPSHOT_MAX_AGE) return hit;
+  }
+  return undefined;
+}
+
+async function deleteUserCaches() {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((k) => k.indexOf(USER_PREFIX) === 0).map((k) => caches.delete(k)));
+}
+
 async function networkFirstNavigation(request) {
+  // Never written to a cache here: pages can contain personal data.
+  const network = fetch(request);
+  network.catch(() => undefined); // a late failure after the copy was served is not an error
+  const copy = await offlineCopy(request).catch(() => undefined);
   try {
-    // Never cached: pages can contain personal data.
-    return await fetch(request);
+    if (!copy) return await network;
+    // A hanging network (gym basement) falls back to the offline copy.
+    return await Promise.race([
+      network,
+      new Promise((resolve) => setTimeout(() => resolve(copy), SNAPSHOT_WAIT_MS)),
+    ]);
   } catch (err) {
+    if (copy) return copy;
     const cache = await caches.open(OFFLINE_CACHE);
     const offline = await cache.match(OFFLINE_URL);
     if (offline) return offline;
@@ -134,6 +184,11 @@ async function networkFirstNavigation(request) {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  // Logout drops the per-user offline pages (the request itself goes on untouched).
+  if (request.method === "POST" && new URL(request.url).pathname === "/auth/signout") {
+    event.waitUntil(deleteUserCaches().catch(() => undefined));
+    return;
+  }
   const strategy = policy({
     url: request.url,
     origin: self.location.origin,
@@ -145,6 +200,44 @@ self.addEventListener("fetch", (event) => {
   if (strategy === "navigate") event.respondWith(networkFirstNavigation(request));
   else if (strategy === "static") event.respondWith(cacheFirst(request));
   // "bypass": no respondWith -> the browser handles the request normally.
+});
+
+// Offline attendance queue (Background Sync): send every queued batch with
+// the session cookie. The server refuses a record of another user (409, kept)
+// and re-checks tenant and access on every mark. A network failure rejects,
+// so the browser retries later.
+async function syncAttendanceQueue() {
+  let records = [];
+  try { records = await idbRun("all"); } catch (e) { return; }
+  for (const rec0 of records) {
+    let rec = rec0;
+    for (let i = 0; i < 10; i++) {
+      const taken = takeBatch(rec, () => self.crypto.randomUUID());
+      if (!taken.batch) break;
+      if (taken.rec !== rec) await idbRun("put", taken.rec);
+      const res = await fetch(SYNC_URL, {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: rec.userId, eventId: rec.eventId, batch: taken.batch }),
+      });
+      if (res.status === 401 || res.redirected) return;
+      if (res.status === 409) break;
+      const body = await res.json().catch(() => null);
+      const outcome = body && body.ok && body.data ? { kind: "ok", result: body.data }
+        : body && !body.ok && body.code ? { kind: "refused", code: body.code } : { kind: "network" };
+      if (outcome.kind === "network") throw new Error("retry later");
+      const fresh = (await idbRun("get", rec.id)) || taken.rec;
+      rec = applyOutcome(fresh, taken.batch, outcome, Date.now());
+      await idbRun("put", rec);
+      if (outcome.kind !== "ok") break;
+    }
+  }
+  const list = await self.clients.matchAll({ type: "window" });
+  for (const c of list) c.postMessage({ type: "club-offline-queue" });
+}
+
+self.addEventListener("sync", (event) => {
+  if (event.tag === SYNC_TAG) event.waitUntil(syncAttendanceQueue());
 });
 
 // Web Push: payloads are { title, body, url, tag, urgent } (already translated,

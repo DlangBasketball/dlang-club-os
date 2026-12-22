@@ -83,7 +83,7 @@ describe("coach sheet state: saving", () => {
     s = setStatus(s, A, "present");
     const first = nextBatch(s, ids);
     s = first.state;
-    expect(first.batch?.marks).toEqual([{ athleteId: A, status: "present", baseRev: 0 }]);
+    expect(first.batch?.marks).toMatchObject([{ athleteId: A, status: "present", baseRev: 0 }]);
     s = setStatus(s, B, "late"); // tapped while the save is on its way
     s = applySaveFailure(s, { retryable: true });
     const retry = nextBatch(s, ids);
@@ -94,7 +94,7 @@ describe("coach sheet state: saving", () => {
     expect(s.version).toBe(2);
     const next = nextBatch(s, ids);
     expect(next.batch?.requestId).not.toBe(first.batch?.requestId);
-    expect(next.batch?.marks).toEqual([{ athleteId: B, status: "late", baseRev: 0 }]);
+    expect(next.batch?.marks).toMatchObject([{ athleteId: B, status: "late", baseRev: 0 }]);
     expect(next.batch?.expectedVersion).toBe(2);
   });
 
@@ -114,7 +114,7 @@ describe("coach sheet state: saving", () => {
     s = setStatus(b.state, A, "unmarked"); // back to the server value while inflight: must still be sent
     s = applySaveSuccess(s, b.batch!, ok({ applied: [{ athlete_id: A, status: "present", rev: 1 }] }));
     expect(effectiveStatus(s, A)).toBe("unmarked");
-    expect(s.pending[A]).toEqual({ status: "unmarked", baseRev: 1 });
+    expect(s.pending[A]).toMatchObject({ status: "unmarked", baseRev: 1 });
   });
 
   it("an ignored or stale result does not touch the state", () => {
@@ -140,7 +140,7 @@ describe("coach sheet state: conflicts", () => {
     expect(nextBatch(s, ids).batch).toBeNull(); // not re-sent while conflicted
 
     const mine = resolveConflict(s, A, "mine");
-    expect(nextBatch(mine, ids).batch?.marks).toEqual([{ athleteId: A, status: "present", baseRev: 2 }]);
+    expect(nextBatch(mine, ids).batch?.marks).toMatchObject([{ athleteId: A, status: "present", baseRev: 2 }]);
     const theirs = resolveConflict(s, A, "theirs");
     expect(effectiveStatus(theirs, A)).toBe("excused");
     expect(hasUnsaved(theirs)).toBe(false);
@@ -153,7 +153,7 @@ describe("coach sheet state: conflicts", () => {
       current_rev: 3, updated_by: "u2", updated_by_name: null, updated_at: "2026-11-23T10:00:00Z" }] }));
     s = setStatus(s, A, "excused");
     expect(s.conflicts[A]).toBeUndefined();
-    expect(s.pending[A]).toEqual({ status: "excused", baseRev: 3 });
+    expect(s.pending[A]).toMatchObject({ status: "excused", baseRev: 3 });
   });
 
   it("merging a reloaded sheet keeps local changes, adds guests, drops removed players", () => {
@@ -187,7 +187,7 @@ describe("coach sheet state: local draft", () => {
   it("invalid or foreign drafts are ignored", () => {
     const s = initSheetState(sheet([mark(A)]));
     expect(restoreDraft(s, null)).toBe(s);
-    expect(restoreDraft(s, { v: 2 })).toBe(s);
+    expect(restoreDraft(s, { v: 3 })).toBe(s);
     const r = restoreDraft(s, { v: 1, pending: { [A]: { status: "bogus", baseRev: 0 }, [C]: { status: "present", baseRev: 0 } }, acks: {}, inflight: null });
     expect(hasUnsaved(r)).toBe(false);
     expect(toStoredDraft(s)).toBeNull();

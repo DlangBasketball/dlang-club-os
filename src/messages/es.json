@@ -16390,5 +16390,18 @@
       "cta": "Abrir las solicitudes",
       "footer": "Enviado a la dirección comercial de la plataforma."
     }
+  },
+  "coachOffline": {
+    "banner": "Sin conexión, los cambios se sincronizarán",
+    "bannerHint": "Puedes seguir pasando lista. Las asistencias quedan en este dispositivo hasta que se envíen.",
+    "waiting": "{count, plural, one {# asistencia pendiente de sincronizar} other {# asistencias pendientes de sincronizar}}",
+    "review": "{count, plural, one {# asistencia por revisar} other {# asistencias por revisar}}",
+    "rejectedChip": "{count, plural, one {# asistencia rechazada} other {# asistencias rechazadas}}",
+    "rejected": "{count, plural, one {# asistencia fue rechazada} other {# asistencias fueron rechazadas}}: {reason}",
+    "synced": "Sincronizado",
+    "syncing": "{count, plural, one {Sincronizando # asistencia…} other {Sincronizando # asistencias…}}",
+    "allSynced": "Todas las asistencias sincronizadas",
+    "copyFrom": "copia guardada el {time}",
+    "rejectedHint": "Ya no tienes acceso a esa sesión. Estas asistencias no se guardaron."
   }
 }
