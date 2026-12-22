@@ -113,7 +113,14 @@ begin
          -- club website: PUBLISHED content of an ENABLED site of exactly the given club
          -- (tests/db/site.sql proves drafts, working copies and other clubs never leak)
          'site_is_live', 'site_public_settings', 'site_public_page', 'site_public_pages',
-         'site_public_posts', 'site_public_post', 'site_public_redirect')
+         'site_public_posts', 'site_public_post', 'site_public_redirect',
+         -- memoised RLS helpers captured from production (20250420108400, SEC-03): used
+         -- by policies that apply to anon; keyed on auth.uid() / current_org_id(), so
+         -- they return an empty array without a signed-in user (tests/db/prod_drift_capture.sql)
+         'my_coach_team_ids', 'my_coach_program_ids', 'my_coached_athlete_ids',
+         'my_guarded_athlete_ids', 'my_guarded_family_ids', 'my_guardian_program_ids',
+         'my_guardian_team_ids', 'my_viewer_session_ids', 'my_linked_athlete_ids',
+         'my_readable_event_ids')
   loop
     perform rt.ok(false, 'anon has EXECUTE on SECURITY DEFINER ' || r.sig || ' (not on the allowlist)');
     n := n + 1;

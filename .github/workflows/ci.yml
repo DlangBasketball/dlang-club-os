@@ -1,9 +1,12 @@
 name: CI
 
-# Quality gate (TESTING_AND_LAUNCH_PLAN.md §2):
-#   lint → typecheck → unit → DB integration (migrations + RLS + tenant isolation) → build
-# plus a non-blocking dependency audit and a secret scan. Block merges on red
-# by marking the "quality gate" check as required in branch protection.
+# Quality gate (TESTING_AND_LAUNCH_PLAN.md §2, mission prompt §2 "Definition of done"):
+#   typecheck · lint · unit (vitest) · payments · i18n --strict
+#   → DB integration (all migrations + seeds + RLS / tenant-isolation suites on postgres:16)
+#   → production build with dummy PUBLIC env vars only (no secrets in CI)
+# plus a report-only dependency audit (known findings: docs/ops/branch-protection.md)
+# and a secret scan. Block merges on red by marking the "quality gate" check as
+# required on main (click path: docs/ops/branch-protection.md).
 
 on:
   push:
@@ -23,10 +26,10 @@ permissions:
 env:
   NODE_VERSION: "22"
   NEXT_TELEMETRY_DISABLED: "1"
-  # Dummy, non-secret values so `next build` and the e2e server can start.
+  # Dummy, non-secret PUBLIC values so `next build` and the e2e server can
+  # start. CI never receives real keys: no secrets.* except GITHUB_TOKEN below.
   NEXT_PUBLIC_SUPABASE_URL: "https://placeholder.supabase.co"
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder-anon-key"
-  SUPABASE_SERVICE_ROLE_KEY: "placeholder-server-key"
   NEXT_PUBLIC_SITE_URL: "http://localhost:3100"
 
 jobs:
@@ -41,16 +44,16 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
       - name: Lint
         run: npm run lint
-      - name: Typecheck
-        run: npm run typecheck
       - name: Unit tests
-        run: npm run test:unit
+        run: npx vitest run
       - name: Payments tests
         run: npm run test:payments
-      - name: Translation check
-        run: npm run i18n:check -- --strict
+      - name: Translation check (0 errors, 0 warnings)
+        run: node --no-warnings scripts/i18n-check.mjs --strict
 
   db:
     name: DB integration (migrations · RLS · tenant isolation · money logic)
@@ -74,10 +77,14 @@ jobs:
       PGPORT: "5432"
       PGUSER: postgres
       PGPASSWORD: postgres
+      # every migration must also apply to an EMPTY database (fresh tenant project)
+      EMPTY_DB_CHECK: strict
     steps:
       - uses: actions/checkout@v4
       - name: Ensure psql client
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Wait for Postgres
+        run: pg_isready -t 60
       - name: Migrations + seeds + SQL suites
         run: bash scripts/db-test.sh
       - name: List tracked known findings (XFAIL)
@@ -112,8 +119,12 @@ jobs:
           test "${{ needs.db.result }}" = success
           test "${{ needs.build.result }}" = success
 
+  # Report-only for now: one known high finding (zod < 4.6.6, GHSA-mrhx-c7xc-m3w5,
+  # fix needs the zod 4 major upgrade; tracked in docs/ops/branch-protection.md).
+  # Make it blocking (drop continue-on-error, add to quality-gate needs) once
+  # `npm audit --omit=dev --audit-level=high` exits 0.
   audit:
-    name: npm audit (non-blocking)
+    name: npm audit (report only)
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 10
@@ -122,8 +133,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: npm
       - name: npm audit (production deps, high+)
-        run: npm audit --omit=dev --audit-level=high
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high | tee audit.txt
+          rc=${PIPESTATUS[0]}
+          { echo "### npm audit --omit=dev --audit-level=high (exit $rc)"; echo '```'; tail -40 audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - name: npm audit (all deps, report only)
         if: always()
         run: npm audit || true
@@ -161,6 +178,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Playwright
+        env:
+          # placeholder, not a key: lets server code that requires the variable start
+          SUPABASE_SERVICE_ROLE_KEY: "placeholder-server-key"
         run: npm run test:e2e -- --project=chromium-desktop --project=chromium-mobile
       - uses: actions/upload-artifact@v4
         if: failure()
