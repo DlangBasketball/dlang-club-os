@@ -1,12 +1,12 @@
 -- Rollback of 20250420108500_entity_payment_routing.sql (production).
--- Single transaction. Restores billing_entity_snapshot_of() to the live
--- production definition captured 2026-12-22 (md5 of pg_get_functiondef:
--- 2a9690c6f543ba89d4a540c07b8020ad) and removes everything the migration added.
+-- Transaction-free: run it inside one transaction (`psql -1 -f`, alone or
+-- combined with the other rollback files of the release, newest first).
+-- Restores billing_entity_snapshot_of() to the live production definition
+-- captured 2026-12-22 (md5 of pg_get_functiondef: 2a9690c6f543ba89d4a540c07b8020ad)
+-- and removes everything the migration added.
 -- Data: nothing to restore. Snapshots taken in between keep an extra
 -- "accepts_online_payments" key, which older code ignores. PAYMENT_ENTITY_MISMATCH
 -- review flags stay (they are information only); resolve or delete them by hand.
-begin;
-
 drop trigger if exists trg_billing_entities_online_guard on public.billing_entities;
 drop trigger if exists trg_invoice_checkout_sessions_route on public.invoice_checkout_sessions;
 drop trigger if exists trg_payments_entity_route_flag on public.payments;
@@ -32,7 +32,6 @@ AS $function$
     from public.billing_entities e where e.id = p_entity
 $function$;
 
-commit;
 -- NOTE: the code of this release calls public.invoice_online_account(). After
 -- this rollback, revert the code too; otherwise the lookup fails closed and NO
 -- invoice can be paid by card / TWINT (bank / QR-bill keeps working).

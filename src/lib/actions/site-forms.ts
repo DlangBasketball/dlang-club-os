@@ -14,7 +14,7 @@ import { createRateLimiter } from "@/lib/website/rate-limit";
 import { websiteDb } from "@/lib/website/server";
 import { getRequestSite } from "@/lib/site/server";
 import { isLanguageTag, uiCatalogFor } from "@/lib/site/languages";
-import { leadInterestFor, looksLikeSpam, siteFormSchema, SITE_FORM_LIMITS, type SiteFormInput } from "@/lib/site/forms";
+import { leadInterestFor, looksLikeSpam, siteFormLimiterKey, siteFormSchema, SITE_FORM_LIMITS, type SiteFormInput } from "@/lib/site/forms";
 
 /**
  * Public site forms. The club is resolved from the request host only (the
@@ -28,6 +28,8 @@ import { leadInterestFor, looksLikeSpam, siteFormSchema, SITE_FORM_LIMITS, type 
 export type SiteFormResult = { ok: true; message: string } | { ok: false; error: string };
 
 const limiter = createRateLimiter({ limit: SITE_FORM_LIMITS.perIp10Min, windowMs: 10 * 60_000 });
+// Requests without a trusted IP: one shared, smaller bucket per club.
+const noIpLimiter = createRateLimiter({ limit: SITE_FORM_LIMITS.noIp10Min, windowMs: 10 * 60_000 });
 
 export async function submitSiteForm(input: SiteFormInput): Promise<SiteFormResult> {
   const lang = typeof input?.lang === "string" && isLanguageTag(input.lang) ? input.lang : "en";
@@ -44,7 +46,8 @@ export async function submitSiteForm(input: SiteFormInput): Promise<SiteFormResu
 
   const hdrs = await headers();
   const ip = clientIpFrom((n) => hdrs.get(n));
-  if (!limiter.check(`${site.orgId}:${ip}`).ok) return { ok: false, error: t("site.form.errors.rateLimited") };
+  const bucket = siteFormLimiterKey(site.orgId, ip);
+  if (!(bucket.noIp ? noIpLimiter : limiter).check(bucket.key).ok) return { ok: false, error: t("site.form.errors.rateLimited") };
   const secret = env.contactFormSecret();
   const ipHash = hashClientIp(ip, site.orgId, secret);
   const db = websiteDb();
@@ -69,7 +72,7 @@ export async function submitSiteForm(input: SiteFormInput): Promise<SiteFormResu
     const interest = leadInterestFor(v.kind);
     const { data: leadId, error: leadErr } = await db.rpc("contact_lead_submit", {
       p_org: site.orgId, p_name: v.name, p_email: v.email, p_phone: v.phone ?? null, p_message: v.message, p_interest: interest,
-      p_consent: true, p_source: `site:${v.pagePath ?? "/"}`.slice(0, 200), p_locale: lang.slice(0, 10), p_ip_hash: null, p_program: null,
+      p_consent: true, p_source: `site:${v.pagePath ?? "/"}`.slice(0, 200), p_locale: lang.slice(0, 10), p_ip_hash: ipHash, p_program: null,
     });
     if (leadErr || !leadId) {
       logError("site.form.lead", leadErr);

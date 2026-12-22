@@ -10,7 +10,8 @@ import { orgReturnOrigin } from "@/lib/tenant/return-origin";
 import { platformFallbackAllowed } from "@/lib/payments/connect-policy";
 import { routeProfile } from "@/lib/payments/entity-routing";
 import {
-  blocksNewCheckout, checkoutExpiresAt, checkoutIdempotencyKey, payerTag, planCheckout, type StoredSession,
+  MAX_CHECKOUT_ATTEMPTS, blocksNewCheckout, checkoutExpiresAt, checkoutIdempotencyKey, payerTag, planCheckout,
+  wasIdempotentReplay, type StoredSession,
 } from "@/lib/payments/checkout-reuse";
 
 /**
@@ -185,11 +186,15 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
   // Every stored open session is checked at Stripe (the source of truth).
   const toCheck = plan.kind === "reuse" ? [plan.session, ...plan.expire] : plan.expire;
   let reusable: string | null = null;
+  // Sessions known not to be payable any more (a create that returns one of
+  // these was replayed from Stripe's idempotency cache).
+  const dead = new Set<string>();
   for (const row of toCheck) {
     let live: Stripe.Checkout.Session | null = null;
     try { live = await stripe.checkout.sessions.retrieve(row.stripe_session_id, opts); } catch { live = null; }
-    if (!live || live.status === "expired") { await markStatus(row.stripe_session_id, "expired"); continue; }
+    if (!live || live.status === "expired") { dead.add(row.stripe_session_id); await markStatus(row.stripe_session_id, "expired"); continue; }
     if (live.status === "complete") {
+      dead.add(row.stripe_session_id);
       await markStatus(row.stripe_session_id, "complete");
       if (blocksNewCheckout(live, amountMinor, now)) throw new CheckoutRefused("PAYMENT_IN_PROGRESS");
       continue;
@@ -197,6 +202,7 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
     if (plan.kind === "reuse" && row === plan.session && live.url) { reusable = live.url; continue; }
     try {
       await stripe.checkout.sessions.expire(row.stripe_session_id, {}, opts);
+      dead.add(row.stripe_session_id);
       await markStatus(row.stripe_session_id, "expired");
     } catch (err) {
       // Completed in the meantime: never open a second payable session.
@@ -256,6 +262,7 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
       url: session.url, status: "open", expires_at: new Date((session.expires_at ?? checkoutExpiresAt(now)) * 1000).toISOString(),
     }, { onConflict: "stripe_session_id", ignoreDuplicates: true });
     if (!error) return session.url;
+    dead.add(session.id);
     try {
       await stripe.checkout.sessions.expire(session.id, {}, opts);
     } catch (err) {
@@ -267,22 +274,41 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
     throw new Error("Could not record the checkout session");
   };
 
+  // SF-3: create with the numbered key; if Stripe replays a session that is no
+  // longer open (expired by remember() or by the loop above, possibly in an
+  // earlier request), move on to the next attempt number. The numbering is
+  // deterministic, so concurrent clicks still share one session (PAY-10).
+  const createLive = async (params: Stripe.Checkout.SessionCreateParams, variant: "types" | "auto"): Promise<Stripe.Checkout.Session> => {
+    for (let attempt = 0; attempt < MAX_CHECKOUT_ATTEMPTS; attempt++) {
+      const created = await stripe.checkout.sessions.create(params, connectOptions(profile, checkoutIdempotencyKey(req, variant, payer, attempt)));
+      if (!dead.has(created.id) && !wasIdempotentReplay(created)) return created;
+      let live: Stripe.Checkout.Session | null = null;
+      try { live = await stripe.checkout.sessions.retrieve(created.id, opts); } catch { live = null; }
+      if (live && live.status === "open" && live.url && !dead.has(created.id)) return live;
+      dead.add(created.id);
+      if (live?.status === "complete") {
+        await markStatus(created.id, "complete");
+        if (blocksNewCheckout(live, amountMinor, now)) throw new CheckoutRefused("PAYMENT_IN_PROGRESS");
+      } else {
+        await markStatus(created.id, "expired");
+      }
+    }
+    throw new Error("Could not start checkout");
+  };
+
   const types = stripeMethodTypes(input.methods);
   if (types.length) {
     let explicit: Stripe.Checkout.Session | null = null;
     try {
-      explicit = await stripe.checkout.sessions.create(
-        { ...base, payment_method_types: types },
-        connectOptions(profile, checkoutIdempotencyKey(req, "types", payer)),
-      );
+      explicit = await createLive({ ...base, payment_method_types: types }, "types");
     } catch (err) {
+      if (err instanceof CheckoutRefused) throw err;
       console.warn("[stripe] explicit payment_method_types rejected, using automatic methods:", (err as Error).message);
     }
     // Outside the try: a refused or failed store is fatal, never a reason to open a second session.
     if (explicit?.url) return remember(explicit);
   }
-  const s = await stripe.checkout.sessions.create(base, connectOptions(profile, checkoutIdempotencyKey(req, "auto", payer)));
-  return remember(s);
+  return remember(await createLive(base, "auto"));
 }
 
 /**

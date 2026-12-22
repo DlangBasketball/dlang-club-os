@@ -1,5 +1,7 @@
 -- Rollback of 20250420108900_payment_routing_hardening.sql (production).
--- Single transaction. Restores the five functions it replaced:
+-- Transaction-free: run it inside one transaction (`psql -1 -f`, alone or
+-- combined with the other rollback files of the release, newest first).
+-- Restores the five functions it replaced:
 --   invoice_online_account, billing_entities_online_guard,
 --   payments_entity_route_flag  -> bodies of 20250420108500;
 --   plans_cron_work, autopay_begin_charge -> bodies of 20250420101000.
@@ -12,7 +14,6 @@
 -- refusing autopay / checkout for bank-only invoices (it re-checks the route),
 -- so a schema-only rollback is still safe; a code-only rollback is not
 -- recommended (autopay would rely on SQL alone).
-begin;
 
 create or replace function public.invoice_online_account(p_invoice uuid, p_org uuid)
 returns text language sql stable security definer set search_path = public as $$
@@ -188,4 +189,3 @@ begin
 end;
 $$;
 
-commit;

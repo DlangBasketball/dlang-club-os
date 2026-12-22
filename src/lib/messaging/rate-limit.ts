@@ -12,17 +12,24 @@ import { isIP } from "node:net";
  * secret, so the hash cannot be reversed or linked across clubs.
  */
 
-export const LEAD_LIMITS = { perIp10Min: 3, perIpDay: 10, perOrgHour: 100 } as const;
+export const LEAD_LIMITS = { perIp10Min: 3, perIpDay: 10, perOrgHour: 100, noIp10Min: 3, noIpDay: 10 } as const;
 
 /** Submissions faster than this (ms after the form rendered) count as bots. */
 export const MIN_FILL_MS = 2500;
 
-export type LeadCounts = { ipLast10Min: number; ipLastDay: number; orgLastHour: number };
+/**
+ * Counts for one request. With an IP hash, `ipLast10Min` / `ipLastDay` count
+ * that hash's leads; without one (`noIp: true`) they count the club's shared
+ * no-IP bucket (leads stored with no hash), which has its own small limits.
+ */
+export type LeadCounts = { ipLast10Min: number; ipLastDay: number; orgLastHour: number; noIp?: boolean };
 export type RateDecision = { allowed: true } | { allowed: false; reason: "ip_burst" | "ip_daily" | "club_hourly" };
 
 export function leadRateDecision(c: LeadCounts, limits: typeof LEAD_LIMITS = LEAD_LIMITS): RateDecision {
-  if (c.ipLast10Min >= limits.perIp10Min) return { allowed: false, reason: "ip_burst" };
-  if (c.ipLastDay >= limits.perIpDay) return { allowed: false, reason: "ip_daily" };
+  const burst = c.noIp ? limits.noIp10Min : limits.perIp10Min;
+  const daily = c.noIp ? limits.noIpDay : limits.perIpDay;
+  if (c.ipLast10Min >= burst) return { allowed: false, reason: "ip_burst" };
+  if (c.ipLastDay >= daily) return { allowed: false, reason: "ip_daily" };
   if (c.orgLastHour >= limits.perOrgHour) return { allowed: false, reason: "club_hourly" };
   return { allowed: true };
 }

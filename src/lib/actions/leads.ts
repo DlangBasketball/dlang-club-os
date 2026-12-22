@@ -22,8 +22,8 @@ import { contactFormSchema, leadReplySchema, leadStatusSchema, messagingErrorKey
  * New contacts ("Questions? Contact us"). The public form never names its
  * club: the org is resolved on the server from the request host (or the
  * page's slug, which must match the host's club), the honeypot and fill-time
- * trap drop bots silently, and the per-IP-hash / per-club rate limit is
- * checked here and again inside contact_lead_submit(). Admin actions work on
+ * trap drop bots silently, and the per-IP-hash (or shared no-IP) / per-club
+ * rate limit is checked here and again inside contact_lead_submit(). Admin actions work on
  * the signed-in admin's own club only (RLS: contact_leads is admin-only).
  */
 
@@ -57,12 +57,18 @@ export async function submitContactForm(input: ContactFormInput): Promise<Action
   const ipHash = hashClientIp(ip, orgId, secret);
   const now = Date.now();
   const iso = (ms: number) => new Date(now - ms).toISOString();
+  // Without an IP hash the request counts against the club's shared no-IP
+  // bucket (rows stored with no hash), never against nothing.
+  const bucket = (sinceMs: number) => {
+    const q = admin.from("contact_leads").select("id", { count: "exact", head: true }).eq("org_id", orgId).gte("created_at", iso(sinceMs));
+    return ipHash ? q.eq("ip_hash", ipHash) : q.is("ip_hash", null);
+  };
   const [ip10, ipDay, orgHour] = await Promise.all([
-    ipHash ? admin.from("contact_leads").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("ip_hash", ipHash).gte("created_at", iso(10 * 60_000)) : Promise.resolve({ count: 0 }),
-    ipHash ? admin.from("contact_leads").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("ip_hash", ipHash).gte("created_at", iso(24 * 3600_000)) : Promise.resolve({ count: 0 }),
+    bucket(10 * 60_000),
+    bucket(24 * 3600_000),
     admin.from("contact_leads").select("id", { count: "exact", head: true }).eq("org_id", orgId).gte("created_at", iso(3600_000)),
   ]);
-  const decision = leadRateDecision({ ipLast10Min: ip10.count ?? 0, ipLastDay: ipDay.count ?? 0, orgLastHour: orgHour.count ?? 0 });
+  const decision = leadRateDecision({ ipLast10Min: ip10.count ?? 0, ipLastDay: ipDay.count ?? 0, orgLastHour: orgHour.count ?? 0, noIp: !ipHash });
   if (!decision.allowed) return { ok: false, error: t("messaging.errors.rateLimited") };
 
   const { data: leadId, error } = await admin.rpc("contact_lead_submit", {

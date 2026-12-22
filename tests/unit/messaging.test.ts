@@ -105,7 +105,7 @@ describe("rate limiting for the public contact form", () => {
     expect(leadRateDecision({ ipLast10Min: 0, ipLastDay: 0, orgLastHour: LEAD_LIMITS.perOrgHour })).toEqual({ allowed: false, reason: "club_hourly" });
   });
   it("matches the database limits (public.contact_lead_limits)", () => {
-    expect(LEAD_LIMITS).toEqual({ perIp10Min: 3, perIpDay: 10, perOrgHour: 100 });
+    expect(LEAD_LIMITS).toEqual({ perIp10Min: 3, perIpDay: 10, perOrgHour: 100, noIp10Min: 3, noIpDay: 10 });
   });
   it("hashes the IP per club with a secret and never returns the IP", () => {
     const h1 = hashClientIp("203.0.113.7", "org-a", "s3cret");

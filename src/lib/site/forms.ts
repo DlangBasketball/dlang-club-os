@@ -14,7 +14,21 @@ import { FORM_KINDS, type FormKind } from "./blocks";
 
 export const HONEYPOT_FIELD = "website_url";
 export const MIN_FILL_MS = 2_500;
-export const SITE_FORM_LIMITS = { perIp10Min: 5, perIpDay: 20, perOrgHour: 200 } as const;
+export const SITE_FORM_LIMITS = { perIp10Min: 5, perIpDay: 20, perOrgHour: 200, noIp10Min: 3 } as const;
+
+/** In-memory limiter bucket for requests without a trusted client IP. */
+export const SITE_FORM_NO_IP_BUCKET = "no-ip";
+
+/**
+ * In-memory limiter key: per club and client IP. Requests without a trusted
+ * IP all share ONE small bucket per club (they are never unlimited and never
+ * collide with a real address).
+ */
+export function siteFormLimiterKey(orgId: string, ip: string | null | undefined): { key: string; noIp: boolean } {
+  const trimmed = typeof ip === "string" ? ip.trim() : "";
+  if (!trimmed) return { key: `${orgId}:${SITE_FORM_NO_IP_BUCKET}`, noIp: true };
+  return { key: `${orgId}:ip:${trimmed}`, noIp: false };
+}
 
 export const siteFormSchema = z.object({
   kind: z.enum(FORM_KINDS),

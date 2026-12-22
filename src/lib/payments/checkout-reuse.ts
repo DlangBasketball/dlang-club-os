@@ -12,7 +12,12 @@
  *   * nothing is created when nothing is due;
  *   * Stripe create calls carry an idempotency key per invoice + instalment +
  *     amount + currency + 30-minute window, so concurrent clicks get the
- *     same session.
+ *     same session;
+ *   * a create that Stripe REPLAYS (same key) is checked at Stripe: if that
+ *     session was expired meanwhile (e.g. its row could not be stored), the
+ *     next attempt uses a fresh key (attempt suffix), so a retry never hands
+ *     out an expired URL. Attempts are numbered, not random, so concurrent
+ *     clicks still converge on one session.
  */
 export const SESSION_TTL_MS = 60 * 60 * 1000; // Stripe allows 30 min - 24 h
 export const REUSE_MARGIN_MS = 10 * 60 * 1000;
@@ -81,9 +86,23 @@ export function blocksNewCheckout(
  * hash of the payer email) is part of the key and expires_at is fixed per
  * window (checkoutExpiresAt).
  */
-export function checkoutIdempotencyKey(r: Omit<CheckoutRequest, "accountId">, variant: "types" | "auto", payer = ""): string {
+export function checkoutIdempotencyKey(
+  r: Omit<CheckoutRequest, "accountId">, variant: "types" | "auto", payer = "", attempt = 0,
+): string {
   const window = Math.floor(r.now / KEY_WINDOW_MS);
-  return `cs-${r.invoiceId}-${r.installmentId ?? "full"}-${r.amountMinor}-${r.currency.toUpperCase()}-${window}-${variant}${payer ? `-${payer}` : ""}`;
+  const n = Number.isInteger(attempt) && attempt > 0 ? `-a${attempt}` : "";
+  return `cs-${r.invoiceId}-${r.installmentId ?? "full"}-${r.amountMinor}-${r.currency.toUpperCase()}-${window}-${variant}${payer ? `-${payer}` : ""}${n}`;
+}
+
+/** Fresh keys tried per create before giving up (each one only after the previous key's session proved dead). */
+export const MAX_CHECKOUT_ATTEMPTS = 5;
+
+/** True when Stripe answered a create from its idempotency cache (the body is the ORIGINAL response, so its status may be stale). */
+export function wasIdempotentReplay(s: { lastResponse?: { headers?: Record<string, string | string[] | undefined> } | null }): boolean {
+  const h = s.lastResponse?.headers;
+  if (!h) return false;
+  const v = h["idempotent-replayed"] ?? h["Idempotent-Replayed"];
+  return (Array.isArray(v) ? v[0] : v)?.toString().toLowerCase() === "true";
 }
 
 /** expires_at for Stripe (unix seconds): end of the current 30-minute key window + 1 h (60-90 min from now). */

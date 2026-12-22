@@ -1,7 +1,8 @@
 -- Rollback for 20250420108800_harden_captured_objects.sql (SEC-03 hardening).
 -- Restores grants, policies, triggers and function bodies EXACTLY as captured
 -- from production in 20250420108400_capture_prod_drift.sql (2026-12-22).
--- Run in one transaction: begin; set lock_timeout = '5s'; \i this file; commit;
+-- Transaction-free: run it inside one transaction (`psql -1 -f`, or
+-- begin; set local lock_timeout = '5s'; \i this file; commit;).
 -- No data is touched (audit rows written while the hardening was live stay).
 
 -- 6. my_*_ids() helpers: anon EXECUTE back, the 99 policies back TO public.
