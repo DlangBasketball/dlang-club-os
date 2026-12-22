@@ -323,3 +323,6 @@ Prerequisites: N02, N03 and the Stripe test keys done by you; D1 and D5 answered
 
 - When a player turns 18, guardians lose access to the player's coach conversations, **including messages sent before 18**.
 - Admins may add a child's player login and confirm the guardian's approval on the parent's behalf when the parent has trouble doing it. The admin records which guardian confirmed, how, and when; the guardian is notified and can pause access. (US under-13 still needs the guardian's own action, COPPA.)
+- Parents approve each player request on its own (camp yes, training no), or give the child standing permission to book and pay in the app.
+- Players can request private 1-on-1 training with a coach.
+- Players aged 13 and over can book and pay themselves (they have their own bank cards from their parents). Parents get a copy of every booking and can switch this off per child.
