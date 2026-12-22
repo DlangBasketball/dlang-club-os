@@ -41,7 +41,7 @@ export async function loadGuardianAccounts(): Promise<Loaded<C.GuardianPlayerAcc
 }
 
 export async function loadDevices(athleteId: string): Promise<Loaded<C.PlayerDevice[]>> {
-  if (isPlayerAccessMock()) return { ok: true, data: mockDevices(athleteId), error: null };
+  if (isPlayerAccessMock()) return { ok: true, data: await mockDevices(athleteId), error: null };
   return safe(() => data.listPlayerDevices(athleteId));
 }
 
@@ -52,12 +52,12 @@ export async function loadGuardianRequests(): Promise<Loaded<C.GuardianRequest[]
 
 /** Signed-in only; null for an unknown / other-club token (no leak). */
 export async function loadTokenView(token: string): Promise<Loaded<C.PlayerAccountTokenView | null>> {
-  if (isPlayerAccessMock()) return { ok: true, data: mockTokenView(token), error: null };
+  if (isPlayerAccessMock()) return { ok: true, data: await mockTokenView(token), error: null };
   return safe(() => data.getPlayerAccountByToken(token));
 }
 
 export async function loadSettings(): Promise<Loaded<C.PlayerPortalSettings | null>> {
-  if (isPlayerAccessMock()) return { ok: true, data: mockSettings(), error: null };
+  if (isPlayerAccessMock()) return { ok: true, data: await mockSettings(), error: null };
   return safe(() => data.getPlayerPortalSettings());
 }
 

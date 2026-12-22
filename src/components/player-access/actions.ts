@@ -54,7 +54,7 @@ async function run<T>(fn: () => Promise<C.PlayerResult<T>>): Promise<C.PlayerRes
 
 export async function createPairing(athleteId: string): Promise<C.PlayerResult<PairingView>> {
   if (isPlayerAccessMock()) {
-    mockStore().status[athleteId] = "active";
+    (await mockStore()).status[athleteId] = "active";
     return withQr({ ok: true, data: mockPairCode() });
   }
   return withQr(await run(() => A.createPairingCode({ athleteId, acceptConsent: true })));
@@ -67,7 +67,7 @@ export async function inviteByEmail(athleteId: string, email: string): Promise<C
 
 export async function approveAccount(athleteId: string): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
   if (isPlayerAccessMock()) {
-    mockStore().status[athleteId] = "active";
+    (await mockStore()).status[athleteId] = "active";
     return { ok: true, data: { status: "active" } };
   }
   return run(() => A.approvePlayerAccount({ athleteId, acceptConsent: true }));
@@ -75,7 +75,7 @@ export async function approveAccount(athleteId: string): Promise<C.PlayerResult<
 
 export async function approveAccountByToken(token: string): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus; athleteId: string }>> {
   if (isPlayerAccessMock()) {
-    mockStore().status["mock-athlete"] = "active";
+    (await mockStore()).status["mock-athlete"] = "active";
     return { ok: true, data: { status: "active", athleteId: "mock-athlete" } };
   }
   return run(() => A.approvePlayerAccountByToken({ token, acceptConsent: true }));
@@ -83,7 +83,7 @@ export async function approveAccountByToken(token: string): Promise<C.PlayerResu
 
 export async function revokeAccount(athleteId: string, reason: string | null): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
   if (isPlayerAccessMock()) {
-    mockStore().status[athleteId] = "revoked";
+    (await mockStore()).status[athleteId] = "revoked";
     return { ok: true, data: { status: "revoked" } };
   }
   return run(() => A.revokePlayerAccount({ athleteId, reason: reason?.trim() || null }));
@@ -91,7 +91,7 @@ export async function revokeAccount(athleteId: string, reason: string | null): P
 
 export async function signOutDevices(athleteId: string): Promise<C.PlayerResult> {
   if (isPlayerAccessMock()) {
-    mockStore().signedOut[athleteId] = true;
+    (await mockStore()).signedOut[athleteId] = true;
     return { ok: true, data: undefined };
   }
   return run(() => A.signOutPlayerDevices(athleteId));
@@ -99,7 +99,7 @@ export async function signOutDevices(athleteId: string): Promise<C.PlayerResult>
 
 export async function approvePlayerRequest(consentRequestId: string, acceptedKeys: string[]): Promise<C.PlayerResult<C.ApproveRequestResult>> {
   if (isPlayerAccessMock()) {
-    mockStore().requests[consentRequestId] = "accepted";
+    (await mockStore()).requests[consentRequestId] = "accepted";
     return { ok: true, data: { status: "accepted", invoiceIds: [], payPath: "/parent/invoices" } };
   }
   return run(() => A.approveRequest({ consentRequestId, acceptedKeys }));
@@ -113,7 +113,7 @@ export async function approvePlayerRequest(consentRequestId: string, acceptedKey
 export async function declinePlayerRequest(consentRequestId: string, note: string | null): Promise<C.PlayerResult> {
   void note;
   if (isPlayerAccessMock()) {
-    mockStore().requests[consentRequestId] = "declined";
+    (await mockStore()).requests[consentRequestId] = "declined";
     return { ok: true, data: undefined };
   }
   return run(() => A.declineRequest(consentRequestId));
@@ -121,7 +121,7 @@ export async function declinePlayerRequest(consentRequestId: string, note: strin
 
 export async function savePlayerPortalSettings(input: C.PlayerPortalSettingsInput): Promise<C.PlayerResult<C.PlayerPortalSettings>> {
   if (isPlayerAccessMock()) {
-    const s = mockStore();
+    const s = await mockStore();
     const floor = s.settings?.approvalAgeFloor ?? 0;
     if (input.approvalAge < floor) {
       const t = await getTranslations();

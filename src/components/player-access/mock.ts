@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { getMyAthletes } from "@/lib/participants/my-athletes";
 import { getI18n } from "@/lib/i18n/server";
 import type * as C from "@/lib/player/contract";
@@ -23,19 +24,22 @@ type Store = {
   settings: C.PlayerPortalSettings | null;
   signedOut: Record<string, boolean>;
 };
-const g = globalThis as unknown as { __playerAccessMock?: Store };
-export function mockStore(): Store {
-  g.__playerAccessMock ??= { status: {}, requests: {}, settings: null, signedOut: {} };
-  return g.__playerAccessMock;
+const g = globalThis as unknown as { __playerAccessMock?: Record<string, Store> };
+/** In-memory state, one per UI language so FR and EN e2e runs start from the same fixtures. */
+export async function mockStore(): Promise<Store> {
+  const scope = (await cookies()).get("locale")?.value ?? "default";
+  g.__playerAccessMock ??= {};
+  g.__playerAccessMock[scope] ??= { status: {}, requests: {}, settings: null, signedOut: {} };
+  return g.__playerAccessMock[scope];
 }
 
 const iso = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 export async function mockAccounts(): Promise<C.GuardianPlayerAccount[]> {
   const kids = (await getMyAthletes()).filter((a) => a.kind === "child");
-  const s = mockStore();
+  const s = await mockStore();
   return kids.map((a, i) => {
-    const initial: C.GuardianPlayerAccount["status"] = i === 0 ? "pending" : i === 1 ? "active" : "none";
+    const initial: C.GuardianPlayerAccount["status"] = i === 0 ? "pending" : i === 1 ? "none" : "active";
     const status = s.status[a.id] ?? initial;
     return {
       athleteId: a.id,
@@ -52,8 +56,8 @@ export async function mockAccounts(): Promise<C.GuardianPlayerAccount[]> {
   });
 }
 
-export function mockDevices(athleteId: string): C.PlayerDevice[] {
-  const s = mockStore();
+export async function mockDevices(athleteId: string): Promise<C.PlayerDevice[]> {
+  const s = await mockStore();
   if (s.signedOut[athleteId] || s.status[athleteId] === "revoked") return [];
   return [{ id: `mock-session-${athleteId.slice(0, 4)}`, createdAt: iso(-3 * 86_400_000), lastSeenAt: iso(-3_600_000), userAgent: "Mobile Safari" }];
 }
@@ -61,7 +65,7 @@ export function mockDevices(athleteId: string): C.PlayerDevice[] {
 export async function mockRequests(): Promise<C.GuardianRequest[]> {
   const kids = (await getMyAthletes()).filter((a) => a.kind === "child");
   const { ctx } = await getI18n();
-  const s = mockStore();
+  const s = await mockStore();
   if (!kids.length) return [];
   const a = kids[0];
   const b = kids[1] ?? kids[0];
@@ -81,9 +85,9 @@ export async function mockRequests(): Promise<C.GuardianRequest[]> {
   ];
 }
 
-export function mockTokenView(token: string): C.PlayerAccountTokenView | null {
+export async function mockTokenView(token: string): Promise<C.PlayerAccountTokenView | null> {
   if (!token.startsWith("mock")) return null;
-  const s = mockStore();
+  const s = await mockStore();
   const id = "mock-athlete";
   const initial = token.startsWith("mock-notice") ? "active" : "pending";
   const st = s.status[id] ?? initial;
@@ -94,8 +98,8 @@ export function mockTokenView(token: string): C.PlayerAccountTokenView | null {
   };
 }
 
-export function mockSettings(): C.PlayerPortalSettings {
-  return mockStore().settings ?? { featureEnabled: true, approvalAgeFloor: 0, ...PLAYER_PORTAL_DEFAULTS };
+export async function mockSettings(): Promise<C.PlayerPortalSettings> {
+  return (await mockStore()).settings ?? { featureEnabled: true, approvalAgeFloor: 0, ...PLAYER_PORTAL_DEFAULTS };
 }
 
 export function mockPairCode(): C.PairingCode {
