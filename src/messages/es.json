@@ -5707,7 +5707,8 @@
       "ONLINE_UNAVAILABLE": "El pago en línea no está disponible en este momento.",
       "generic": "Algo ha salido mal. Inténtalo de nuevo.",
       "invalidInput": "Revisa el formulario.",
-      "AUTOPAY_BANK_ONLY": "El pago automático con tarjeta solo está disponible para los planes que se pagan con tarjeta. Sus planes se pagan por transferencia bancaria o factura QR."
+      "AUTOPAY_BANK_ONLY": "El pago automático con tarjeta solo está disponible para los planes que se pagan con tarjeta. Sus planes se pagan por transferencia bancaria o factura QR.",
+      "SELF_BOOKED_NO_AUTOPAY": "La reserva de un jugador nunca se cobra automáticamente. Crea este plan sin pago automático con tarjeta."
     }
   },
   "media": {
@@ -13983,7 +13984,7 @@
       "NOT_ALLOWED": "No tienes permiso para hacer esto.",
       "FIELD_NOT_ALLOWED": "Solo puedes cambiar los datos deportivos (altura, peso, posición, camiseta).",
       "SELF_MUST_BE_ADULT": "«Yo mismo» es para adultos (18 años o más en la fecha de la actividad). Añade a un menor como hijo de la familia.",
-      "REVIEW_REQUIRED": "Este cambio afecta a una inscripción del club y debe revisarlo el club.",
+      "REVIEW_REQUIRED": "Este cambio afecta a una inscripción del club o a un acceso de jugador y debe revisarlo el club.",
       "INVALID_DECISION": "Esta decisión no es válida.",
       "INVALID_RELATION": "Elige tu relación con el participante.",
       "NO_MATCH": "No encontramos un perfil coincidente. Revisa los datos o añade al menor.",
@@ -16734,7 +16735,7 @@
     },
     "child": {
       "title": "App de jugador de {child}",
-      "intro": "Dale a {child} su propio acceso en el teléfono: horarios, convocatorias, solicitudes y mensajes con los entrenadores. Sin dinero ni datos médicos.",
+      "intro": "Dale a {child} su propio acceso en el teléfono: horarios, convocatorias, reservas y mensajes con los entrenadores. Abajo decides si {child} puede reservar y pagar en la app; recibes una copia de cada reserva. Sin datos médicos.",
       "back": "Volver a {child}",
       "statusTitle": "Cuenta",
       "noAccount": "{child} todavía no tiene cuenta de jugador.",
@@ -17123,7 +17124,8 @@
         "offByMe": "Usted la desactivó. Solo usted puede volver a activarla.",
         "defaultOn": "Activada por defecto desde los {age} años.",
         "defaultOff": "Desactivada por defecto antes de los {age} años. Puede activarla.",
-        "on": "Activada por un progenitor."
+        "on": "Activada por un progenitor.",
+        "noGuardian": "La reserva en la app empieza 24 horas después de que un progenitor se una a la familia. Hasta entonces, las reservas de {child} llegan a un progenitor como solicitudes."
       },
       "limitLabel": "Límite mensual ({currency})",
       "limitNone": "Sin límite",
@@ -17440,7 +17442,8 @@
         "bookedTraining": "Reservado. El entrenador confirma la hora.",
         "askedLimit": "Supera tu límite mensual.",
         "askedConsents": "Primero hace falta un formulario que solo tu madre o padre puede rellenar; tu plaza está reservada.",
-        "askedOff": "La reserva en la app está desactivada para ti."
+        "askedOff": "La reserva en la app está desactivada para ti.",
+        "askedNoGuardian": "Primero un progenitor debe estar vinculado a tu cuenta; tu plaza está reservada."
       }
     }
   }

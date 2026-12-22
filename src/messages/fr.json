@@ -5707,7 +5707,8 @@
       "ONLINE_UNAVAILABLE": "Le paiement en ligne n'est pas disponible pour le moment.",
       "generic": "Une erreur est survenue. Veuillez réessayer.",
       "invalidInput": "Veuillez vérifier le formulaire.",
-      "AUTOPAY_BANK_ONLY": "Le paiement automatique par carte n'est disponible que pour les plans payables par carte. Vos plans se paient par virement bancaire ou QR-facture."
+      "AUTOPAY_BANK_ONLY": "Le paiement automatique par carte n'est disponible que pour les plans payables par carte. Vos plans se paient par virement bancaire ou QR-facture.",
+      "SELF_BOOKED_NO_AUTOPAY": "La réservation d'un joueur n'est jamais débitée automatiquement. Créez ce plan sans paiement automatique par carte."
     }
   },
   "media": {
@@ -13983,7 +13984,7 @@
       "NOT_ALLOWED": "Vous n'êtes pas autorisé à effectuer cette action.",
       "FIELD_NOT_ALLOWED": "Vous ne pouvez modifier que les informations sportives (taille, poids, poste, maillot).",
       "SELF_MUST_BE_ADULT": "« Moi-même » est réservé aux adultes (18 ans ou plus à la date de l'activité). Ajoutez un mineur comme enfant de la famille.",
-      "REVIEW_REQUIRED": "Cette modification concerne une inscription au club et doit être vérifiée par le club.",
+      "REVIEW_REQUIRED": "Cette modification concerne une inscription au club ou un accès joueur et doit être vérifiée par le club.",
       "INVALID_DECISION": "Cette décision n'est pas valide.",
       "INVALID_RELATION": "Choisissez votre lien avec le participant.",
       "NO_MATCH": "Aucun profil correspondant. Vérifiez les informations ou ajoutez l'enfant.",
@@ -16734,7 +16735,7 @@
     },
     "child": {
       "title": "App joueur de {child}",
-      "intro": "Donnez à {child} son propre accès sur son téléphone : horaires, présences, demandes et messages avec les coachs. Pas d'argent ni de données médicales.",
+      "intro": "Donnez à {child} son propre accès sur son téléphone : horaires, présences, réservations et messages avec les coachs. Ci-dessous, vous décidez si {child} peut réserver et payer dans l'app ; vous recevez une copie de chaque réservation. Aucune donnée médicale.",
       "back": "Retour à {child}",
       "statusTitle": "Compte",
       "noAccount": "{child} n'a pas encore de compte joueur.",
@@ -17123,7 +17124,8 @@
         "offByMe": "Vous l'avez désactivée. Vous seul pouvez la réactiver.",
         "defaultOn": "Activée par défaut dès {age} ans.",
         "defaultOff": "Désactivée par défaut avant {age} ans. Vous pouvez l'activer.",
-        "on": "Activée par un parent."
+        "on": "Activée par un parent.",
+        "noGuardian": "La réservation dans l'app commence 24 heures après l'ajout d'un parent à la famille. D'ici là, les réservations de {child} arrivent à un parent sous forme de demandes."
       },
       "limitLabel": "Limite mensuelle ({currency})",
       "limitNone": "Aucune limite",
@@ -17440,7 +17442,8 @@
         "bookedTraining": "Réservé. Le coach confirme l'horaire.",
         "askedLimit": "C'est au-delà de ta limite mensuelle.",
         "askedConsents": "Un formulaire que seul ton parent peut remplir est d'abord nécessaire ; ta place est réservée.",
-        "askedOff": "La réservation dans l'app est désactivée pour toi."
+        "askedOff": "La réservation dans l'app est désactivée pour toi.",
+        "askedNoGuardian": "Un parent doit d'abord être lié à ton compte ; ta place est réservée."
       }
     }
   }

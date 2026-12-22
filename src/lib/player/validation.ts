@@ -283,7 +283,7 @@ function mapPay(v: unknown): PlayerRequest["pay"] {
   return invoiceId && currency && amount !== null && amount > 0 ? { invoiceId, amount, currency } : null;
 }
 
-const SELF_REASONS: readonly SelfBookingReason[] = ["adult", "club_off", "below_floor", "guardian_on", "guardian_off", "default_on", "default_off", "consents", "limit"];
+const SELF_REASONS: readonly SelfBookingReason[] = ["adult", "club_off", "below_floor", "no_guardian", "guardian_on", "guardian_off", "default_on", "default_off", "consents", "limit"];
 export function selfReason(v: unknown): SelfBookingReason {
   return typeof v === "string" && (SELF_REASONS as readonly string[]).includes(v) ? (v as SelfBookingReason) : "default_off";
 }

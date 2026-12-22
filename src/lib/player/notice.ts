@@ -29,6 +29,30 @@ export function assistedNoticeComplete(recipients: NoticeRecipient[], results: N
   });
 }
 
+/**
+ * Did every recipient get the self-booking copy (109910 outbox)? Same rule
+ * without a token: an address needs a sent e-mail, a login without an
+ * address needs the in-app notice. One result per recipient.
+ */
+export function copyComplete(recipients: Omit<NoticeRecipient, "token">[], results: NoticeResult[]): boolean {
+  if (results.length !== recipients.length) return false;
+  return recipients.every((r, i) => {
+    const res = results[i];
+    if (!res) return false;
+    return r.email ? res.emailOk : Boolean(res.notificationId);
+  });
+}
+
+/** Rows returned by player_self_booked_notices_due; rows without an id or lease are dropped. */
+export type ClaimedCopy = { id: string; orgId: string; requestId: string; claimedAt: string };
+export function parseClaimedCopies(data: unknown): ClaimedCopy[] {
+  const rows = Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
+  return rows.flatMap((r) => {
+    if (typeof r.id !== "string" || typeof r.claimed_at !== "string" || typeof r.org_id !== "string" || typeof r.request_id !== "string") return [];
+    return [{ id: r.id, orgId: r.org_id, requestId: r.request_id, claimedAt: r.claimed_at }];
+  });
+}
+
 export type ClaimedNotice = { id: string; orgId: string; athleteId: string; claimedAt: string; guardianName: string; channel: AssistedChannel };
 
 /** Rows returned by player_assisted_notices_due; rows without an id or lease are dropped. */

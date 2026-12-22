@@ -1,6 +1,6 @@
 {
-  "base": "http://localhost:3111",
-  "at": "2026-12-22T12:32:29.390Z",
+  "base": "http://localhost:3115",
+  "at": "2026-12-22T16:16:57.690Z",
   "results": [
     {
       "ok": true,
@@ -151,12 +151,8 @@
       "msg": "[fr] 12-17: own-email login is active at once"
     },
     {
-      "ok": true,
-      "msg": "[fr] 12-17: cron sends the \"now has a login\" notice to both guardians (cron {\"ok\":true,\"alerts\":0,\"deferred\":0,\"playerNotices\":6}, in-app to 2/2)"
-    },
-    {
-      "ok": true,
-      "msg": "[fr] 12-17: notice marked sent (no double send)"
+      "ok": null,
+      "msg": "[fr] E2E_CRON_SECRET not set: guardian notice not exercised"
     },
     {
       "ok": true,
@@ -192,19 +188,15 @@
     },
     {
       "ok": true,
-      "msg": "[fr] 12-17: an admin can restore (OK:{\"status\": \"active\", \"replayed\": fals)"
+      "msg": "[fr] 12-17: plain admin restore refused, pause kept (ERR:ASSISTED_FORM_REQUIRED)"
     },
     {
       "ok": true,
       "msg": "[en] 12-17: own-email login is active at once"
     },
     {
-      "ok": true,
-      "msg": "[en] 12-17: cron sends the \"now has a login\" notice to both guardians (cron {\"ok\":true,\"alerts\":0,\"deferred\":0,\"playerNotices\":6}, in-app to 2/2)"
-    },
-    {
-      "ok": true,
-      "msg": "[en] 12-17: notice marked sent (no double send)"
+      "ok": null,
+      "msg": "[en] E2E_CRON_SECRET not set: guardian notice not exercised"
     },
     {
       "ok": true,
@@ -240,7 +232,11 @@
     },
     {
       "ok": true,
-      "msg": "[en] 12-17: an admin can restore (OK:{\"status\": \"active\", \"replayed\": fals)"
+      "msg": "[en] 12-17: plain admin restore refused, pause kept (ERR:ASSISTED_FORM_REQUIRED)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] guardian A switches self-booking off for the teen (OK:{\"adult\": false, \"reason\": \"guardian_off\", \"set_at\": \"2026-12-22T16:11:44.587)"
     },
     {
       "ok": true,
@@ -316,6 +312,10 @@
     },
     {
       "ok": true,
+      "msg": "[fr] split: camp (approved) and PT (pending) are separate guardian requests (2|1|1)"
+    },
+    {
+      "ok": true,
       "msg": "[fr] PT: guardian declines with a note"
     },
     {
@@ -325,6 +325,10 @@
     {
       "ok": true,
       "msg": "[fr] PT: the player sees the guardian's note"
+    },
+    {
+      "ok": true,
+      "msg": "[en] guardian A switches self-booking off for the teen (OK:{\"adult\": false, \"reason\": \"guardian_off\", \"set_at\": \"2026-12-22T16:12:32.503)"
     },
     {
       "ok": true,
@@ -400,6 +404,10 @@
     },
     {
       "ok": true,
+      "msg": "[en] split: camp (approved) and PT (pending) are separate guardian requests (2|1|1)"
+    },
+    {
+      "ok": true,
       "msg": "[en] PT: guardian declines with a note"
     },
     {
@@ -424,7 +432,11 @@
     },
     {
       "ok": true,
-      "msg": "[fr] 18+: the PT request goes to the family (1|pending)"
+      "msg": "[fr] 18+: the button says \"Book\", never \"Request\" / \"Ask my parent\" (QA F)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] 18+: held for the family: 4 required form(s) not on file (1|pending)"
     },
     {
       "ok": true,
@@ -448,7 +460,11 @@
     },
     {
       "ok": true,
-      "msg": "[en] 18+: the PT request goes to the family (1|pending)"
+      "msg": "[en] 18+: the button says \"Book\", never \"Request\" / \"Ask my parent\" (QA F)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] 18+: held for the family: 4 required form(s) not on file (1|pending)"
     },
     {
       "ok": true,
@@ -697,6 +713,310 @@
     {
       "ok": true,
       "msg": "[en] switch restored: player_portal_on = true"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: a 14-year-old sees \"Book\" (self-booking on by default from 13)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: booked at once"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: 2 picked days held, as for a parent booking (pending accepted 2)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: invoice on the FAMILY account, never the minor (family)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: invoice = day-pick price, record currency (110.00 CHF)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: nothing charged automatically (payments 0, plans 0)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: the request is accepted by the self-booking rule (no guardian named)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] 1-on-1: the private service lists the coach's bookable times"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] 1-on-1: no other player is named"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] 1-on-1: booked, the coach confirms the time, the family pays (requested|accepted|family)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] 1-on-1: the coach's slot is not offered twice (ERR:COACH_BUSY)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] player sees \"Pay now\" with the amount of his OWN booking only"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] Pay now without Stripe locally: translated message, nothing charged"
+    },
+    {
+      "ok": null,
+      "msg": "[fr] card/TWINT checkout + webhook need staging (Stripe test mode)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] no payment recorded without the checkout"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] pay only own: a family invoice he did not self-book is refused (ERR:NOT_FOUND)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] pay only own: another player cannot pay the teen's booking (ERR:NOT_FOUND)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] both guardians get the self-booking copy in the app (4)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] the copy names the first name only"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] parent inbox: \"Booked by your child\", no decision needed"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: a 14-year-old sees \"Book\" (self-booking on by default from 13)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: booked at once"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: 2 picked days held, as for a parent booking (pending accepted 2)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: invoice on the FAMILY account, never the minor (family)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: invoice = day-pick price, record currency (110.00 CHF)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: nothing charged automatically (payments 0, plans 0)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: the request is accepted by the self-booking rule (no guardian named)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] 1-on-1: the private service lists the coach's bookable times"
+    },
+    {
+      "ok": true,
+      "msg": "[en] 1-on-1: no other player is named"
+    },
+    {
+      "ok": true,
+      "msg": "[en] 1-on-1: booked, the coach confirms the time, the family pays (requested|accepted|family)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] 1-on-1: the coach's slot is not offered twice (ERR:COACH_BUSY)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] player sees \"Pay now\" with the amount of his OWN booking only"
+    },
+    {
+      "ok": true,
+      "msg": "[en] Pay now without Stripe locally: translated message, nothing charged"
+    },
+    {
+      "ok": null,
+      "msg": "[en] card/TWINT checkout + webhook need staging (Stripe test mode)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] no payment recorded without the checkout"
+    },
+    {
+      "ok": true,
+      "msg": "[en] pay only own: a family invoice he did not self-book is refused (ERR:NOT_FOUND)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] pay only own: another player cannot pay the teen's booking (ERR:NOT_FOUND)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] both guardians get the self-booking copy in the app (4)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] the copy names the first name only"
+    },
+    {
+      "ok": true,
+      "msg": "[en] parent inbox: \"Booked by your child\", no decision needed"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] parent child page: \"Allow Tom to book and pay in the app\" is on by default (14)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] guardian B switches it off"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] guardian A sees it off and locked"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] guardian A is told another parent switched it off"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] most protective wins: guardian A cannot switch it back on (ERR:SELF_BOOKING_OFF_BY_OTHER)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] switched off: the teen sees \"Ask my parent\" again"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] admin form: only the guardian who switched it off can be named"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] admin naming guardian A is refused server-side"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] admin + guardian B's confirmation switches it back on (who / how recorded)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] every change is audit-logged"
+    },
+    {
+      "ok": true,
+      "msg": "[en] parent child page: \"Allow Tom to book and pay in the app\" is on by default (14)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] guardian B switches it off"
+    },
+    {
+      "ok": true,
+      "msg": "[en] guardian A sees it off and locked"
+    },
+    {
+      "ok": true,
+      "msg": "[en] guardian A is told another parent switched it off"
+    },
+    {
+      "ok": true,
+      "msg": "[en] most protective wins: guardian A cannot switch it back on (ERR:SELF_BOOKING_OFF_BY_OTHER)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] switched off: the teen sees \"Ask my parent\" again"
+    },
+    {
+      "ok": true,
+      "msg": "[en] admin form: only the guardian who switched it off can be named"
+    },
+    {
+      "ok": true,
+      "msg": "[en] admin naming guardian A is refused server-side"
+    },
+    {
+      "ok": true,
+      "msg": "[en] admin + guardian B's confirmation switches it back on (who / how recorded)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] every change is audit-logged"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] guardian A sets a 100 CHF monthly limit"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] guardian B cannot raise A's limit"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] the teen knows there is a limit, never its amount"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] above the limit: the request goes to the guardians (place held)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] above the limit: pending for a guardian, no invoice yet"
+    },
+    {
+      "ok": true,
+      "msg": "[en] guardian A sets a 100 CHF monthly limit"
+    },
+    {
+      "ok": true,
+      "msg": "[en] guardian B cannot raise A's limit"
+    },
+    {
+      "ok": true,
+      "msg": "[en] the teen knows there is a limit, never its amount"
+    },
+    {
+      "ok": true,
+      "msg": "[en] above the limit: the request goes to the guardians (place held)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] above the limit: pending for a guardian, no invoice yet"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] 18+: camp shows \"Book\""
+    },
+    {
+      "ok": true,
+      "msg": "[fr] forms missing: the place is held, no invoice, the family completes the forms (pending|awaiting|true)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] the player signed nothing"
+    },
+    {
+      "ok": true,
+      "msg": "[en] 18+: camp shows \"Book\""
+    },
+    {
+      "ok": true,
+      "msg": "[en] forms missing: the place is held, no invoice, the family completes the forms (pending|awaiting|true)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] the player signed nothing"
     }
   ]
 }

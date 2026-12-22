@@ -5707,7 +5707,8 @@
       "ONLINE_UNAVAILABLE": "Online payment isn't available right now.",
       "generic": "Something went wrong. Please try again.",
       "invalidInput": "Please check the form.",
-      "AUTOPAY_BANK_ONLY": "Automatic card payment is only available for plans paid by card. Your plans are paid by bank transfer or QR-bill."
+      "AUTOPAY_BANK_ONLY": "Automatic card payment is only available for plans paid by card. Your plans are paid by bank transfer or QR-bill.",
+      "SELF_BOOKED_NO_AUTOPAY": "A player's own booking is never charged automatically. Create this plan without automatic card payment."
     }
   },
   "media": {
@@ -13983,7 +13984,7 @@
       "NOT_ALLOWED": "You are not allowed to do this.",
       "FIELD_NOT_ALLOWED": "You can only change sports details (height, weight, position, jersey).",
       "SELF_MUST_BE_ADULT": "“Myself” is for adults (18 or older on the activity date). Add a minor as a child of the family.",
-      "REVIEW_REQUIRED": "This change affects a club enrolment and must be reviewed by the club.",
+      "REVIEW_REQUIRED": "This change affects a club enrolment or a player login and must be reviewed by the club.",
       "INVALID_DECISION": "This decision is not valid.",
       "INVALID_RELATION": "Choose your relationship to the participant.",
       "NO_MATCH": "We could not find a matching profile. Please check the details or add the child.",
@@ -16734,7 +16735,7 @@
     },
     "child": {
       "title": "{child}'s player app",
-      "intro": "Give {child} their own login on their phone: schedule, RSVPs, requests and messages with coaches. No money and no medical data.",
+      "intro": "Give {child} their own login on their phone: schedule, RSVPs, bookings and messages with coaches. Below you decide whether {child} may book and pay in the app; you get a copy of every booking. No medical data.",
       "back": "Back to {child}",
       "statusTitle": "Account",
       "noAccount": "{child} has no player login yet.",
@@ -17123,7 +17124,8 @@
         "offByMe": "You switched this off. Only you can switch it back on.",
         "defaultOn": "On by default from age {age}.",
         "defaultOff": "Off by default below age {age}. You can switch it on.",
-        "on": "Switched on by a parent."
+        "on": "Switched on by a parent.",
+        "noGuardian": "Booking in the app starts 24 hours after a parent joins the family. Until then, {child}'s bookings come to a parent as requests."
       },
       "limitLabel": "Monthly limit ({currency})",
       "limitNone": "No limit",
@@ -17440,7 +17442,8 @@
         "bookedTraining": "Booked. The coach confirms the time.",
         "askedLimit": "It is above your monthly limit.",
         "askedConsents": "A form only your parent can fill in is needed first; your place is held.",
-        "askedOff": "Booking in the app is switched off for you."
+        "askedOff": "Booking in the app is switched off for you.",
+        "askedNoGuardian": "A parent must be linked to your account first; your place is held."
       }
     }
   }

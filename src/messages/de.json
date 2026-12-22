@@ -5707,7 +5707,8 @@
       "ONLINE_UNAVAILABLE": "Online-Zahlung ist im Moment nicht verfügbar.",
       "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
       "invalidInput": "Bitte prüfen Sie das Formular.",
-      "AUTOPAY_BANK_ONLY": "Die automatische Kartenzahlung ist nur für Pläne verfügbar, die per Karte bezahlt werden. Ihre Pläne werden per Banküberweisung oder QR-Rechnung bezahlt."
+      "AUTOPAY_BANK_ONLY": "Die automatische Kartenzahlung ist nur für Pläne verfügbar, die per Karte bezahlt werden. Ihre Pläne werden per Banküberweisung oder QR-Rechnung bezahlt.",
+      "SELF_BOOKED_NO_AUTOPAY": "Die eigene Buchung eines Spielers wird nie automatisch belastet. Erstellen Sie diesen Plan ohne automatische Kartenzahlung."
     }
   },
   "media": {
@@ -13983,7 +13984,7 @@
       "NOT_ALLOWED": "Sie sind dazu nicht berechtigt.",
       "FIELD_NOT_ALLOWED": "Sie können nur Sportangaben ändern (Größe, Gewicht, Position, Trikot).",
       "SELF_MUST_BE_ADULT": "„Ich selbst“ ist für Erwachsene (18 oder älter am Tag der Aktivität). Fügen Sie Minderjährige als Kind der Familie hinzu.",
-      "REVIEW_REQUIRED": "Diese Änderung betrifft eine Vereinsanmeldung und muss vom Verein geprüft werden.",
+      "REVIEW_REQUIRED": "Diese Änderung betrifft eine Vereinsanmeldung oder einen Spielerzugang und muss vom Verein geprüft werden.",
       "INVALID_DECISION": "Diese Entscheidung ist ungültig.",
       "INVALID_RELATION": "Wählen Sie Ihre Beziehung zur teilnehmenden Person.",
       "NO_MATCH": "Kein passendes Profil gefunden. Prüfen Sie die Angaben oder fügen Sie das Kind hinzu.",
@@ -16734,7 +16735,7 @@
     },
     "child": {
       "title": "Spieler-App von {child}",
-      "intro": "Geben Sie {child} einen eigenen Zugang auf dem Handy: Termine, Zu- und Absagen, Anfragen und Nachrichten mit den Trainern. Kein Geld und keine medizinischen Daten.",
+      "intro": "Geben Sie {child} einen eigenen Zugang auf dem Handy: Termine, Zu- und Absagen, Buchungen und Nachrichten mit den Trainern. Unten legen Sie fest, ob {child} in der App buchen und bezahlen darf; Sie erhalten eine Kopie jeder Buchung. Keine medizinischen Daten.",
       "back": "Zurück zu {child}",
       "statusTitle": "Konto",
       "noAccount": "{child} hat noch kein Spielerkonto.",
@@ -17123,7 +17124,8 @@
         "offByMe": "Sie haben das ausgeschaltet. Nur Sie können es wieder einschalten.",
         "defaultOn": "Standardmässig an ab {age} Jahren.",
         "defaultOff": "Standardmässig aus unter {age} Jahren. Sie können es einschalten.",
-        "on": "Von einem Elternteil eingeschaltet."
+        "on": "Von einem Elternteil eingeschaltet.",
+        "noGuardian": "Buchen in der App beginnt 24 Stunden, nachdem ein Elternteil zur Familie hinzugefügt wurde. Bis dahin kommen die Buchungen von {child} als Anfragen zu einem Elternteil."
       },
       "limitLabel": "Monatslimit ({currency})",
       "limitNone": "Kein Limit",
@@ -17440,7 +17442,8 @@
         "bookedTraining": "Gebucht. Der Coach bestätigt die Zeit.",
         "askedLimit": "Das liegt über deinem Monatslimit.",
         "askedConsents": "Zuerst braucht es ein Formular, das nur deine Eltern ausfüllen können; dein Platz ist reserviert.",
-        "askedOff": "Buchen in der App ist für dich ausgeschaltet."
+        "askedOff": "Buchen in der App ist für dich ausgeschaltet.",
+        "askedNoGuardian": "Zuerst muss ein Elternteil mit deinem Konto verbunden sein; dein Platz ist reserviert."
       }
     }
   }

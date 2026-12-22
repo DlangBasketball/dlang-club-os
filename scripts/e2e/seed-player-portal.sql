@@ -209,9 +209,11 @@ begin
           'qa.pp.guardian1@example.test', '+41 00 000 00 01', 'Testville')
   on conflict (id) do update set name = excluded.name, contact_name = excluded.contact_name, contact_email = excluded.contact_email,
      phone = excluded.phone, city = excluded.city, status = 'active', archived_at = null, archived_by = null;
-  insert into public.family_members (family_id, profile_id, relation, is_primary) values
-    ('c0a0e2e0-0000-4000-8000-0000000000f1', g1, 'mother', true),
-    ('c0a0e2e0-0000-4000-8000-0000000000f1', g2, 'father', false);
+  -- An established family (109910: a minor self-books only with a family
+  -- member of 24 h or more who is not staff).
+  insert into public.family_members (family_id, profile_id, relation, is_primary, created_at) values
+    ('c0a0e2e0-0000-4000-8000-0000000000f1', g1, 'mother', true, now() - interval '3 days'),
+    ('c0a0e2e0-0000-4000-8000-0000000000f1', g2, 'father', false, now() - interval '3 days');
 
   -- Ages relative to today, so the seed keeps working next year.
   insert into public.athletes (id, org_id, family_id, first_name, last_name, dob, notes) values

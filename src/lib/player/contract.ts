@@ -270,6 +270,8 @@ export type SelfBookingReason =
   | "adult"
   | "club_off"
   | "below_floor"
+  /** 109910: a minor without a family member of 24 h+ who is not club staff. */
+  | "no_guardian"
   | "guardian_on"
   | "guardian_off"
   | "default_on"

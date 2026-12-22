@@ -105,11 +105,13 @@ export function deviceLabel(ua: string | null | undefined): string | null {
  *   locked  switched off by ANOTHER guardian: this guardian cannot switch it on
  */
 export function selfBookingCard(v: { adult: boolean; allowed: boolean; canTurnOn: boolean; canTurnOff: boolean; lockedByOther: boolean; clubEnabled: boolean; reason: string } | null):
-  { show: boolean; checked: boolean; disabled: boolean; note: "adult" | "clubOff" | "belowFloor" | "lockedByOther" | "offByMe" | "defaultOn" | "defaultOff" | "on" | null } {
+  { show: boolean; checked: boolean; disabled: boolean; note: "adult" | "clubOff" | "belowFloor" | "noGuardian" | "lockedByOther" | "offByMe" | "defaultOn" | "defaultOff" | "on" | null } {
   if (!v || v.adult) return { show: false, checked: false, disabled: true, note: v?.adult ? "adult" : null };
   if (!v.clubEnabled) return { show: true, checked: false, disabled: true, note: "clubOff" };
   if (v.reason === "below_floor") return { show: true, checked: false, disabled: true, note: "belowFloor" };
   if (v.lockedByOther) return { show: true, checked: false, disabled: true, note: "lockedByOther" };
+  // 109910: no family member of 24 h+ (not staff) yet: requests go to a parent.
+  if (v.reason === "no_guardian") return { show: true, checked: false, disabled: true, note: "noGuardian" };
   const disabled = v.allowed ? !v.canTurnOff : !v.canTurnOn;
   const note = v.reason === "guardian_off" ? "offByMe" : v.reason === "default_on" ? "defaultOn" : v.reason === "default_off" ? "defaultOff" : v.allowed ? "on" : null;
   return { show: true, checked: v.allowed, disabled, note };

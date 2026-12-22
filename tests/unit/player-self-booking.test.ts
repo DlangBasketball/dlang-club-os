@@ -33,6 +33,10 @@ describe("booking mode (QA F: adults see Book)", () => {
     expect(bookingMode(adult, false, { allowed: true })).toBe("self");
   });
   it("adult with the parent app keeps the adult flow", () => expect(bookingMode(adult, true, { allowed: true })).toBe("book"));
+  it("109910: a guardian's off outranks the age on file (DOB edit): ask", () => {
+    expect(bookingMode(adult, false, { allowed: false, reason: "guardian_off" })).toBe("ask");
+    expect(bookingMode(minor, false, { allowed: false, reason: "guardian_off" })).toBe("ask");
+  });
   it("requests off: nothing", () => expect(bookingMode({ isAdult: false, requestsAllowed: false }, false, { allowed: true })).toBe("none"));
 });
 
@@ -44,12 +48,13 @@ describe("request outcome message", () => {
     expect(requestOutcome({ selfBooked: false, reason: "limit" }).hint).toBe("askedLimit");
     expect(requestOutcome({ selfBooked: false, reason: "consents" }).hint).toBe("askedConsents");
     expect(requestOutcome({ selfBooked: false, reason: "guardian_off" }).hint).toBe("askedOff");
+    expect(requestOutcome({ selfBooked: false, reason: "no_guardian" }).hint).toBe("askedNoGuardian");
     expect(requestOutcome({ selfBooked: false, reason: "default_off" })).toEqual({ booked: false, hint: null });
     expect(requestOutcome(undefined)).toEqual({ booked: false, hint: null });
   });
   it("every outcome key exists in the catalog", () => {
     const keys = Object.keys(en.playerPortal.selfBooking.outcome);
-    for (const k of ["booked", "bookedTraining", "askedLimit", "askedConsents", "askedOff"]) expect(keys).toContain(k);
+    for (const k of ["booked", "bookedTraining", "askedLimit", "askedConsents", "askedOff", "askedNoGuardian"]) expect(keys).toContain(k);
   });
 });
 
@@ -65,12 +70,16 @@ describe("parent switch card", () => {
     expect(selfBookingCard({ ...base, allowed: false, canTurnOn: true, canTurnOff: false, reason: "guardian_off" }))
       .toEqual({ show: true, checked: false, disabled: false, note: "offByMe" });
   });
+  it("109910: no established guardian yet: disabled, explained", () => {
+    expect(selfBookingCard({ ...base, allowed: false, canTurnOn: true, reason: "no_guardian" }))
+      .toEqual({ show: true, checked: false, disabled: true, note: "noGuardian" });
+  });
   it("below the legal floor / club off: disabled", () => {
     expect(selfBookingCard({ ...base, allowed: false, reason: "below_floor" }).disabled).toBe(true);
     expect(selfBookingCard({ ...base, clubEnabled: false }).note).toBe("clubOff");
   });
   it("every note has a catalog entry", () => {
-    for (const k of ["adult", "clubOff", "belowFloor", "lockedByOther", "offByMe", "defaultOn", "defaultOff", "on"]) {
+    for (const k of ["adult", "clubOff", "belowFloor", "noGuardian", "lockedByOther", "offByMe", "defaultOn", "defaultOff", "on"]) {
       expect(Object.keys(en.playerAccess.selfBooking.note)).toContain(k);
     }
   });
@@ -206,5 +215,27 @@ describe("self-booking copy to the guardians", () => {
     expect(render("player_self_booked", { ...vars, pay_state: "paid" }, { language: "en" }).body).toMatch(/already paid/);
     expect(render("player_self_booked", { ...vars, request_kind: "training", pay_state: "later" }, { language: "en" }).html).toMatch(/coach confirms/);
     expect(render("player_self_booked", { ...vars, pay_state: "free", amount_due: undefined }, { language: "en" }).body).toMatch(/nothing to pay/);
+  });
+});
+
+describe("guardian copy outbox (109910)", () => {
+  it("complete only when every recipient got it", async () => {
+    const { copyComplete } = await import("@/lib/player/notice");
+    const recips = [{ profileId: G1, email: "a@example.test" }, { profileId: G2, email: null }];
+    const ok = { notificationId: "n", emailLogId: "e", emailOk: true };
+    expect(copyComplete(recips, [ok, { ...ok, emailOk: false }])).toBe(true);
+    expect(copyComplete(recips, [{ ...ok, emailOk: false }, ok])).toBe(false);
+    expect(copyComplete(recips, [ok, { notificationId: null, emailLogId: null, emailOk: false }])).toBe(false);
+    expect(copyComplete(recips, [ok])).toBe(false);
+  });
+  it("parses claimed rows, drops rows without a lease", async () => {
+    const { parseClaimedCopies } = await import("@/lib/player/notice");
+    expect(parseClaimedCopies([{ id: "i", org_id: "o", request_id: "r", claimed_at: "2026-12-22T10:00:00Z" }, { id: "x", org_id: "o", request_id: "r" }]))
+      .toEqual([{ id: "i", orgId: "o", requestId: "r", claimedAt: "2026-12-22T10:00:00Z" }]);
+    expect(parseClaimedCopies(null)).toEqual([]);
+  });
+  it("the parent child-page intro no longer says the app has no money", () => {
+    expect(en.playerAccess.child.intro).not.toMatch(/No money/i);
+    expect(en.playerAccess.child.intro).toMatch(/pay/);
   });
 });

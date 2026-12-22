@@ -16,6 +16,7 @@ import { methodsForInvoice } from "@/lib/payments/settings";
 import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import type * as C from "./contract";
 import { playerAdminDb, playerDb } from "./db";
+import { deliverSelfBookedCopies } from "./jobs";
 import {
   createManagedLogin,
   currentDeviceHash,
@@ -28,7 +29,6 @@ import {
   noticeAccountRevoked,
   noticeRequestCreated,
   noticeRequestDecided,
-  noticeSelfBooked,
   playerSession,
   signInDevice,
 } from "./server";
@@ -105,12 +105,14 @@ type RequestOut = C.PlayerRequestOutcome & { expiresAt: string | null };
 
 /**
  * New request -> every guardian (the request's consent link to the address it
- * was sent to). Self-booked (109900) -> every guardian gets the booking copy
- * instead (first name, item, amount, pay link / paid, how to switch it off).
+ * was sent to). Self-booked (109900) -> the booking copy (first name, item,
+ * amount, pay link / paid, how to switch it off) is queued by the database
+ * (109910 outbox) and sent here right away; the 5-minute cron retries it until
+ * every guardian has it. 18+: no copy.
  */
 async function afterRequest(orgId: string, r: J, token: string): Promise<void> {
   if (r.replayed === true || typeof r.consent_request_id !== "string") return;
-  if (r.self_booked === true) await noticeSelfBooked(orgId, r.consent_request_id);
+  if (r.self_booked === true) await deliverSelfBookedCopies(20);
   else await noticeRequestCreated(orgId, r.consent_request_id, token);
 }
 

@@ -60,6 +60,9 @@ export type PlayerRpc =
   | "player_training_availability"
   | "player_invoice_payable"
   | "player_self_booked_notice"
+  // guardian-copy outbox (109910)
+  | "player_self_booked_notices_due"
+  | "player_self_booked_notice_settle"
   | "guardian_self_booking_view"
   | "guardian_self_booking_set"
   | "guardian_self_booking_limit"

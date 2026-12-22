@@ -23,6 +23,11 @@
 --   S9  18+ book as adults; US below the legal floor; missing guardian-only
 --       consent holds the place for the guardian; camp capacity.
 --   S10 Cross-tenant denial on every new RPC and the new table.
+--   R1-R6 (migration 20250420109910, security review of 109900): DOB edit
+--       vs. a guardian's off, no established guardian, duplicate + re-link,
+--       guardian-copy outbox (adults none; lease / settle; RLS incl.
+--       cross-tenant), invoice total, current consent version; S5 autopay
+--       is now refused instead of forced off.
 -- SYNTHETIC DATA ONLY. Every assertion prints PASS/FAIL.
 -- ============================================================================
 \set ON_ERROR_STOP on
@@ -412,11 +417,36 @@ begin
                              where g.athlete_id = sb.get('A14')),
                 'NO AUTO CHARGE: no checkout session opened by the booking itself');
   select invoice_id into v_inv from public.registrations where athlete_id = sb.get('A14') and camp_edition_id = sb.get('ED');
+  -- 109910 N3: refused (not silently forced off).
+  begin
+    insert into public.payment_plans (org_id, family_id, invoice_id, kind, currency, amount_total, installment_count, start_date, autopay)
+    values (sb.get('ORGA'), sb.get('FAM'), v_inv, 'installments', 'CHF', 250, 2, current_date, true);
+    perform sb.ok(false, 'NO AUTO CHARGE: an autopay plan of a self-booked invoice is refused');
+  exception when others then
+    perform sb.ok(sqlerrm = 'SELF_BOOKED_NO_AUTOPAY', 'NO AUTO CHARGE: an autopay plan of a self-booked invoice is refused');
+  end;
   insert into public.payment_plans (org_id, family_id, invoice_id, kind, currency, amount_total, installment_count, start_date, autopay)
-  values (sb.get('ORGA'), sb.get('FAM'), v_inv, 'installments', 'CHF', 250, 2, current_date, true);
-  perform sb.ok((select autopay = false from public.payment_plans where invoice_id = v_inv),
-                'NO AUTO CHARGE: a payment plan of a self-booked invoice never autopays');
+  values (sb.get('ORGA'), sb.get('FAM'), v_inv, 'installments', 'CHF', 250, 2, current_date, false);
+  perform sb.ok((select not autopay from public.payment_plans where invoice_id = v_inv),
+                'NO AUTO CHARGE: a manual plan of a self-booked invoice is allowed');
+  begin
+    update public.payment_plans set autopay = true where invoice_id = v_inv;
+    perform sb.ok(false, 'NO AUTO CHARGE: switching that plan to autopay is refused');
+  exception when others then
+    perform sb.ok(sqlerrm = 'SELF_BOOKED_NO_AUTOPAY', 'NO AUTO CHARGE: switching that plan to autopay is refused');
+  end;
   delete from public.payment_plans where invoice_id = v_inv;
+  -- An instalment of an autopay plan cannot carry a self-booked invoice either.
+  insert into public.payment_plans (id, org_id, family_id, kind, currency, amount_per_period, start_date, autopay)
+  values ('00000000-0000-0000-0000-0000000bbf0a', sb.get('ORGA'), sb.get('FAM'), 'recurring', 'CHF', 125, current_date, true);
+  begin
+    insert into public.payment_plan_installments (org_id, plan_id, seq, due_date, amount, currency, invoice_id)
+    values (sb.get('ORGA'), '00000000-0000-0000-0000-0000000bbf0a', 1, current_date + 30, 125, 'CHF', v_inv);
+    perform sb.ok(false, 'NO AUTO CHARGE: a self-booked invoice on an autopay instalment is refused');
+  exception when others then
+    perform sb.ok(sqlerrm = 'SELF_BOOKED_NO_AUTOPAY', 'NO AUTO CHARGE: a self-booked invoice on an autopay instalment is refused');
+  end;
+  delete from public.payment_plans where id = '00000000-0000-0000-0000-0000000bbf0a';
   perform sb.ok(sb.run(sb.get('P14'), sb.camp('ED', 'n-again')) like 'ERR:%ALREADY_REGISTERED%'
                 and (select count(*) from public.invoices where athlete_id = sb.get('A14') and registration_id is not null
                        and program_id = sb.get('CAMP') and status::text <> 'cancelled') = 2,
@@ -679,4 +709,297 @@ begin
                 'lifecycle: sanctioned reset with the per-athlete flag');
   delete from public.athletes where id = v_a;
   perform sb.ok(not exists (select 1 from public.player_self_booking_permissions where athlete_id = v_a), 'lifecycle: athlete deleted -> row removed (cascade)');
+end $$;
+
+-- ===========================================================================
+-- 109910 security fixes (review of 109900; PoCs SR-1..SR-4). Each block
+-- fails on 109900 and passes with 109910.
+--   R0 fixtures   R1 B1 DOB edit vs. off   R2 B2 no established guardian
+--   R3 S1 duplicate + re-link             R4 S2/S3 outbox, adults, RLS
+--   R5 N1 invoice total                    R6 N2 consent version
+-- ===========================================================================
+select sb.put('RA', '00000000-0000-0000-0000-0000000cca01');   -- athlete 14, login PRA
+select sb.put('PRA', '00000000-0000-0000-0000-0000000ccb01');
+select sb.put('RC', '00000000-0000-0000-0000-0000000cca03');   -- athlete 14, login PRC (duplicate case)
+select sb.put('PRC', '00000000-0000-0000-0000-0000000ccb03');
+select sb.put('RD', '00000000-0000-0000-0000-0000000cca04');   -- admin's duplicate of RC
+select sb.put('RE', '00000000-0000-0000-0000-0000000cca05');   -- accent / dob variant of RC, own login PRE
+select sb.put('PRE', '00000000-0000-0000-0000-0000000ccb05');
+select sb.put('RF', '00000000-0000-0000-0000-0000000cca06');   -- athlete 15, login PRF (invoice / consents)
+select sb.put('PRF', '00000000-0000-0000-0000-0000000ccb06');
+select sb.put('RG', '00000000-0000-0000-0000-0000000cca07');   -- athlete 18+ by real ageing
+select sb.put('RH', '00000000-0000-0000-0000-0000000cca08');   -- no player account: DOB edits stay free
+select sb.put('KID', '00000000-0000-0000-0000-0000000ccb09');  -- self-joined, no family member
+select sb.put('NEWG', '00000000-0000-0000-0000-0000000ccb0a'); -- guardian added today
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000ccb01', 'sb-r-pra@example.test', now(), '{"full_name":"Synthetic R A"}'),
+  ('00000000-0000-0000-0000-0000000ccb03', 'sb-r-prc@example.test', now(), '{"full_name":"Synthetic R C"}'),
+  ('00000000-0000-0000-0000-0000000ccb05', 'sb-r-pre@example.test', now(), '{"full_name":"Synthetic R E"}'),
+  ('00000000-0000-0000-0000-0000000ccb06', 'sb-r-prf@example.test', now(), '{"full_name":"Synthetic R F"}'),
+  ('00000000-0000-0000-0000-0000000ccb09', 'sb-r-kid@example.test', now(), '{"full_name":"Synthetic R Kid"}'),
+  ('00000000-0000-0000-0000-0000000ccb0a', 'sb-r-newg@example.test', now(), '{"full_name":"Synthetic R New Guardian"}');
+update public.profiles set org_id = sb.get('ORGA')
+ where id in (sb.get('PRA'), sb.get('PRC'), sb.get('PRE'), sb.get('PRF'), sb.get('NEWG'));
+insert into public.athletes (id, org_id, family_id, first_name, last_name, dob, gender, status) values
+  (sb.get('RA'), sb.get('ORGA'), sb.get('FAM'), 'Ria', 'Synthfix', current_date - interval '14 years 3 months', 'female', 'active'),
+  (sb.get('RC'), sb.get('ORGA'), sb.get('FAM'), 'Lio', 'Synthdup', current_date - interval '14 years 5 months', 'male', 'active'),
+  (sb.get('RF'), sb.get('ORGA'), sb.get('FAM'), 'Fay', 'Synthpay', current_date - interval '15 years 4 months', 'female', 'active'),
+  (sb.get('RG'), sb.get('ORGA'), sb.get('FAM'), 'Gus', 'Synthage', current_date - interval '18 years 1 day', 'male', 'active'),
+  (sb.get('RH'), sb.get('ORGA'), sb.get('FAM'), 'Hal', 'Synthfree', current_date - interval '9 years', 'male', 'active');
+do $$ begin
+  perform public.ta_link_player(sb.get('RA'), sb.get('PRA'), sb.get('ORGA'));
+  perform public.ta_link_player(sb.get('RC'), sb.get('PRC'), sb.get('ORGA'));
+  perform public.ta_link_player(sb.get('RF'), sb.get('PRF'), sb.get('ORGA'));
+end $$;
+-- The guardian's forms on file (current versions) for the R athletes.
+insert into public.consent_acceptances (org_id, athlete_id, consent_form_id, accepted_version, status, accepted_by)
+select sb.get('ORGA'), x.id, f.id, f.version, 'accepted', sb.get('CARLA')
+  from public.consent_forms f cross join (values (sb.get('RA')), (sb.get('RC')), (sb.get('RF')), (sb.get('A19'))) x(id)
+ where f.org_id = sb.get('ORGA') and f.is_active;
+
+-- ---------------------------------------------------------------------------
+-- R1. B1 (SR-1): a DOB edit never undoes a guardian's "off"
+-- ---------------------------------------------------------------------------
+do $$
+declare r text; v jsonb; v_dob date;
+begin
+  perform sb.ok(sb.j(sb.run(sb.get('CARLA'), format('select public.guardian_self_booking_set(%L, false)::text', sb.get('RA'))))->>'reason' = 'guardian_off',
+                'B1: Carla switches self-booking off');
+  select dob into v_dob from public.athletes where id = sb.get('RA');
+  -- the other guardian may not move the date of birth of a player
+  r := sb.run(sb.get('G2'), format('update public.athletes set dob = current_date - interval ''18 years 1 day'' where id = %L returning dob::text', sb.get('RA')));
+  perform sb.ok(r like 'ERR:%REVIEW_REQUIRED%', 'B1: a guardian cannot change a player''s date of birth -> REVIEW_REQUIRED (' || r || ')');
+  r := sb.run(sb.get('PRA'), format('update public.athletes set dob = current_date - interval ''19 years'' where id = %L returning dob::text', sb.get('RA')));
+  perform sb.ok((select dob = v_dob from public.athletes where id = sb.get('RA')), 'B1: the player cannot change their own date of birth (' || r || ')');
+  -- an athlete without a player account / permission row: guardians still edit freely
+  r := sb.run(sb.get('G2'), format('update public.athletes set dob = current_date - interval ''9 years 1 month'' where id = %L returning dob::text', sb.get('RH')));
+  perform sb.ok(r like 'OK:2%', 'B1: no player account -> the guardian''s DOB correction still works (' || r || ')');
+  -- staff (admin) may correct it: the off survives becoming 18 by the edit
+  r := sb.run(sb.get('ADMIN'), format('update public.athletes set dob = current_date - interval ''18 years 1 day'' where id = %L returning dob::text', sb.get('RA')));
+  perform sb.ok(r like 'OK:2%', 'B1: an admin may correct the date of birth (' || r || ')');
+  v := public.player_self_booking_state(sb.get('RA'));
+  perform sb.ok(v->>'reason' = 'guardian_off' and v->>'allowed' = 'false' and v->>'adult' = 'true',
+                'B1: 18+ by a DOB edit -> the guardian''s off still holds, evaluated first (' || (v->>'reason') || ')');
+  r := sb.run(sb.get('PRA'), sb.camp('ED', 'r-b1'));
+  perform sb.ok(sb.j(r)->>'self_booked' = 'false' and sb.j(r)->>'reason' = 'guardian_off'
+                and (select invoice_id is null from public.registrations where id = (sb.j(r)->>'item_id')::uuid),
+                'B1: the request goes to the guardians, no invoice (' || left(r, 120) || ')');
+  perform sb.run(sb.get('PRA'), format('select public.player_request_cancel(%L)::text', sb.j(r)->>'consent_request_id'));
+  -- only the guardian who set it lifts it (app or assisted form naming her)
+  r := sb.run(sb.get('G2'), format('select public.guardian_self_booking_set(%L, true)::text', sb.get('RA')));
+  perform sb.ok(r like 'ERR:%SELF_BOOKING_OFF_BY_OTHER%', 'B1: the other guardian cannot lift it (' || r || ')');
+  r := sb.run(sb.get('ADMIN'), format('select public.player_self_booking_admin_set(%L, %L, true, ''phone'', current_date, true)::text', sb.get('RA'), sb.get('G2')));
+  perform sb.ok(r like 'ERR:%SELF_BOOKING_OFF_BY_OTHER%', 'B1: nor the assisted form naming the other guardian (' || r || ')');
+  v := sb.j(sb.run(sb.get('CARLA'), format('select public.guardian_self_booking_view(%L)::text', sb.get('RA'))));
+  perform sb.ok(v->>'can_turn_on' = 'true' and v->>'adult' = 'false' and v->>'off_by_me' = 'true',
+                'B1: the guardian who set it sees the lift control');
+  r := sb.run(sb.get('CARLA'), format('select public.guardian_self_booking_set(%L, true)::text', sb.get('RA')));
+  perform sb.ok(sb.j(r)->>'reason' = 'adult', 'B1: Carla lifts it -> the 18+ player books as an adult (' || left(r, 100) || ')');
+  r := sb.run(sb.get('CARLA'), format('select public.guardian_self_booking_set(%L, false)::text', sb.get('RA')));
+  perform sb.ok(r like 'ERR:%NOT_APPLICABLE%', 'B1: an adult cannot be switched off again (' || r || ')');
+  -- real ageing: the same date of birth, 18 reached -> the off ends (guardians lose access at 18)
+  perform set_config('app.player_selfbook_ok', sb.get('RG')::text, true);
+  insert into public.player_self_booking_permissions (org_id, athlete_id, allowed, off_by, off_at, set_by, set_at, set_via)
+  values (sb.get('ORGA'), sb.get('RG'), false, sb.get('CARLA'), now() - interval '1 year', sb.get('CARLA'), now() - interval '1 year', 'guardian');
+  perform set_config('app.player_selfbook_ok', '', true);
+  perform sb.ok((select off_dob = (select dob from public.athletes where id = sb.get('RG')) from public.player_self_booking_permissions where athlete_id = sb.get('RG')),
+                'B1: the date of birth on file is recorded with the off');
+  perform sb.ok(public.player_self_booking_state(sb.get('RG'))->>'reason' = 'adult',
+                'B1: real ageing (unchanged DOB, 18 reached) ends the off');
+  -- the off survives later edits of the same row (off_dob is kept)
+  perform set_config('app.player_selfbook_ok', sb.get('RG')::text, true);
+  update public.player_self_booking_permissions set off_dob = null, set_at = now() where athlete_id = sb.get('RG');
+  perform set_config('app.player_selfbook_ok', '', true);
+  perform sb.ok((select off_dob is not null from public.player_self_booking_permissions where athlete_id = sb.get('RG')),
+                'B1: off_dob cannot be cleared while the row stays off');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- R2. B2 (SR-2): a self-joined child without an established guardian
+-- ---------------------------------------------------------------------------
+create temp table sb_req_forms on commit preserve rows as
+  select id from public.consent_forms where org_id = '00000000-0000-0000-0000-000000000001' and is_required;
+update public.consent_forms set is_required = false where id in (select id from sb_req_forms);
+do $$
+declare r text; v jsonb; v_ath uuid; v_fam uuid; v_req uuid;
+begin
+  r := sb.run(sb.get('KID'), format($q$select public.player_self_join(%L, jsonb_build_object('first_name','Zed','last_name','Synthkid','dob',(current_date - interval '14 years 1 month')::date::text,'gender','male','guardian_name','Me Also','guardian_email','sb-r-kid-alt@example.test'))::text$q$,
+                                    (select slug from public.organizations where id = sb.get('ORGA'))));
+  select id, family_id into v_ath, v_fam from public.athletes where player_profile_id = sb.get('KID');
+  perform sb.ok(v_ath is not null and (select status from public.player_accounts where athlete_id = v_ath) = 'active'
+                and not exists (select 1 from public.family_members where family_id = v_fam),
+                'B2: setup - self-joined 14-year-old, active login, no family member (' || left(r, 80) || ')');
+  insert into public.consent_acceptances (org_id, athlete_id, consent_form_id, accepted_version, status, accepted_by)
+  select sb.get('ORGA'), v_ath, f.id, f.version, 'accepted', sb.get('ADMIN') from public.consent_forms f where f.org_id = sb.get('ORGA') and f.is_active;
+  r := sb.run(sb.get('KID'), 'select public.player_self_booking_status()::text');
+  perform sb.ok(sb.j(r)->>'allowed' = 'false' and sb.j(r)->>'reason' = 'no_guardian', 'B2: status no_guardian (' || r || ')');
+  r := sb.run(sb.get('KID'), sb.camp('ED4', 'r-b2'));
+  v := sb.j(r);
+  perform sb.ok(v->>'self_booked' = 'false' and v->>'reason' = 'no_guardian'
+                and (select status::text = 'pending' and invoice_id is null from public.registrations where id = (v->>'item_id')::uuid)
+                and (select status = 'pending' from public.guardian_consent_requests where id = (v->>'consent_request_id')::uuid),
+                'B2: the request waits for a guardian (place held, no invoice) (' || left(r, 120) || ')');
+  perform sb.run(sb.get('KID'), format('select public.player_request_cancel(%L)::text', v->>'consent_request_id'));
+  -- a guardian added today is not enough (24 h)
+  update public.profiles set org_id = sb.get('ORGA') where id = sb.get('NEWG');
+  insert into public.family_members (family_id, profile_id, relation, is_primary) values (v_fam, sb.get('NEWG'), 'guardian', true);
+  perform sb.ok(public.player_self_booking_state(v_ath)->>'reason' = 'no_guardian', 'B2: a family member of less than 24 h -> still no_guardian');
+  -- club staff in the family does not count
+  insert into public.family_members (family_id, profile_id, relation, is_primary, created_at) values (v_fam, sb.get('ADMIN'), 'guardian', false, now() - interval '3 days');
+  perform sb.ok(public.player_self_booking_state(v_ath)->>'reason' = 'no_guardian', 'B2: a staff member in the family -> still no_guardian');
+  -- the child-supplied contact e-mail is never the only receiver of the copy
+  update public.family_members set created_at = now() - interval '2 days' where family_id = v_fam and profile_id = sb.get('NEWG');
+  perform sb.ok(public.player_self_booking_state(v_ath)->>'reason' = 'default_on', 'B2: an established guardian -> default rule applies');
+  r := sb.run(sb.get('KID'), sb.camp('ED5', 'r-b2b'));
+  v_req := (sb.j(r)->>'consent_request_id')::uuid;
+  perform sb.ok(sb.j(r)->>'self_booked' = 'true', 'B2: with an established guardian the child self-books (' || left(r, 80) || ')');
+  v := sb.j(sb.run(null, format('select public.player_self_booked_notice(%L, %L)::text', sb.get('ORGA'), v_req), 'svc'));
+  perform sb.ok(exists (select 1 from jsonb_array_elements(v->'recipients') x where x->>'profile_id' = sb.get('NEWG')::text)
+                and not exists (select 1 from jsonb_array_elements(v->'recipients') x where x->>'profile_id' = sb.get('KID')::text),
+                'B2: the copy goes to the family member, never the child''s login (' || coalesce(v->>'recipients', 'null') || ')');
+  delete from public.family_members where family_id = v_fam;
+  v := sb.j(sb.run(null, format('select public.player_self_booked_notice(%L, %L)::text', sb.get('ORGA'), v_req), 'svc'));
+  perform sb.ok(jsonb_array_length(v->'recipients') = 0,
+                'B2: no family member -> the contact e-mail the child typed is not used alone (' || coalesce(v->>'recipients', 'null') || ')');
+end $$;
+update public.consent_forms set is_required = true where id in (select id from sb_req_forms);
+
+-- ---------------------------------------------------------------------------
+-- R3. S1 (SR-3): duplicate record + re-link keeps the off
+-- ---------------------------------------------------------------------------
+do $$
+declare r text; v jsonb;
+begin
+  perform sb.run(sb.get('CARLA'), format('select public.guardian_self_booking_set(%L, false)::text', sb.get('RC')));
+  r := sb.run(sb.get('ADMIN'), format('insert into public.athletes (id, org_id, family_id, first_name, last_name, dob) select %L, org_id, family_id, first_name, last_name, dob from public.athletes where id = %L returning id::text', sb.get('RD'), sb.get('RC')));
+  perform sb.run(sb.get('ADMIN'), format('insert into public.consent_acceptances (org_id, athlete_id, consent_form_id, accepted_version, status, accepted_by) select f.org_id, %L, f.id, f.version, ''accepted'', auth.uid() from public.consent_forms f where f.org_id = public.current_org_id() and f.is_active returning 1', sb.get('RD')));
+  perform sb.run(sb.get('ADMIN'), format('select public.athlete_player_unlink(%L)::text', sb.get('RC')));
+  r := sb.run(sb.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', sb.get('RD'), sb.get('PRC')));
+  perform sb.ok(r like 'OK:%' and (select status from public.player_accounts where athlete_id = sb.get('RD')) = 'active',
+                'S1: setup - the login is re-linked to the duplicate record (' || left(r, 80) || ')');
+  r := sb.run(sb.get('PRC'), 'select public.player_self_booking_status()::text');
+  perform sb.ok(sb.j(r)->>'allowed' = 'false' and sb.j(r)->>'reason' = 'guardian_off', 'S1: the off follows the login to the new record (' || r || ')');
+  r := sb.run(sb.get('PRC'), sb.camp('ED2', 'r-s1'));
+  perform sb.ok(sb.j(r)->>'self_booked' = 'false' and sb.j(r)->>'reason' = 'guardian_off', 'S1: the request goes to the guardians (' || left(r, 100) || ')');
+  perform sb.run(sb.get('PRC'), format('select public.player_request_cancel(%L)::text', sb.j(r)->>'consent_request_id'));
+  -- a name-fold duplicate with ANOTHER login (accents, dob within a year) carries it too
+  insert into public.athletes (id, org_id, family_id, first_name, last_name, dob, gender, status)
+  values (sb.get('RE'), sb.get('ORGA'), sb.get('FAM'), 'Lìo', 'Synthdúp', current_date - interval '14 years 9 months', 'male', 'active');
+  perform sb.ok(public.player_self_booking_state(sb.get('RE'))->>'reason' = 'guardian_off'
+                and (public.player_self_booking_state(sb.get('RE'))->>'off_carried')::boolean,
+                'S1: a player_name_fold duplicate carries the off');
+  -- lifted on the new record only by the guardian who set it
+  r := sb.run(sb.get('G2'), format('select public.guardian_self_booking_set(%L, true)::text', sb.get('RD')));
+  perform sb.ok(r like 'ERR:%SELF_BOOKING_OFF_BY_OTHER%', 'S1: the other guardian cannot lift the carried off (' || r || ')');
+  r := sb.run(sb.get('ADMIN'), format('select public.player_self_booking_admin_set(%L, %L, true, ''phone'', current_date, true)::text', sb.get('RD'), sb.get('G2')));
+  perform sb.ok(r like 'ERR:%SELF_BOOKING_OFF_BY_OTHER%', 'S1: nor the assisted form naming the other guardian (' || r || ')');
+  r := sb.run(sb.get('CARLA'), format('select public.guardian_self_booking_set(%L, true)::text', sb.get('RD')));
+  perform sb.ok(sb.j(r)->>'allowed' = 'true', 'S1: Carla lifts it on the new record (' || left(r, 100) || ')');
+  perform sb.ok(public.player_self_booking_state(sb.get('RC'))->>'reason' = 'guardian_off',
+                'S1: the original record keeps its own off');
+  -- an unrelated sibling (other first name, 2+ years apart) is not affected
+  perform sb.ok(public.player_self_booking_off(sb.get('A12')) is null or (public.player_self_booking_off(sb.get('A12'))->>'carried') = 'false',
+                'S1: an unrelated sibling carries nothing');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- R4. S2 / S3: guardian copy outbox (lease / settle), adults, RLS
+-- ---------------------------------------------------------------------------
+do $$
+declare r text; v jsonb; v_req uuid; v_req19 uuid; v_id uuid; v_claim timestamptz; n int;
+begin
+  r := sb.run(sb.get('PRF'), sb.camp('ED', 'r-s3'));
+  v_req := (sb.j(r)->>'consent_request_id')::uuid;
+  perform sb.ok(sb.j(r)->>'self_booked' = 'true', 'S3: setup - 15-year-old self-books (' || left(r, 100) || ')');
+  perform sb.ok(exists (select 1 from public.player_self_booked_notices where request_id = v_req and sent_at is null and org_id = sb.get('ORGA')),
+                'S3: the guardian copy is queued in the outbox (not fire-and-forget)');
+  r := sb.run(sb.get('P19'), sb.camp('ED2', 'r-s2'));
+  v_req19 := (sb.j(r)->>'consent_request_id')::uuid;
+  perform sb.ok(sb.j(r)->>'self_booked' = 'true' and not exists (select 1 from public.player_self_booked_notices where request_id = v_req19),
+                'S2: an 18+ player''s booking queues no guardian copy (' || left(r, 80) || ')');
+  perform sb.ok(sb.j(sb.run(null, format('select public.player_self_booked_notice(%L, %L)::text', sb.get('ORGA'), v_req19), 'svc')) is null,
+                'S2: no copy facts for an adult');
+  -- lease
+  perform sb.ok(sb.run(sb.get('ADMIN'), 'select public.player_self_booked_notices_due(10)::text') like 'ERR:%', 'S3: due is service-only');
+  v := sb.j(sb.run(null, 'select public.player_self_booked_notices_due(100)::text', 'svc'));
+  select (x->>'id')::uuid, (x->>'claimed_at')::timestamptz into v_id, v_claim
+    from jsonb_array_elements(v) x where (x->>'request_id')::uuid = v_req;
+  perform sb.ok(v_id is not null and v_claim is not null, 'S3: due claims the row with a lease');
+  v := sb.j(sb.run(null, 'select public.player_self_booked_notices_due(100)::text', 'svc'));
+  perform sb.ok(not exists (select 1 from jsonb_array_elements(v) x where (x->>'id')::uuid = v_id), 'S3: a claimed row is not handed out twice');
+  perform sb.ok(sb.run(null, format('select public.player_self_booked_notice_settle(%L, %L, false)::text', v_id, v_claim), 'svc') = 'OK:false'
+                and (select sent_at is null from public.player_self_booked_notices where id = v_id),
+                'S3: an incomplete send keeps the row unsent');
+  update public.player_self_booked_notices set claimed_at = claimed_at - interval '20 minutes' where id = v_id;
+  v := sb.j(sb.run(null, 'select public.player_self_booked_notices_due(100)::text', 'svc'));
+  select (x->>'claimed_at')::timestamptz into v_claim from jsonb_array_elements(v) x where (x->>'id')::uuid = v_id;
+  perform sb.ok(v_claim is not null, 'S3: a lapsed lease is retried');
+  perform sb.ok(sb.run(null, format('select public.player_self_booked_notice_settle(%L, %L, true)::text', v_id, v_claim - interval '1 minute'), 'svc') = 'OK:false',
+                'S3: settle with a stale lease is refused');
+  r := sb.run(null, format('select public.player_self_booked_notice_settle(%L, %L, true)::text', v_id, v_claim), 'svc');
+  perform sb.ok(r = 'OK:true' and (select settled_reason = 'sent' from public.player_self_booked_notices where id = v_id),
+                'S3: settled once every guardian has it');
+  perform sb.ok(sb.run(null, format('select public.player_self_booked_notice_settle(%L, %L, true)::text', v_id, v_claim), 'svc') = 'OK:false',
+                'S3: settled only once');
+  begin
+    update public.player_self_booked_notices set sent_at = null, settled_reason = null where id = v_id;
+    perform sb.ok(false, 'S3: a settled row cannot be reopened');
+  exception when others then
+    perform sb.ok(sqlerrm like '%IMMUTABLE%', 'S3: a settled row cannot be reopened');
+  end;
+  -- RLS: admin of the club reads; parents, players, the other club do not; nobody writes
+  perform sb.ok(sb.run(sb.get('ADMIN'), format('select count(*)::text from public.player_self_booked_notices where id = %L', v_id)) = 'OK:1',
+                'S3 RLS: same-club admin sees the outbox row');
+  perform sb.ok(sb.run(sb.get('CARLA'), 'select count(*)::text from public.player_self_booked_notices') = 'OK:0', 'S3 RLS: a parent sees nothing');
+  perform sb.ok(sb.run(sb.get('PRF'), 'select count(*)::text from public.player_self_booked_notices') = 'OK:0', 'S3 RLS: a player sees nothing');
+  perform sb.ok(sb.run(sb.get('BA'), 'select count(*)::text from public.player_self_booked_notices') = 'OK:0', 'S3 RLS: cross-tenant admin sees nothing');
+  perform sb.ok(sb.run(sb.get('ADMIN'), format('insert into public.player_self_booked_notices (org_id, request_id, athlete_id) values (%L, %L, %L) returning 1',
+                                                sb.get('ORGA'), v_req19, sb.get('A19'))) like 'ERR:%', 'S3 RLS: no direct insert');
+  perform sb.ok(sb.run(sb.get('ADMIN'), format('update public.player_self_booked_notices set claimed_at = null where id = %L returning 1', v_id)) like 'ERR:%',
+                'S3 RLS: no direct update');
+  perform sb.ok(sb.run(null, format('select public.player_self_booked_notice(%L, %L)::text', sb.get('ORGB'), v_req), 'svc') = 'OK:<null>',
+                'S3: notice facts are org-filtered');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- R5. N1 (SR-4): a family line on a self-booked invoice is not the player's
+-- ---------------------------------------------------------------------------
+do $$
+declare r text; v_inv uuid; v_reg uuid;
+begin
+  select g.id, g.invoice_id into v_reg, v_inv from public.registrations g
+   where g.athlete_id = sb.get('RF') and g.camp_edition_id = sb.get('ED');
+  r := sb.run(sb.get('PRF'), format('select public.player_invoice_payable(%L)::text', v_inv));
+  perform sb.ok(r like 'OK:%' and (sb.j(r)->>'balance')::numeric = 250, 'N1: the own self-booked invoice is payable (' || left(r, 80) || ')');
+  insert into public.invoice_items (org_id, invoice_id, description, quantity, unit_price_chf, amount_chf)
+  values (sb.get('ORGA'), v_inv, 'Season membership (family)', 1, 900, 900);
+  update public.invoices set total_chf = total_chf + 900 where id = v_inv;
+  r := sb.run(sb.get('PRF'), format('select public.player_invoice_payable(%L)::text', v_inv));
+  perform sb.ok(r like 'ERR:%NOT_FOUND%', 'N1: after a family line is added the player may not pay it (' || left(r, 80) || ')');
+  r := sb.run(sb.get('PRF'), 'select public.player_requests()::text');
+  perform sb.ok(not exists (select 1 from jsonb_array_elements(sb.j(r)) x where x->>'item_id' = v_reg::text and x->'pay' <> 'null'::jsonb),
+                'N1: no pay entry on the request any more');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- R6. N2 (SR-4): consents must be of the CURRENT form version
+-- ---------------------------------------------------------------------------
+do $$
+declare r text; v jsonb;
+begin
+  insert into public.consent_forms (id, org_id, key, title, version, is_required, is_active)
+  values ('00000000-0000-0000-0000-0000000ccf01', sb.get('ORGA'), 'sb-r-terms', 'SB R terms', 1, true, true);
+  insert into public.consent_acceptances (org_id, athlete_id, consent_form_id, accepted_version, status, accepted_by)
+  values (sb.get('ORGA'), sb.get('RF'), '00000000-0000-0000-0000-0000000ccf01', 1, 'accepted', sb.get('CARLA'));
+  update public.consent_forms set version = 2, body = 'new terms' where id = '00000000-0000-0000-0000-0000000ccf01';
+  r := sb.run(sb.get('PRF'), sb.camp('ED5', 'r-n2'));
+  v := sb.j(r);
+  perform sb.ok(v->>'self_booked' = 'false' and v->>'reason' = 'consents',
+                'N2: an acceptance of an older form version is not enough -> to the guardians (' || left(r, 100) || ')');
+  perform sb.run(sb.get('PRF'), format('select public.player_request_cancel(%L)::text', v->>'consent_request_id'));
+  insert into public.consent_acceptances (org_id, athlete_id, consent_form_id, accepted_version, status, accepted_by)
+  values (sb.get('ORGA'), sb.get('RF'), '00000000-0000-0000-0000-0000000ccf01', 2, 'accepted', sb.get('CARLA'));
+  r := sb.run(sb.get('PRF'), sb.camp('ED5', 'r-n2b'));
+  perform sb.ok(sb.j(r)->>'self_booked' = 'true', 'N2: the current version on file -> self-booked (' || left(r, 100) || ')');
+  update public.consent_forms set is_active = false where id = '00000000-0000-0000-0000-0000000ccf01';
 end $$;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { deliverDeferredMessagePushes, dispatchDueAlerts } from "@/lib/messaging/notify";
-import { deliverAssistedNotices, notifyNewAccounts } from "@/lib/player/jobs";
+import { deliverAssistedNotices, deliverSelfBookedCopies, notifyNewAccounts } from "@/lib/player/jobs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,5 +29,7 @@ export async function GET(req: Request) {
   const playerNotices = await notifyNewAccounts();
   // Admin-assisted approvals: the safeguard notice to every guardian (outbox).
   const assistedNotices = await deliverAssistedNotices();
-  return NextResponse.json({ ok: true, alerts: sent, deferred, playerNotices, assistedNotices });
+  // Self-booking copies to the guardians (outbox, 109910).
+  const selfBookedCopies = await deliverSelfBookedCopies();
+  return NextResponse.json({ ok: true, alerts: sent, deferred, playerNotices, assistedNotices, selfBookedCopies });
 }

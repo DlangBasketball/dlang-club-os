@@ -111,3 +111,32 @@ The migration is additive and idempotent. A rollback file is provided (see below
 - A guardian's "off" stays after that guardian leaves the family (`off_by` has no FK, same as 109870). An admin cannot lift it without naming them, so the club must handle it case by case.
 - Training invoices are still created by staff after the coach confirms, so a PT copy says "invoiced after the coach confirms".
 - Monthly spend counts self-booked items in the limit's currency only.
+
+## Security review of 109900 (NO-GO) and fixes: `20250420109910_player_self_booking_fixes.sql`
+
+Each proof of concept (SR-1 to SR-4) is now a test in `tests/db/player_self_booking.sql`
+(sections R1-R6): 22 assertions fail and 4 blocks error on a database at 109900; all pass at 109910.
+
+| Finding | Fix |
+|---|---|
+| B1: editing the date of birth undid a guardian's "off" | The state is evaluated "off first". A non-staff user (guardian, player) cannot change the DOB of an athlete with a player account or a self-booking row (`REVIEW_REQUIRED`, translated in `participants.errors`). Admin/finance may. `off_dob` records the DOB on file when the off was set. |
+| B2: a self-joined child with no guardian self-booked | Minors need at least one family member of 24 h or more who is not club staff and not the player's own login. Otherwise the reason is `no_guardian` and the request waits for a guardian (place held, no invoice). |
+| S1: a duplicate record plus re-link dropped the "off" | The off is carried per login (the current, last or revoked profile on `player_accounts` / `athletes.player_profile_id`) and to `player_name_fold` duplicates, using the 109890 rule. Only the guardian who set it can lift it on the new record (an "on" by that guardian, later than the off). |
+| S2: adults' privacy | No guardian copy for an 18+ player: it is never queued, and a queued copy is settled as `adult` if the player turns 18 before it goes out. |
+| S3: the guardian copy could be lost | Outbox `player_self_booked_notices` (org_id, RLS: same-club admin reads; no writes through the API). It uses the 109870 lease/settle pattern: `player_self_booked_notices_due` / `_settle`. The existing 5-minute cron (`/api/messaging/cron`) sends it, and the request action also sends it right away. A copy is settled only when every recipient has it. |
+| Invoice items (poc4) | `player_invoice_is_own` requires the invoice total to equal the player's own self-booked items. If a family line is added, the invoice is no longer payable by the player. |
+| Consent version | `player_consents_on_file` requires an acceptance of the current form version. |
+| Autopay | Attaching a self-booked invoice to an autopay plan, or to an instalment of one, is refused with `SELF_BOOKED_NO_AUTOPAY` (translated in `plans.errors`); a manual plan is still allowed. |
+| Copy | `playerAccess.child.intro` no longer says "No money". |
+
+### Real ageing vs. a DOB edit
+
+- **Real ageing.** The DOB is the same as when the off was set (`off_dob`) and the 18th birthday is reached. The off ends: by the founder's rule, guardians lose access to an adult player's matters at 18.
+- **DOB edit.** The DOB differs from `off_dob`. The off stays, even if the edit makes the player 18 or older. It ends only when the guardian who set it lifts it, in the parent app or through the assisted form naming that guardian. Only staff can make such an edit now.
+
+### Known limits
+
+- **Twins and close siblings.** Twins, or siblings born within a year with the same surname, match the duplicate rule. An off set for one child also holds the other's requests for a guardian, which fails safe. The guardian who set the off can lift it on the other child.
+- **Parents choosing instalments.** If a parent chooses instalments for a self-booked invoice, `plan_choose` (autopay defaults to on) now gets `SELF_BOOKED_NO_AUTOPAY`.
+- **Copies sent twice.** A retry after a partial send can send the copy twice to a guardian who already got it. This matches the 109870 behaviour.
+- **Rollback.** `docs/audit/2026-12-20/fixes/rollback/20250420109910_player_self_booking_fixes_rollback.sql` was verified: after 109910 and the rollback, the functions, columns and triggers are identical to 109900, and re-applying 109910 works.

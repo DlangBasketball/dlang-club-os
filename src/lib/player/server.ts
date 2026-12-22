@@ -24,7 +24,7 @@ import { intlLocaleFor } from "@/lib/i18n/config";
 import { clientIpFrom } from "@/lib/messaging/rate-limit";
 import { playerAdminDb, type RpcError } from "./db";
 import { playerErrorCode, type PlayerPortalErrorCode, type PlayerResult } from "./contract";
-import { assistedNoticeComplete } from "./notice";
+import { assistedNoticeComplete, copyComplete } from "./notice";
 import { deviceHash, isManagedEmail, managedEmail } from "./validation";
 
 /**
@@ -332,30 +332,47 @@ export async function noticeRequestCreated(orgId: string, requestId: string, raw
 /**
  * A self-booked camp / 1-on-1 (109900), to every guardian: first name, item,
  * amount (record currency), pay link or "already paid", how to switch it off.
- * Facts come from the service-role RPC player_self_booked_notice (org-filtered).
+ * Facts AND recipients come from the service-role RPC player_self_booked_notice
+ * (org-filtered; 109910): family members (never the player's own login), the
+ * family contact e-mail only next to at least one member; null for an 18+
+ * player (no copy). Called by the outbox sender (deliverSelfBookedCopies).
+ * Returns "sent" when every recipient got it, "none" when there is nobody to
+ * tell, false when it must be retried.
  */
-export async function noticeSelfBooked(orgId: string, requestId: string): Promise<void> {
+export async function noticeSelfBooked(orgId: string, requestId: string): Promise<"sent" | "none" | false> {
   try {
     const [f, { data, error }] = await Promise.all([
       requestFacts(orgId, requestId),
       playerAdminDb().rpc("player_self_booked_notice", { p_org: orgId, p_request: requestId }),
     ]);
-    if (error) logError("playerPortal.notice.selfBooked", error);
-    const n = (data ?? null) as { athlete_id?: string; first_name?: string; items?: { amount?: number | null; currency?: string | null; invoice_id?: string | null; paid?: boolean }[] } | null;
-    if (!f || !n?.athlete_id) return;
+    if (error) {
+      logError("playerPortal.notice.selfBooked", error);
+      return false;
+    }
+    const n = (data ?? null) as {
+      athlete_id?: string; first_name?: string; recipients?: RecipientRow[];
+      items?: { amount?: number | null; currency?: string | null; invoice_id?: string | null; paid?: boolean }[];
+    } | null;
+    // Not self-booked / not this club / 18+: nothing to send.
+    if (!n?.athlete_id) return "none";
+    if (!f) return false;
+    const rows = dedupeRecipients((n.recipients ?? []).map((r) => ({ ...r, first_name: n.first_name ?? null })));
+    if (rows.length === 0) return "none";
     const item = n.items?.[0] ?? {};
     const amount = typeof item.amount === "number" ? item.amount : item.amount != null ? Number(item.amount) : null;
     // No invoice yet (1-on-1): the club invoices the family after the coach confirms.
     const payState: "open" | "paid" | "free" | "later" = !amount ? "free" : item.paid ? "paid" : item.invoice_id ? "open" : "later";
-    const rows = await guardianRows(orgId, n.athlete_id);
-    await notifyPlayerSelfBooked({
+    const recipients = rows.map((r) => ({ profileId: r.profile_id, email: r.email, hasAccount: Boolean(r.profile_id) }));
+    const results = await notifyPlayerSelfBooked({
       orgId, athleteId: n.athlete_id, childFirstName: n.first_name ?? "", kind: f.kind, activity: f.activity, when: f.when,
       amount, currency: item.currency ?? null, payState,
       invoiceId: item.invoice_id ?? null,
-      recipients: rows.map((r) => ({ profileId: r.profile_id, email: r.email, hasAccount: Boolean(r.profile_id) })),
+      recipients,
     });
+    return copyComplete(recipients, results) ? "sent" : false;
   } catch (e) {
     logError("playerPortal.notice.selfBooked", e);
+    return false;
   }
 }
 
