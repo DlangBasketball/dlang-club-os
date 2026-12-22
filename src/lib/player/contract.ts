@@ -1,0 +1,484 @@
+/**
+ * Player portal: the shared contract between the DB/backend stream (A), the
+ * player UI (B) and the parent approval / admin settings UI (C). Spec:
+ * docs/specs/2026-12-player-portal.md.
+ *
+ * Pure types and constants: safe to import from client components. The
+ * implementations live in:
+ *   - `@/lib/player/data`    server-only loaders (RSC pages)
+ *   - `@/lib/player/actions` server actions ("use server")
+ *
+ * Rules every implementation keeps:
+ *   - The org is always the signed-in user's org (never a client value).
+ *   - The database decides (RLS + security definer RPCs); the TS layer only
+ *     validates input with zod and maps errors.
+ *   - Player-facing shapes carry NO money (no price, no currency, no invoice),
+ *     no guardian contacts, no medical data, no other players' contacts.
+ *   - Errors come back as `{ ok: false, code, error }`: `code` is one of
+ *     PLAYER_PORTAL_ERROR_CODES, `error` is already translated from
+ *     `playerPortal.errors.<code>`.
+ */
+
+// ---------------------------------------------------------------------------
+// Errors
+// ---------------------------------------------------------------------------
+export const PLAYER_PORTAL_ERROR_CODES = [
+  "NOT_AUTHENTICATED",
+  "NOT_AUTHORIZED",
+  "NOT_GUARDIAN",
+  "NOT_FOUND",
+  "NOT_ALLOWED",
+  "NOT_ACTIVE",
+  "FEATURE_OFF",
+  "INVALID_INPUT",
+  "CODE_INVALID",
+  "CODE_EXPIRED",
+  "CODE_LOCKED",
+  "RATE_LIMITED",
+  "ALREADY_LINKED",
+  "PLAYER_IS_GUARDIAN",
+  "REVOKED_BY_OTHER",
+  "NO_GUARDIAN",
+  "BLOCKED",
+  "REQUESTS_OFF",
+  "MESSAGING_OFF",
+  "AGE_OUT_OF_RANGE",
+  "PROGRAM_NOT_OPEN",
+  "FULL",
+  "SLOT_UNAVAILABLE",
+  "CONSENT_REQUIRED",
+  "CONSENT_NOT_PENDING",
+  "EXPIRED",
+  "APPROVAL_AGE_BELOW_FLOOR",
+  "APPROVAL_AGE_ABOVE_CEILING",
+  "INVALID_QUIET_HOURS",
+  "RETENTION_TOO_SHORT",
+  "UNKNOWN",
+] as const;
+export type PlayerPortalErrorCode = (typeof PLAYER_PORTAL_ERROR_CODES)[number];
+
+/** Result of every player-portal server action. */
+export type PlayerResult<T = undefined> =
+  | { ok: true; data: T; message?: string }
+  | { ok: false; code: PlayerPortalErrorCode; error: string };
+
+// ---------------------------------------------------------------------------
+// Account state (drives /player/pending, the nav, the parent cards)
+// ---------------------------------------------------------------------------
+export type PlayerAccountStatus = "pending" | "active" | "revoked";
+export type PlayerAccountMethod = "email" | "device" | "legacy" | "self_join";
+
+/**
+ * The signed-in user's own player account, whatever its status. Works while
+ * pending or revoked (the only player read that does), so the UI can show
+ * "Waiting for your parent's approval" or "Access turned off".
+ */
+export type PlayerAccountState =
+  | { linked: false; featureEnabled: boolean }
+  | {
+      linked: true;
+      /** `player_portal` flag of the club. Off: the classic player app, no new features. */
+      featureEnabled: boolean;
+      athleteId: string;
+      firstName: string;
+      status: PlayerAccountStatus;
+      method: PlayerAccountMethod;
+      /** True when a guardian approval was required at link time (under the approval age). */
+      approvalRequired: boolean;
+      /** Pending accounts: when the request lapses (14 days). */
+      expiresAt: string | null;
+      revokedAt: string | null;
+      /** 18+ on today's club date. */
+      isAdult: boolean;
+      /** Club setting on, and not a US under-13 (COPPA). */
+      messagingAllowed: boolean;
+      /** Club setting `player_requests_enabled`. */
+      requestsAllowed: boolean;
+      /** Club setting `player_replies_in_channels`. */
+      repliesInChannels: boolean;
+      timezone: string;
+    };
+
+// ---------------------------------------------------------------------------
+// Schedule + RSVP (S4)
+// ---------------------------------------------------------------------------
+export type PlayerRsvp = "going" | "maybe" | "not_going";
+
+export type PlayerScheduleItem = {
+  /** team_event: an event of one of the player's teams; club_event: no team; booked_session: own PT/booking. */
+  kind: "team_event" | "club_event" | "booked_session";
+  /** events.id (null only for a booked session without a calendar event). */
+  eventId: string | null;
+  bookingId: string | null;
+  /** Event type (practice, game, tournament, ...) or the training service kind. */
+  type: string;
+  title: string;
+  startsAt: string;
+  endsAt: string | null;
+  location: string | null;
+  teamId: string | null;
+  teamName: string | null;
+  status: "scheduled" | "cancelled";
+  /** The player's own reply (team/club events only). */
+  rsvp: PlayerRsvp | null;
+  /** RSVP possible (team/club event, not started, not cancelled). */
+  rsvpOpen: boolean;
+};
+
+export type PlayerWeek = {
+  /** Inclusive club-local dates (YYYY-MM-DD). */
+  from: string;
+  to: string;
+  timezone: string;
+  items: PlayerScheduleItem[];
+};
+
+// ---------------------------------------------------------------------------
+// Roster (data minimisation: first name + last initial + jersey + position)
+// ---------------------------------------------------------------------------
+export type PlayerRosterRow = {
+  athleteId: string;
+  firstName: string;
+  lastInitial: string;
+  jerseyNumber: number | null;
+  position: string | null;
+  /** Storage path, only when the teammate has media consent (sign it server-side). */
+  photoPath: string | null;
+  isMe: boolean;
+};
+
+// ---------------------------------------------------------------------------
+// Camps + PT requests (S5, S6). No prices anywhere on the player side.
+// ---------------------------------------------------------------------------
+export type PlayerCampOffer = {
+  programId: string;
+  editionId: string;
+  programName: string;
+  editionName: string | null;
+  startsOn: string;
+  endsOn: string;
+  /** Age group matching the player (null: the camp has no age groups). */
+  ageGroupId: string | null;
+  ageGroupLabel: string | null;
+  /** Bookable options (labels only). */
+  options: { id: string; label: string }[];
+  /** "ok" | "approval" (admins decide after the guardian) | "full". */
+  availability: "ok" | "approval" | "full";
+  /** An open request / registration exists for this edition. */
+  alreadyRequested: boolean;
+};
+
+export type PlayerTrainingSlot = {
+  serviceId: string;
+  serviceName: string;
+  kind: string;
+  coachId: string;
+  coachName: string | null;
+  /** Existing open session, or null for a free-time request (availability mode). */
+  sessionId: string | null;
+  startsAt: string;
+  endsAt: string;
+  placesLeft: number | null;
+  location: string | null;
+};
+
+export type PlayerTrainingCatalog = {
+  timezone: string;
+  enabled: boolean;
+  services: { id: string; name: string; kind: string; durationMin: number; coaches: { id: string; name: string | null }[] }[];
+  slots: PlayerTrainingSlot[];
+};
+
+/** Player side of a request: status only, never an amount. */
+export type PlayerRequestStatus =
+  | "awaiting_guardian" // held, waiting for a guardian
+  | "awaiting_payment" // guardian approved, invoice open
+  | "awaiting_club" // guardian approved, coach / admin approval pending
+  | "confirmed"
+  | "declined"
+  | "expired"
+  | "cancelled";
+
+export type PlayerRequest = {
+  consentRequestId: string;
+  kind: "camp" | "training";
+  itemId: string;
+  title: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: PlayerRequestStatus;
+  /** Hold end while awaiting a guardian. */
+  expiresAt: string | null;
+  createdAt: string;
+};
+
+export type RequestCampInput = {
+  programId: string;
+  editionId: string;
+  ageGroupId: string | null;
+  priceOptionId: string | null;
+  /** Day-pick camps only. */
+  days?: string[];
+  /** One uuid per user intent (reuse on retry). */
+  requestId: string;
+};
+
+export type RequestTrainingInput = {
+  serviceId: string;
+  coachId?: string | null;
+  sessionId?: string | null;
+  startsAt?: string | null;
+  notes?: string | null;
+  requestId: string;
+};
+
+// ---------------------------------------------------------------------------
+// Guardian side: requests inbox + approve-and-pay (stream C)
+// ---------------------------------------------------------------------------
+export type GuardianRequestItem = {
+  kind: "camp" | "training";
+  itemId: string;
+  title: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  /** Guardians see the price (record currency; format with Intl). */
+  amount: number | null;
+  currency: string | null;
+  status: string;
+};
+
+export type GuardianRequest = {
+  consentRequestId: string;
+  athleteId: string;
+  athleteFirstName: string;
+  status: "pending" | "accepted" | "declined" | "expired" | "revoked";
+  createdAt: string;
+  expiresAt: string | null;
+  items: GuardianRequestItem[];
+  /** Consent forms to tick (latest version per key). */
+  consentForms: { id: string; key: string; title: string; version: number; required: boolean }[];
+};
+
+export type ApproveRequestInput = { consentRequestId: string; acceptedKeys: string[] };
+export type ApproveRequestResult = {
+  status: "accepted";
+  /** Invoices issued to the FAMILY payer (never the player). Pay via /parent/invoices/[id]. */
+  invoiceIds: string[];
+  /** Where to send the guardian to pay (first open invoice) or null when nothing is due. */
+  payPath: string | null;
+};
+
+// ---------------------------------------------------------------------------
+// Messaging (S7)
+// ---------------------------------------------------------------------------
+export type PlayerThreadSummary = {
+  conversationId: string;
+  kind: "direct" | "channel";
+  /** Coach name (DM) or team / programme / camp name (channel). */
+  title: string;
+  lastMessageAt: string;
+  unread: number;
+  /** DMs with a minor: guardians are copied (show "Your parents can read this"). */
+  guardiansCopied: boolean;
+  blocked: boolean;
+  canPost: boolean;
+};
+
+export type PlayerMessage = {
+  id: string;
+  senderName: string | null;
+  side: "staff" | "family" | "player";
+  mine: boolean;
+  body: string;
+  createdAt: string;
+  hidden: boolean;
+};
+
+export type PlayerThread = PlayerThreadSummary & {
+  people: { name: string | null; side: "staff" | "family" | "player" }[];
+  messages: PlayerMessage[];
+};
+
+/** Who the player may write to: coaches who coach them + the club office. */
+export type PlayerContact = { profileId: string | null; name: string | null; kind: "coach" | "office" };
+
+export type StartPlayerDirectInput = {
+  /** Coach profile id; null = the club office. */
+  targetId: string | null;
+  body: string;
+};
+export type SendPlayerMessageInput = { conversationId: string; body: string };
+export type BlockThreadInput = { conversationId: string; blocked: boolean };
+export type ReportMessageInput = { messageId: string; reason: string };
+
+/** Coach composer hint before sending to a minor. */
+export type QuietHoursNotice = { deferred: boolean; deliverAt: string | null };
+
+// ---------------------------------------------------------------------------
+// Pairing, approval, revoke, devices (S1-S3)
+// ---------------------------------------------------------------------------
+export type PairingCode = {
+  /** 8 characters, shown once (QR payload = `${origin}/player/pair?code=${code}`). */
+  code: string;
+  expiresAt: string;
+  /** Consent form version the guardian approved in the same step. */
+  consentVersion: number | null;
+};
+export type CreatePairingInput = { athleteId: string; acceptConsent: true };
+export type RedeemPairingInput = { code: string };
+export type RedeemPairingResult = { athleteId: string; redirectTo: string };
+
+export type InvitePlayerInput = { athleteId: string; email: string };
+export type ApproveAccountInput = { athleteId: string; acceptConsent: true };
+export type RevokeAccountInput = { athleteId: string; reason?: string | null };
+
+/** Approval page `/consent/player/[token]` (sign-in required). */
+export type PlayerAccountTokenView = {
+  athleteId: string;
+  athleteFirstName: string;
+  status: PlayerAccountStatus;
+  method: PlayerAccountMethod;
+  clubName: string;
+  expiresAt: string | null;
+  consentForm: { id: string; key: string; title: string; body: string | null; version: number } | null;
+  /** Caller is a guardian of the athlete (else the page shows NOT_GUARDIAN). */
+  canApprove: boolean;
+};
+
+/** One row per child of the signed-in guardian (parent app cards). */
+export type GuardianPlayerAccount = {
+  athleteId: string;
+  firstName: string;
+  age: number | null;
+  status: PlayerAccountStatus | "none";
+  method: PlayerAccountMethod | null;
+  approvalRequired: boolean;
+  approvedAt: string | null;
+  revokedAt: string | null;
+  /** Only the revoking guardian or an admin may re-approve ("most protective wins"). */
+  canReapprove: boolean;
+  expiresAt: string | null;
+};
+
+export type PlayerDevice = {
+  /** Auth session id. */
+  id: string;
+  createdAt: string;
+  lastSeenAt: string | null;
+  userAgent: string | null;
+};
+
+// ---------------------------------------------------------------------------
+// Admin settings (S8)
+// ---------------------------------------------------------------------------
+export type PlayerPortalSettings = {
+  featureEnabled: boolean;
+  /** Effective age (after floor clamp). */
+  approvalAge: number;
+  /** Lowest value the club may set (US 13, EU member-state age, else 0). */
+  approvalAgeFloor: number;
+  requestsEnabled: boolean;
+  messagingEnabled: boolean;
+  repliesInChannels: boolean;
+  /** "HH:MM" club time. */
+  quietStart: string;
+  quietEnd: string;
+  /** Minimum 12. */
+  retentionMonths: number;
+};
+export type PlayerPortalSettingsInput = Omit<PlayerPortalSettings, "featureEnabled" | "approvalAgeFloor">;
+
+/** Founder defaults (spec §14). */
+export const PLAYER_PORTAL_DEFAULTS = {
+  approvalAge: 12,
+  requestsEnabled: true,
+  messagingEnabled: true,
+  repliesInChannels: true,
+  quietStart: "21:00",
+  quietEnd: "07:00",
+  retentionMonths: 24,
+} as const;
+
+// ---------------------------------------------------------------------------
+// Home (S4 + §3.5)
+// ---------------------------------------------------------------------------
+export type PlayerHome = {
+  account: Extract<PlayerAccountState, { linked: true }>;
+  week: PlayerWeek;
+  messages: { unread: number; threads: PlayerThreadSummary[] };
+  camps: PlayerCampOffer[];
+  trainingSlots: PlayerTrainingSlot[];
+  requests: PlayerRequest[];
+};
+
+// ---------------------------------------------------------------------------
+// Function signatures (implemented in data.ts / actions.ts with these names)
+// ---------------------------------------------------------------------------
+export type PlayerDataApi = {
+  /** Any signed-in user; works while pending/revoked. */
+  getPlayerAccountState(): Promise<PlayerAccountState>;
+  /** Active player. Null when not active or the flag is off. */
+  getPlayerHome(): Promise<PlayerHome | null>;
+  /** Active player. `from` = club-local YYYY-MM-DD (default today), 1..31 days (default 7). */
+  getPlayerWeek(from?: string, days?: number): Promise<PlayerWeek | null>;
+  getPlayerTeamRoster(teamId: string): Promise<PlayerRosterRow[]>;
+  listPlayerCamps(): Promise<PlayerCampOffer[]>;
+  getPlayerTrainingCatalog(): Promise<PlayerTrainingCatalog | null>;
+  listPlayerRequests(): Promise<PlayerRequest[]>;
+  listPlayerThreads(): Promise<PlayerThreadSummary[]>;
+  getPlayerThread(conversationId: string): Promise<PlayerThread | null>;
+  listPlayerContacts(): Promise<PlayerContact[]>;
+  /** Guardian: one row per child in the current club. */
+  listGuardianPlayerAccounts(): Promise<GuardianPlayerAccount[]>;
+  /** Guardian of the athlete: signed-in sessions of the child's login. */
+  listPlayerDevices(athleteId: string): Promise<PlayerDevice[]>;
+  /** Guardian requests inbox (pending first, then the last 30 days). */
+  listGuardianRequests(): Promise<GuardianRequest[]>;
+  /** Signed-in; null when the token is unknown/other club (no leak). */
+  getPlayerAccountByToken(token: string): Promise<PlayerAccountTokenView | null>;
+  /** Admin. */
+  getPlayerPortalSettings(): Promise<PlayerPortalSettings | null>;
+  /** Coach/staff composer hint for a DM with a minor. */
+  getQuietHoursNotice(conversationId: string): Promise<QuietHoursNotice>;
+};
+
+export type PlayerActionsApi = {
+  // Player
+  setPlayerRsvp(input: { eventId: string; status: PlayerRsvp; note?: string | null }): Promise<PlayerResult>;
+  requestCamp(input: RequestCampInput): Promise<PlayerResult<{ consentRequestId: string; itemId: string; expiresAt: string | null }>>;
+  requestTraining(input: RequestTrainingInput): Promise<PlayerResult<{ consentRequestId: string; itemId: string; expiresAt: string | null }>>;
+  cancelPlayerRequest(consentRequestId: string): Promise<PlayerResult>;
+  startPlayerDirect(input: StartPlayerDirectInput): Promise<PlayerResult<{ conversationId: string }>>;
+  sendPlayerMessage(input: SendPlayerMessageInput): Promise<PlayerResult<{ messageId: string }>>;
+  markPlayerThreadRead(conversationId: string): Promise<PlayerResult>;
+  blockThread(input: BlockThreadInput): Promise<PlayerResult>;
+  reportPlayerMessage(input: ReportMessageInput): Promise<PlayerResult>;
+  /** Device side (no session needed): creates/reuses the managed login and signs this device in. */
+  redeemPairingCode(input: RedeemPairingInput): Promise<PlayerResult<RedeemPairingResult>>;
+  // Guardian
+  createPairingCode(input: CreatePairingInput): Promise<PlayerResult<PairingCode>>;
+  invitePlayerByEmail(input: InvitePlayerInput): Promise<PlayerResult>;
+  approvePlayerAccount(input: ApproveAccountInput): Promise<PlayerResult<{ status: PlayerAccountStatus }>>;
+  approvePlayerAccountByToken(input: { token: string; acceptConsent: true }): Promise<PlayerResult<{ status: PlayerAccountStatus; athleteId: string }>>;
+  revokePlayerAccount(input: RevokeAccountInput): Promise<PlayerResult<{ status: PlayerAccountStatus }>>;
+  signOutPlayerDevices(athleteId: string): Promise<PlayerResult>;
+  approveRequest(input: ApproveRequestInput): Promise<PlayerResult<ApproveRequestResult>>;
+  declineRequest(consentRequestId: string): Promise<PlayerResult>;
+  // Admin
+  updatePlayerPortalSettings(input: PlayerPortalSettingsInput): Promise<PlayerResult<PlayerPortalSettings>>;
+};
+
+/** Map a raw DB / RPC error message to a contract code. */
+export function playerErrorCode(message: string | null | undefined): PlayerPortalErrorCode {
+  const m = (message ?? "").toUpperCase();
+  for (const c of PLAYER_PORTAL_ERROR_CODES) if (c !== "UNKNOWN" && new RegExp(`\\b${c}\\b`).test(m)) return c;
+  if (/\bATHLETE_NOT_FOUND\b|\bPROGRAM_NOT_FOUND\b|\bEDITION_NOT_FOUND\b|\bSERVICE_NOT_FOUND\b/.test(m)) return "NOT_FOUND";
+  if (/\bEDITION_FULL\b|\bCAPACITY\b|\bSESSION_FULL\b|\bOPTION_FULL\b/.test(m)) return "FULL";
+  if (/\bTOO_YOUNG\b|\bTOO_OLD\b|\bAGE_/.test(m)) return "AGE_OUT_OF_RANGE";
+  if (/\bSLOT_|\bOUTSIDE_AVAILABILITY\b|\bCOACH_BUSY\b|\bINVALID_TIME\b|\bBOOKINGS_DISABLED\b/.test(m)) return "SLOT_UNAVAILABLE";
+  if (/\bPLAYER_ALREADY_LINKED\b/.test(m)) return "ALREADY_LINKED";
+  if (/\bNOT_A_THIRD_PARTY\b|\bBOOKER_CANNOT_CONSENT\b|\bEMAIL_MISMATCH\b/.test(m)) return "NOT_AUTHORIZED";
+  if (/\bREGISTRATION_CLOSED\b|\bPROGRAM_CLOSED\b/.test(m)) return "PROGRAM_NOT_OPEN";
+  if (/\bINVALID\b|\bTOO_LONG\b|\bREQUIRED\b/.test(m)) return "INVALID_INPUT";
+  return "UNKNOWN";
+}
