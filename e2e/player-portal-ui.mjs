@@ -12,10 +12,15 @@
  *      E2E_BASE_URL=http://localhost:3109 node e2e/player-portal-ui.mjs
  *  - Integration (E2E_MOCK=0): the same flows against stream A's real
  *    loaders/actions on a local stack that has the 2025042010980x migrations.
+ *    Self-sufficient: before each language it (re)seeds synthetic data with
+ *    scripts/e2e/seed-player-portal.mjs (a 14-year-old with an active login,
+ *    team events, an open camp, PT slots, a team channel and a coach DM) and
+ *    signs in as that player (E2E_PLAYER_EMAIL to override). The cookie
+ *    banner is pre-answered (necessary only).
+ *      E2E_MOCK=0 E2E_BASE_URL=http://localhost:3111 node e2e/player-portal-ui.mjs
  *
- * Signs in as player1@dlang.test (synthetic). Read-only SQL checks on the
- * local stack (127.0.0.1:54322); the only write is the RSVP the player makes
- * through the app. NEVER point this at a shared or production database.
+ * Preview mode signs in as player1@dlang.test (synthetic). SQL on the local
+ * stack (127.0.0.1:54322) only; NEVER point this at a shared or production database.
  *
  * Screenshots: docs/audit/2026-12-20/evidence/player-portal/.
  */
@@ -39,10 +44,13 @@ const note = (msg) => { results.push({ ok: null, msg }); console.log(`NOTE - ${m
 const sql = (q) => execFileSync("psql", ["-X", "-At", "-h", PG.host, "-p", PG.port, "-U", "postgres", "-d", PG.db, "-c", q],
   { env: { ...process.env, PGPASSWORD: process.env.PGPASSWORD ?? "postgres" } }).toString().trim();
 const host = new URL(BASE).hostname;
+const PLAYER = process.env.E2E_PLAYER_EMAIL ?? (MOCK ? "player1@dlang.test" : "qa.pp.teen@example.test");
+const reseed = () => execFileSync("node", [path.resolve("scripts/e2e/seed-player-portal.mjs")], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, SEED_REQUESTS: "none" } });
+const consentCookie = encodeURIComponent(JSON.stringify({ v: 1, necessary: true, functional: false, analytics: false, marketing: false, ts: new Date().toISOString(), gpc: false }));
 
-async function signIn(page) {
+async function signIn(page, email = PLAYER) {
   await page.goto(`${BASE}/login`);
-  await page.fill('input[type="email"]', "player1@dlang.test");
+  await page.fill('input[type="email"]', email);
   await page.fill("#password", "password123");
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60000 }), page.click('button[type="submit"]')]);
 }
@@ -56,10 +64,14 @@ const text = (page) => page.evaluate(() => document.body.innerText);
 const noMoney = (s) => !/\b(CHF|EUR|USD|Fr\.)\b|€|\$\s?\d/.test(s);
 
 async function run(lang) {
+  if (!MOCK) reseed();
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: lang === "fr" ? "fr-CH" : "en-GB" });
-  await setCookies(ctx, { locale: lang });
+  await setCookies(ctx, { locale: lang, cos_cookie_consent: consentCookie });
   const page = await ctx.newPage();
+  // Streamed pages (loading.tsx): wait for the network to settle, not just "load".
+  const goto0 = page.goto.bind(page);
+  page.goto = (url, opts) => goto0(url, { waitUntil: "networkidle", ...opts });
   page.setDefaultNavigationTimeout(120000);
   page.setDefaultTimeout(60000);
   const L = (en, fr) => (lang === "fr" ? fr : en);
@@ -116,6 +128,19 @@ async function run(lang) {
     await setCookies(ctx, { pp_mock_flag: "on" });
   }
 
+  if (!MOCK) {
+    // Real data: the seeded 9-year-old's login is pending (under the approval age).
+    const kctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await kctx.addCookies([{ name: "locale", value: lang, domain: host, path: "/" }, { name: "cos_cookie_consent", value: consentCookie, domain: host, path: "/" }]);
+    const kp = await kctx.newPage();
+    await signIn(kp, "qa.pp.kid@example.test");
+    await kp.goto(`${BASE}/player/home`, { waitUntil: "networkidle" });
+    check(await kp.locator('[data-testid="player-state-pending"]').isVisible(), `[${lang}] pending account (real) -> full-screen waiting state`);
+    check(!/QA Practice|QA Hall/.test(await text(kp)), `[${lang}] pending (real): no schedule data`);
+    await shot(kp, `${lang}-02-pending-real`);
+    await kctx.close();
+  }
+
   // ---- Home (§3.5) --------------------------------------------------------------
   await page.goto(`${BASE}/player/home`);
   check(await page.locator('[data-testid="week-strip"] li').count() === 7, `[${lang}] home: 7-day strip`);
@@ -139,6 +164,7 @@ async function run(lang) {
     } catch { note(`[${lang}] psql not reachable: RSVP row not checked`); }
   } else note(`[${lang}] no open team event in the next 4 weeks for player1: RSVP not exercised`);
   await page.goto(`${BASE}/player/schedule`);
+  await page.locator('[data-testid="week-strip"] a').first().waitFor({ state: "visible" });
   const box = await page.locator('[data-testid="week-strip"] a').first().boundingBox();
   check(box && box.height >= 44 && box.width >= 44, `[${lang}] week strip day tap target >= 44 px (${box?.width?.toFixed(0)}x${box?.height?.toFixed(0)})`);
   const ics = await page.request.get(`${BASE}/player/schedule/calendar.ics?days=7`);
@@ -167,14 +193,14 @@ async function run(lang) {
   await shot(page, `${lang}-08-training`);
 
   await page.goto(`${BASE}/player/book`);
-  check(await page.locator('[data-testid="request-list"] li').count() > 0 || !MOCK, `[${lang}] my requests with status chips`);
+  check(await page.locator('[data-testid="request-list"] li').count() > 0, `[${lang}] my requests with status chips`);
   check(noMoney(await text(page)), `[${lang}] book: no currency string in the DOM`);
   await shot(page, `${lang}-09-book`);
 
   // ---- Messages (S7) ----------------------------------------------------------------
   await page.goto(`${BASE}/player/messages`);
   await shot(page, `${lang}-10-messages`);
-  const dm = page.locator('[data-testid="thread-list"] a').filter({ hasText: MOCK ? "Coach Alex" : "" }).last();
+  const dm = page.locator('[data-testid="thread-list"] a').filter({ hasText: MOCK ? "Coach Alex" : "Derrick" }).last();
   if (await dm.count()) {
     await dm.click();
     await page.waitForURL(/\/player\/messages\/.+/);

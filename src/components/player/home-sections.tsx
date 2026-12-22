@@ -31,8 +31,11 @@ export function PortalHomeSections({
   intlLocale,
   requestCamp,
   requestTraining,
+  parentApp = false,
 }: {
   account: Extract<PlayerAccountState, { linked: true }>;
+  /** The login also has the parent app (18+ "Myself" flow reachable). */
+  parentApp?: boolean;
   home: PlayerHome | null;
   failed: boolean;
   t: Translator;
@@ -51,7 +54,7 @@ export function PortalHomeSections({
     .filter((i) => i.status !== "cancelled" && Date.parse(i.endsAt ?? i.startsAt) >= now.getTime())
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
     .slice(0, 4);
-  const mode = bookingMode(account);
+  const mode = bookingMode(account, parentApp);
 
   return (
     <>

@@ -64,7 +64,7 @@ export function PairForm({
           autoCorrect="off"
           spellCheck={false}
           inputMode="text"
-          maxLength={8}
+          maxLength={9}
           aria-describedby={hintId}
           aria-invalid={err ? true : undefined}
           className="athletic-num h-16 w-full rounded-xl border border-border bg-surface-input text-center text-3xl uppercase tracking-[0.35em] text-text focus-visible:outline-none focus-visible:shadow-focus"

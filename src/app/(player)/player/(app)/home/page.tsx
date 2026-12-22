@@ -17,7 +17,7 @@ import { DateBadge } from "@/components/athletic/date-badge";
 import { EventRow, EventList } from "@/components/athletic/event-row";
 import { RsvpPills, EventReplyRow } from "@/components/athletic/rsvp-pills";
 import { PortalHomeSections } from "@/components/player/home-sections";
-import { activePortalAccount, safe } from "../../_lib/load";
+import { activePortalAccount, hasParentApp, safe } from "../../_lib/load";
 import { playerData } from "../../_lib/data";
 import { requestCamp, requestTraining } from "../../_lib/actions";
 
@@ -35,7 +35,7 @@ const isGame = (s: { type: string }) => s.type === "game" || s.type === "tournam
  */
 export default async function PlayerHomePage() {
   const { t, f: baseF, ctx } = await getI18n();
-  const [me, overview, portal] = await Promise.all([getPlayerMe(), getPlayerFamilyOverview(), activePortalAccount()]);
+  const [me, overview, portal, parentApp] = await Promise.all([getPlayerMe(), getPlayerFamilyOverview(), activePortalAccount(), hasParentApp()]);
   // Player portal (flag on, account active): This week, Messages, Camps, PT slots (spec §3.5).
   const home = portal ? await safe(() => playerData.getPlayerHome(), "home") : null;
 
@@ -104,7 +104,7 @@ export default async function PlayerHomePage() {
       </SectionCard>
 
       {portal && home && (
-        <PortalHomeSections account={portal} home={home.data} failed={home.error} t={t} f={f} intlLocale={ctx.intlLocale} requestCamp={requestCamp} requestTraining={requestTraining} />
+        <PortalHomeSections account={portal} home={home.data} failed={home.error} t={t} f={f} intlLocale={ctx.intlLocale} requestCamp={requestCamp} requestTraining={requestTraining} parentApp={parentApp} />
       )}
 
       <SectionCard title={t("athletic.games.title")} icon={<Trophy />}>

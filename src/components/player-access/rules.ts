@@ -72,3 +72,30 @@ export function settingsIssues(d: SettingsDraft, floor: number): SettingsIssue[]
   if (!Number.isInteger(d.retentionMonths) || d.retentionMonths < 12 || d.retentionMonths > 120) out.push("retention");
   return out;
 }
+
+/**
+ * Short device label from a session's user agent ("iPhone · Safari"). The
+ * product names are not translated. Sessions created server-side (password
+ * sign-in through a server action, device pairing) carry the server's agent
+ * ("node", "undici", ...): no label, the caller shows the generic "Phone".
+ */
+export function deviceLabel(ua: string | null | undefined): string | null {
+  const s = (ua ?? "").trim();
+  if (!s || !/^Mozilla\//.test(s)) return null;
+  const os = /iPhone/.test(s) ? "iPhone" : /iPad/.test(s) ? "iPad" : /Android/.test(s) ? "Android"
+    : /Mac OS X|Macintosh/.test(s) ? "Mac" : /Windows/.test(s) ? "Windows" : /CrOS/.test(s) ? "ChromeOS" : /Linux/.test(s) ? "Linux" : null;
+  const br = /Edg\//.test(s) ? "Edge" : /SamsungBrowser\//.test(s) ? "Samsung Internet" : /Firefox\/|FxiOS\//.test(s) ? "Firefox"
+    : /Chrome\/|CriOS\//.test(s) ? "Chrome" : /Safari\//.test(s) ? "Safari" : null;
+  return [os, br].filter(Boolean).join(" · ") || null;
+}
+
+/**
+ * Where an approved request is paid: its one family invoice, or the invoice
+ * list when the approval issued several. Server data, so the link survives the
+ * refresh that moves the request into the history.
+ */
+export function requestPayPath(r: Pick<GuardianRequest, "status" | "items">): string | null {
+  if (r.status !== "accepted") return null;
+  const ids = [...new Set(r.items.map((i) => i.invoiceId).filter((x): x is string => typeof x === "string" && x.length > 0))];
+  return ids.length === 1 ? `/parent/invoices/${ids[0]}` : ids.length > 1 ? "/parent/invoices" : null;
+}

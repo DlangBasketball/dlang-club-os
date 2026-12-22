@@ -8,7 +8,7 @@ import { bookingMode } from "@/components/player/view";
 import { getI18n } from "@/lib/i18n/server";
 import { requestCamp } from "../../../_lib/actions";
 import { playerData } from "../../../_lib/data";
-import { activePortalAccount, safe } from "../../../_lib/load";
+import { activePortalAccount, hasParentApp, safe } from "../../../_lib/load";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -21,10 +21,10 @@ export async function generateMetadata() {
  * approves and pays. 18+: "Book" in the adult flow. Never a price.
  */
 export default async function PlayerCampsPage() {
-  const [{ t }, account] = await Promise.all([getI18n(), activePortalAccount()]);
+  const [{ t }, account, parentApp] = await Promise.all([getI18n(), activePortalAccount(), hasParentApp()]);
   if (!account) notFound();
   const camps = await safe(() => playerData.listPlayerCamps(), "camps");
-  const mode = bookingMode(account);
+  const mode = bookingMode(account, parentApp);
   return (
     <div className="animate-fade-up space-y-4">
       <header>

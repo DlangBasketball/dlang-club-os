@@ -1,0 +1,239 @@
+{
+  "base": "http://localhost:3111",
+  "mock": false,
+  "at": "2026-12-22T12:34:10.806Z",
+  "results": [
+    {
+      "ok": true,
+      "msg": "[en] pair page loads signed out"
+    },
+    {
+      "ok": true,
+      "msg": "[en] QR link pre-fills the code"
+    },
+    {
+      "ok": true,
+      "msg": "[en] short code -> shape error"
+    },
+    {
+      "ok": true,
+      "msg": "[en] pending account (real) -> full-screen waiting state"
+    },
+    {
+      "ok": true,
+      "msg": "[en] pending (real): no schedule data"
+    },
+    {
+      "ok": true,
+      "msg": "[en] home: 7-day strip"
+    },
+    {
+      "ok": true,
+      "msg": "[en] flag on: Home, Schedule, Book, Messages + More (/player/home,/player/schedule,/player/book,/player/messages)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] home: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[en] RSVP \"going\" from the schedule"
+    },
+    {
+      "ok": true,
+      "msg": "[en] RSVP stored for the player's athlete (same row the parent app reads)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] week strip day tap target >= 44 px (48x48)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] add to calendar: .ics download"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: Ask my parent -> sent"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camps: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[en] PT request button >= 44 px high"
+    },
+    {
+      "ok": true,
+      "msg": "[en] PT: Request -> sent"
+    },
+    {
+      "ok": true,
+      "msg": "[en] PT: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[en] my requests with status chips"
+    },
+    {
+      "ok": true,
+      "msg": "[en] book: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[en] DM: \"Your parent can see this conversation\" banner"
+    },
+    {
+      "ok": true,
+      "msg": "[en] DM: quiet-hours notice"
+    },
+    {
+      "ok": true,
+      "msg": "[en] DM: block control"
+    },
+    {
+      "ok": true,
+      "msg": "[en] DM: report form opens"
+    },
+    {
+      "ok": true,
+      "msg": "[en] contact picker: only own coaches + club office (2)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] contact picker: no e-mail / phone shown"
+    },
+    {
+      "ok": true,
+      "msg": "[en] teammates: first name + initial only (Zoe Q., Lina Q., Tom Q., Max Q.)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] account page: no e-mail shown"
+    },
+    {
+      "ok": true,
+      "msg": "[en] RSVP groups have an aria-label"
+    },
+    {
+      "ok": true,
+      "msg": "[en] page language is en"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] pair page loads signed out"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] QR link pre-fills the code"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] short code -> shape error"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] pending account (real) -> full-screen waiting state"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] pending (real): no schedule data"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] home: 7-day strip"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] flag on: Home, Schedule, Book, Messages + More (/player/home,/player/schedule,/player/book,/player/messages)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] home: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] RSVP \"going\" from the schedule"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] RSVP stored for the player's athlete (same row the parent app reads)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] week strip day tap target >= 44 px (48x48)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] add to calendar: .ics download"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camp: Ask my parent -> sent"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] camps: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] PT request button >= 44 px high"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] PT: Request -> sent"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] PT: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] my requests with status chips"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] book: no currency string in the DOM"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] DM: \"Your parent can see this conversation\" banner"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] DM: quiet-hours notice"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] DM: block control"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] DM: report form opens"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] contact picker: only own coaches + club office (2)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] contact picker: no e-mail / phone shown"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] teammates: first name + initial only (Zoe Q., Lina Q., Tom Q., Max Q.)"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] account page: no e-mail shown"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] RSVP groups have an aria-label"
+    },
+    {
+      "ok": true,
+      "msg": "[fr] page language is fr"
+    }
+  ]
+}
