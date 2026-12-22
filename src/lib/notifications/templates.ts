@@ -29,6 +29,11 @@ export type NotifType =
   | "relative_invitation"
   | "staff_invitation"
   | "auth_link"
+  | "player_account_approval"
+  | "player_account_notice"
+  | "player_account_revoked"
+  | "player_request_received"
+  | "player_request_decided"
   | "announcement";
 
 export const ENUM_FOR: Record<NotifType, string> = {
@@ -50,6 +55,13 @@ export const ENUM_FOR: Record<NotifType, string> = {
   relative_invitation: "relative_invitation",
   staff_invitation: "staff_invitation",
   auth_link: "auth_link",
+  // Player portal (spec 2026-12-player-portal §3.2/§3.3). No dedicated enum
+  // labels yet (a migration of stream A may add them); stored as existing ones.
+  player_account_approval: "consent_required",
+  player_account_notice: "system",
+  player_account_revoked: "system",
+  player_request_received: "consent_required",
+  player_request_decided: "system",
   announcement: "system",
 };
 
@@ -106,6 +118,16 @@ export type NotifVars = {
   is_test?: boolean;
   // Sign-in / password reset links (src/lib/auth/auth-links.ts)
   auth_kind?: "signin" | "recovery";
+  // Player portal (src/lib/notifications/player-access.ts)
+  /**
+   * E-mail call to action that carries a one-time link token
+   * ("/consent/player/<token>"). Never an id. Kept out of the in-app link.
+   */
+  token_path?: string;
+  /** camp | training (player requests). */
+  request_kind?: "camp" | "training";
+  /** approved | declined (request outcome sent to the player). */
+  decision?: "approved" | "declined";
 };
 
 export type Rendered = { title: string; body: string; link?: string; subject: string; html: string };
@@ -489,6 +511,92 @@ export const TEMPLATES: Record<NotifType, Builder> = {
         html("authLink.validity"),
         html("authLink.ignore"),
       ], { label: txt(`authLink.${kind}.cta`), href: link }),
+    };
+  },
+  // Player portal: subjects never carry personal data (club name only).
+  player_account_approval: (v) => {
+    const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
+    const club = clubName(v);
+    return {
+      title: txt("playerAccess.email.approval.title", { child }),
+      body: txt("playerAccess.email.approval.body", { child }),
+      link: v.portal_path ?? "/parent/home",
+      subject: txt("playerAccess.email.approval.subject", { club }),
+      html: shell(txt("playerAccess.email.approval.heading"), [
+        greeting(v),
+        html("playerAccess.email.approval.line", { child, club }, ["child"]),
+        html("playerAccess.email.allows"),
+        html("playerAccess.email.parentsCopied"),
+        ...(v.expires_at ? [html("playerAccess.email.approval.expires", { when: at(v.expires_at) })] : []),
+        html("playerAccess.email.approval.ignore"),
+      ], v.token_path ? { label: txt("playerAccess.email.approval.cta"), href: v.token_path } : undefined),
+    };
+  },
+  player_account_notice: (v) => {
+    const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
+    const club = clubName(v);
+    return {
+      title: txt("playerAccess.email.notice.title", { child }),
+      body: txt("playerAccess.email.notice.body", { child }),
+      link: v.portal_path ?? "/parent/home",
+      subject: txt("playerAccess.email.notice.subject", { club }),
+      html: shell(txt("playerAccess.email.notice.heading"), [
+        greeting(v),
+        html("playerAccess.email.notice.line", { child, club }, ["child"]),
+        html("playerAccess.email.allows"),
+        html("playerAccess.email.notice.revokeHint"),
+      ], v.token_path ? { label: txt("playerAccess.email.notice.cta"), href: v.token_path } : undefined),
+    };
+  },
+  player_account_revoked: (v) => {
+    const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
+    return {
+      title: txt("playerAccess.email.revoked.title", { child }),
+      body: txt("playerAccess.email.revoked.body", { child }),
+      link: v.portal_path ?? "/parent/home",
+      subject: txt("playerAccess.email.revoked.subject", { club: clubName(v) }),
+      html: shell(txt("playerAccess.email.revoked.heading"), [
+        greeting(v),
+        html("playerAccess.email.revoked.line", { child }, ["child"]),
+        html("playerAccess.email.revoked.undo"),
+      ], v.has_account === false ? undefined : { label: txt("playerAccess.email.revoked.cta"), href: v.portal_path ?? "/parent/home" }),
+    };
+  },
+  player_request_received: (v) => {
+    const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
+    const kind = v.request_kind === "training" ? "training" : "camp";
+    const activity = v.program_name?.trim() || v.service_name?.trim() || tr(`${N}.fallback.aSession`);
+    const link = v.portal_path ?? "/parent/requests";
+    return {
+      title: txt("playerAccess.email.request.title", { child }),
+      body: txt(`playerAccess.email.request.body.${kind}`, { child, activity }),
+      link,
+      subject: txt("playerAccess.email.request.subject", { club: clubName(v) }),
+      html: shell(txt("playerAccess.email.request.heading"), [
+        greeting(v),
+        html(`playerAccess.email.request.line.${kind}`, { child, activity }, ["child"]),
+        ...(v.when ? [html("playerAccess.email.request.dates", { when: v.when })] : []),
+        ...(v.expires_at ? [html("playerAccess.email.request.expires", { when: at(v.expires_at) })] : []),
+        html("playerAccess.email.request.pay"),
+      ], v.has_account === false && !v.token_path ? undefined : { label: txt("playerAccess.email.request.cta"), href: v.token_path ?? link }),
+    };
+  },
+  player_request_decided: (v) => {
+    const decision = v.decision === "declined" ? "declined" : "approved";
+    const activity = v.program_name?.trim() || v.service_name?.trim() || tr(`${N}.fallback.aSession`);
+    const link = v.portal_path ?? "/player/book";
+    const note = v.message?.trim();
+    return {
+      title: txt(`playerAccess.email.decided.${decision}.title`),
+      body: note && decision === "declined"
+        ? txt("playerAccess.email.decided.declined.bodyNote", { activity, note })
+        : txt(`playerAccess.email.decided.${decision}.body`, { activity }),
+      link,
+      subject: txt(`playerAccess.email.decided.${decision}.subject`, { club: clubName(v) }),
+      html: shell(txt(`playerAccess.email.decided.${decision}.title`), [
+        html(`playerAccess.email.decided.${decision}.line`, { activity }),
+        ...(note && decision === "declined" ? [html("playerAccess.email.decided.declined.note", { note }, ["note"])] : []),
+      ], { label: txt("playerAccess.email.decided.cta"), href: link }),
     };
   },
   announcement: (v) => ({
