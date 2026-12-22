@@ -1252,5 +1252,34 @@
     "positions": {
       "center": "Centre"
     }
+  },
+  "sportPacks": {
+    "skills": {
+      "on_ball_defense": "On-ball defence",
+      "help_defense": "Help defence",
+      "transition_defense": "Transition defence",
+      "defense": "Defence"
+    },
+    "positions": {
+      "football": {
+        "center_back": "Centre back"
+      },
+      "handball": {
+        "center_back": "Centre back"
+      }
+    },
+    "settings": {
+      "termKeys": {
+        "organization": "Organisation",
+        "program": "Programme"
+      }
+    }
+  },
+  "signupGate": {
+    "demo": {
+      "fields": {
+        "organization": "Club or organisation"
+      }
+    }
   }
 }

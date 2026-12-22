@@ -67,7 +67,13 @@ async function lookup(hint: { host?: string; slug?: string }): Promise<PublicTen
       p_slug: hint.slug ?? null,
     });
     if (error) return "error";
-    const row = ((Array.isArray(data) ? data[0] : data) as PublicTenantRow | undefined) ?? null;
+    let row = ((Array.isArray(data) ? data[0] : data) as PublicTenantRow | undefined) ?? null;
+    if (row?.id) {
+      // Primary sport pack (terminology). Best effort: on error the club keeps
+      // its own / default words.
+      const pack = await sb.rpc("get_public_sport_pack", { p_org: row.id });
+      if (!pack.error && pack.data) row = { ...row, sport_pack: pack.data };
+    }
     if (memo.size > 500) memo.clear();
     memo.set(key, { at: Date.now(), row });
     return row;

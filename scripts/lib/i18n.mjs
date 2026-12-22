@@ -408,6 +408,17 @@ export const SAME_AS_EN_OK = new Set([
   "de:alumni.placement.status",
   "de:alumni.filters.status",
   "de:alumni.move.name",
+  // Sport packs (20250420108600): sport names and terms spelled like English.
+  "sportPacks.settings.months", "sportPacks.packs.tennis.name",
+  "de:sportPacks.packs.basketball.name", "de:sportPacks.packs.volleyball.name", "de:sportPacks.packs.handball.name",
+  "de:sportPacks.sessionTypes.training", "de:sportPacks.sessionTypes.match", "de:sportPacks.sessionTypes.camp",
+  "de:sportPacks.positions.volleyball.libero", "de:sportPacks.stats.rebounds", "de:sportPacks.stats.blocks",
+  "de:sportPacks.settings.version",
+  "fr:termPresets.match.one", "fr:sportPacks.packs.handball.name", "fr:sportPacks.sessionTypes.match",
+  "fr:sportPacks.skills.communication", "fr:sportPacks.skills.endurance", "fr:sportPacks.stats.points", "fr:sportPacks.stats.aces",
+  "fr:sportPacks.settings.tab", "fr:sportPacks.settings.version", "fr:sportPacks.settings.termKeys.guardian",
+  "it:sportPacks.sessionTypes.camp", "it:sportPacks.positions.volleyball.libero",
+  "es:termPresets.instructor.one",
 ]);
 
 /** A value counts as translated when it differs from English, is allow-listed, or has no words. */

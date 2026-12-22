@@ -11,6 +11,11 @@
  */
 import type { AppRole } from "@/lib/auth/roles";
 
+/** Shared columns of the sport-pack child tables (migration 20250420108600). */
+export type SportPackChildRow = {
+  id: string; pack_id: string; key: string; label_key: string; labels: Json; sort_order: number; created_at: string;
+};
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
@@ -1130,6 +1135,72 @@ export type Database = {
         };
         Insert: Record<string, unknown>; Update: Record<string, unknown>; Relationships: [];
       };
+      // ---- Sport packs (migration 20250420108600): global read-only catalogue + per-org selection
+      sport_packs: {
+        Row: {
+          id: string; code: string; version: number; name_key: string; description_key: string | null; labels: Json;
+          kind: "team" | "individual" | "multi"; result_format: "score" | "sets" | "time" | "mark" | "bout" | "judged";
+          has_positions: boolean; rubric_scale_min: number; rubric_scale_max: number; rubric_scale_key: string;
+          sort_order: number; is_active: boolean; released_at: string; created_at: string; updated_at: string;
+        };
+        Insert: never; Update: never; Relationships: [];
+      };
+      sport_pack_positions: { Row: SportPackChildRow; Insert: never; Update: never; Relationships: [] };
+      sport_pack_levels: { Row: SportPackChildRow; Insert: never; Update: never; Relationships: [] };
+      sport_pack_stats: {
+        Row: SportPackChildRow & {
+          value_type: "integer" | "decimal" | "duration" | "distance" | "percentage" | "boolean";
+          aggregation: "sum" | "avg" | "max" | "min" | "last" | "count"; unit: string | null;
+        };
+        Insert: never; Update: never; Relationships: [];
+      };
+      sport_pack_session_types: {
+        Row: SportPackChildRow & { is_competition: boolean; default_duration_min: number | null };
+        Insert: never; Update: never; Relationships: [];
+      };
+      sport_pack_rubric_skills: {
+        Row: SportPackChildRow & {
+          category: "technical" | "tactical" | "physical" | "mindset" | "artistic";
+          skill_tag_category: "offense" | "defense" | "iq_mindset" | null;
+        };
+        Insert: never; Update: never; Relationships: [];
+      };
+      sport_pack_season_phases: {
+        Row: SportPackChildRow & { start_month: number; end_month: number };
+        Insert: never; Update: never; Relationships: [];
+      };
+      sport_pack_events: {
+        Row: SportPackChildRow & { measure: "time" | "distance" | "height" | "score" | "sets"; distance_m: number | null };
+        Insert: never; Update: never; Relationships: [];
+      };
+      sport_pack_terms: {
+        Row: { id: string; pack_id: string; term_key: string; word_key: string; one_en: string; other_en: string; created_at: string };
+        Insert: never; Update: never; Relationships: [];
+      };
+      org_sport_packs: {
+        Row: {
+          id: string; org_id: string; pack_code: string; pack_version: number; is_primary: boolean;
+          created_by: string | null; created_at: string; updated_at: string;
+        };
+        Insert: { org_id: string; pack_code: string; pack_version: number; is_primary?: boolean; created_by?: string | null };
+        Update: { is_primary?: boolean; pack_version?: number };
+        Relationships: [];
+      };
+      // ---- Signup gate (migration 20250420108700): platform admins only
+      platform_settings: {
+        Row: { key: string; value: Json; description: string | null; updated_by: string | null; created_at: string; updated_at: string };
+        Insert: never; Update: { value?: Json; updated_by?: string | null }; Relationships: [];
+      };
+      platform_leads: {
+        Row: {
+          id: string; name: string; email: string; phone: string | null; organization: string; role_title: string | null;
+          sport: string | null; country: string | null; athletes_band: "lt75" | "75_180" | "180_400" | "gt400" | null;
+          message: string | null; locale: string | null; source: string | null; consent_contact: boolean; consent_at: string;
+          ip_hash: string | null; status: "new" | "contacted" | "qualified" | "closed"; handled_by: string | null;
+          created_at: string; updated_at: string;
+        };
+        Insert: never; Update: { status?: "new" | "contacted" | "qualified" | "closed"; handled_by?: string | null }; Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1563,6 +1634,19 @@ export type Database = {
           emergency_contact_name: string | null;
           emergency_contact_phone: string | null;
         }[];
+      };
+      // ---- Sport packs + signup gate (migrations 20250420108600 / 20250420108700)
+      set_org_sport_packs: { Args: { p_codes: string[]; p_primary?: string | null }; Returns: Json };
+      upgrade_org_sport_pack: { Args: { p_code: string }; Returns: number };
+      get_public_sport_pack: { Args: { p_org: string }; Returns: Json };
+      public_signup_enabled: { Args: Record<string, never>; Returns: boolean };
+      platform_lead_submit: {
+        Args: {
+          p_name: string; p_email: string; p_organization: string; p_consent: boolean; p_phone?: string | null;
+          p_role?: string | null; p_sport?: string | null; p_country?: string | null; p_athletes_band?: string | null;
+          p_message?: string | null; p_locale?: string | null; p_source?: string | null; p_ip_hash?: string | null;
+        };
+        Returns: string;
       };
     };
     Enums: {

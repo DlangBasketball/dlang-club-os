@@ -199,6 +199,7 @@ type PlatformTables = {
 type PlatformFunctions = {
   is_platform_admin: { Args: Record<string, never>; Returns: boolean };
   is_slug_available: { Args: { p_slug: string }; Returns: boolean };
+  public_signup_enabled: { Args: Record<string, never>; Returns: boolean };
   provision_tenant: {
     Args: {
       p_name: string;
@@ -209,6 +210,8 @@ type PlatformFunctions = {
       p_locale?: string;
       p_full_name?: string | null;
       p_plan?: string;
+      /** Sport pack codes; the first is the primary one (migration 20250420108600). */
+      p_sport_packs?: string[] | null;
     };
     Returns: Json;
   };
