@@ -57,6 +57,8 @@ export const tenantSignupSchema = z.object({
   locale: z.enum(LOCALES.map((l) => l.value) as [string, ...string[]]).default("en"),
   fullName: z.string().trim().max(120).optional().default(""),
   plan: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/).default("club"),
+  /** Sport pack codes, first = primary (migration 20250420108600). Empty: the pack matching `sport`. */
+  sportPacks: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,31}$/)).max(10).optional().default([]),
 });
 export type TenantSignupInput = z.infer<typeof tenantSignupSchema>;
 
@@ -76,6 +78,8 @@ export const PROVISION_ERRORS: Record<string, string> = {
   INVALID_LOCALE: "Please pick a language.",
   INVALID_FULL_NAME: "Your name is too long.",
   INVALID_PLAN: "That plan can't be selected online — contact sales for Multi-site & Federation.",
+  INVALID_SPORT_PACK: "Please pick sports from the list.",
+  SIGNUP_CLOSED: "Online signup is closed. Please book a demo instead.",
 };
 
 /** Extracts the SQL error code (e.g. SLUG_TAKEN) from a PostgREST error message. */

@@ -75,6 +75,8 @@ export type Tenant = {
   branding: TenantBranding;
   terminology: Terminology;
   sport: string | null;
+  /** Primary sport pack (code + pinned version), when the club has one (migration 20250420108600). */
+  sportPack?: { code: string; version: number } | null;
   country: string;
   defaultLocale: string;
   supportedLocales: string[];
@@ -99,4 +101,6 @@ export type PublicTenantRow = {
   currency: string | null;
   timezone: string | null;
   status: string | null;
+  /** get_public_sport_pack() result, attached by the server lookup (optional). */
+  sport_pack?: unknown;
 };

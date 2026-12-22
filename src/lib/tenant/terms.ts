@@ -108,6 +108,8 @@ const PRESET_WORDS: Record<string, string> = {
   team: "team", player: "player", squad: "squad", practice: "practice", school: "school", student: "student",
   teacher: "teacher", class: "class", lesson: "lesson", term: "term", household: "household",
   "parent/guardian": "parentGuardian", academy: "academy", trainee: "trainee", trainer: "trainer", course: "course",
+  // Sport pack words (migration 20250420108600).
+  swimmer: "swimmer", instructor: "instructor",
 };
 
 type TermTranslator = Pick<Translator, "dynamic" | "locale">;

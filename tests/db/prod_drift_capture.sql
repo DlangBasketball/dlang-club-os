@@ -422,6 +422,11 @@ select pdc.ok(not exists (
   (select 'policy', tablename || '.' || policyname, md5(coalesce(qual, '') || '|' || coalesce(with_check, ''))
      from pg_policies where schemaname = 'public'
    union all
-   select 'function', p.oid::regprocedure::text, md5(p.prosrc) from pg_proc p where p.pronamespace = 'public'::regnamespace)),
+   select 'function', p.oid::regprocedure::text, md5(p.prosrc) from pg_proc p where p.pronamespace = 'public'::regnamespace)
+  -- Functions a LATER migration redefines on purpose: re-applying this one
+  -- restores its own body, which is expected (20250420108600 installs the
+  -- skill tags from the org's sport pack).
+  except
+  (select 'function', 'growth_install_default_tags()', h from pdc_before where n = 'growth_install_default_tags()')),
   'second apply of the migration changes no policy or function');
 select pdc.ok((select count(*) from public.skill_tags where code like 'pdc_tag_%') = 2, 'second apply keeps the data');

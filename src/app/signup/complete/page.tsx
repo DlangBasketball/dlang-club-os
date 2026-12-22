@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/auth/get-user";
 import { homeForRoles } from "@/lib/auth/roles";
 import { SALES_EMAIL, getSignupPlans, pendingFromMetadata } from "@/lib/platform/signup-data";
 import { SignupForm } from "../signup-form";
+import { canUseSignup } from "@/lib/platform/signup-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export default async function SignupCompletePage() {
   if (user.roles.length > 0) {
     redirect(user.roles.includes("admin") ? "/signup/plan" : homeForRoles(user.roles));
   }
+  // Signup gate (migration 20250420108700): closed -> back to "Book a demo".
+  if (!(await canUseSignup())) redirect("/signup");
 
   const supabase = await createClient();
   const {

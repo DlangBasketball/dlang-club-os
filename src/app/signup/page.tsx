@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { homeForRoles } from "@/lib/auth/roles";
-import { PLATFORM_NAME, TRIAL_DAYS } from "@/lib/platform/catalog";
+import { COUNTRIES, PLATFORM_NAME, TRIAL_DAYS } from "@/lib/platform/catalog";
 import { SALES_EMAIL, getSignupPlans } from "@/lib/platform/signup-data";
 import { SignupForm } from "./signup-form";
 import { getTranslations } from "@/lib/i18n/server";
+import { canUseSignup } from "@/lib/platform/signup-gate";
+import { listSportPackCatalogue } from "@/lib/data/sport-packs";
+import { DemoRequestForm } from "@/components/platform/demo-request-form";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +17,8 @@ export const dynamic = "force-dynamic";
  * doesn't belong to any club yet can create its organization right away.
  */
 export default async function SignupPage() {
+  // Signup gate (migration 20250420108700): closed by default -> "Book a demo".
+  if (!(await canUseSignup())) return <BookDemo />;
   const [user, plans, t] = await Promise.all([getSessionUser(), getSignupPlans(), getTranslations()]);
   const isMember = Boolean(user && user.roles.length > 0);
 
@@ -60,6 +65,31 @@ export default async function SignupPage() {
 
       <p className="text-center text-xs text-ink-3">
         {t("signupPage.footer")}{" "}
+        <Link href="/login" className="text-ink-2 underline-offset-2 hover:underline">
+          {t("signupPage.signIn")}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+/** Shown instead of the signup form while self-serve signup is closed. */
+async function BookDemo() {
+  const [t, packs] = await Promise.all([getTranslations(), listSportPackCatalogue()]);
+  return (
+    <div className="animate-fade-up space-y-8 pt-4">
+      <div>
+        <h1 className="font-display text-3xl font-semibold sm:text-4xl">{t("signupGate.demo.headline")}</h1>
+        <p className="mt-3 max-w-xl text-ink-2">{t("signupGate.demo.intro", { platform: PLATFORM_NAME })}</p>
+      </div>
+      <div className="rounded-lg border border-line bg-surface p-6 shadow-lg sm:p-8">
+        <DemoRequestForm
+          sports={packs.map((p) => ({ code: p.code, name: p.name }))}
+          countries={COUNTRIES.map((c) => c.code)}
+        />
+      </div>
+      <p className="text-center text-xs text-ink-3">
+        {t("signupGate.demo.footer")}{" "}
         <Link href="/login" className="text-ink-2 underline-offset-2 hover:underline">
           {t("signupPage.signIn")}
         </Link>

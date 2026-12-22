@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError, slugProblem, tenantSignupSchema } from "./validation";
 import { asPlatform } from "./types";
+import { canUseSignup } from "./signup-gate";
+import { getTranslations } from "@/lib/i18n/server";
 
 export type SlugCheck = { available: boolean; message?: string };
 
@@ -34,6 +36,13 @@ export async function provisionTenantAction(raw: unknown): Promise<ProvisionResu
   }
   const input = parsed.data;
 
+  // Closed signup (default): refuse before touching the database, except for
+  // platform admins (provision_tenant lets them through the gate too).
+  if (!(await canUseSignup())) {
+    const t = await getTranslations();
+    return { ok: false, error: t("signupGate.closedError") };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,6 +58,7 @@ export async function provisionTenantAction(raw: unknown): Promise<ProvisionResu
     p_locale: input.locale,
     p_full_name: input.fullName || null,
     p_plan: input.plan,
+    p_sport_packs: input.sportPacks.length ? input.sportPacks : null,
   });
   if (error) return { ok: false, error: friendlyError(error.message) };
 

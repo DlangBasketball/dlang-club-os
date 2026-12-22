@@ -120,7 +120,12 @@ begin
          'my_coach_team_ids', 'my_coach_program_ids', 'my_coached_athlete_ids',
          'my_guarded_athlete_ids', 'my_guarded_family_ids', 'my_guardian_program_ids',
          'my_guardian_team_ids', 'my_viewer_session_ids', 'my_linked_athlete_ids',
-         'my_readable_event_ids')
+         'my_readable_event_ids',
+         -- sport packs (20250420108600): the primary pack code + terminology words of a club,
+         -- no personal or billing data (tests/db/sport_packs_signup_gate.sql)
+         'get_public_sport_pack',
+         -- signup gate (20250420108700): one boolean, the /signup page asks it signed out
+         'public_signup_enabled')
   loop
     perform rt.ok(false, 'anon has EXECUTE on SECURITY DEFINER ' || r.sig || ' (not on the allowlist)');
     n := n + 1;

@@ -469,5 +469,34 @@
       "jersey_size": "Trikotgrösse",
       "height_cm": "Grösse"
     }
+  },
+  "sportPacks": {
+    "packs": {
+      "football": {
+        "name": "Fussball"
+      }
+    },
+    "skills": {
+      "kicks": "Fusstechniken"
+    },
+    "positions": {
+      "football": {
+        "full_back": "Aussenverteidiger"
+      },
+      "volleyball": {
+        "outside_hitter": "Aussenangreifer"
+      },
+      "handball": {
+        "left_wing": "Linksaussen",
+        "right_wing": "Rechtsaussen"
+      }
+    },
+    "events": {
+      "shot_put": "Kugelstossen"
+    },
+    "levels": {
+      "belt_white": "Weisser Gurt",
+      "yellow_ball": "Grossfeld (gelber Ball)"
+    }
   }
 }

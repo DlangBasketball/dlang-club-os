@@ -27,6 +27,10 @@ insert into public.platform_admins (profile_id) values ('00000000-0000-0000-0000
 insert into public.subscriptions (org_id, plan_code, status, currency, billing_interval)
   values ('00000000-0000-0000-0000-000000000001', 'academy', 'active', 'CHF', 'month');
 
+-- Self-serve signup is closed by default (20250420108700); this suite tests
+-- the open state. The closed state is covered by tests/db/sport_packs_signup_gate.sql.
+update public.platform_settings set value = 'true'::jsonb where key = 'public_signup_enabled';
+
 \echo '--- plans seeded ---'
 select case when count(*) = 4 then 'PASS' else 'FAIL' end || ' — 4 plans' from public.plans;
 select case when count(*) = 18 then 'PASS' else 'FAIL' end || ' — 18 prices' from public.plan_prices;

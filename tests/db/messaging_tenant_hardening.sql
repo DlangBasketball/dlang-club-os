@@ -55,6 +55,8 @@ grant execute on all functions in schema mth to authenticated, anon, service_rol
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
+-- Self-serve signup is closed by default (20250420108700); section C needs it open.
+update public.platform_settings set value = 'true'::jsonb where key = 'public_signup_enabled';
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email) values
   ('a1000000-0000-0000-0000-0000000000d1', 'mth-guardian@example.test'),

@@ -15871,6 +15871,34 @@
     "course": {
       "one": "Kurs",
       "other": "Kurse"
+    },
+    "swimmer": {
+      "one": "Schwimmer",
+      "other": "Schwimmer"
+    },
+    "instructor": {
+      "one": "Trainer",
+      "other": "Trainer"
+    },
+    "game": {
+      "one": "Spiel",
+      "other": "Spiele"
+    },
+    "match": {
+      "one": "Spiel",
+      "other": "Spiele"
+    },
+    "meet": {
+      "one": "Wettkampf",
+      "other": "Wettkämpfe"
+    },
+    "competition": {
+      "one": "Wettbewerb",
+      "other": "Wettbewerbe"
+    },
+    "group": {
+      "one": "Gruppe",
+      "other": "Gruppen"
     }
   },
   "themePreference": {
@@ -15892,6 +15920,424 @@
     "schedule": {
       "gamesOnly": "Nur Spiele",
       "allEvents": "Alle Termine"
+    }
+  },
+  "sportPacks": {
+    "packs": {
+      "basketball": {
+        "name": "Basketball",
+        "description": "Positionen, Spielstatistiken, Spiele, Turniere, Camps und Privattrainings."
+      },
+      "football": {
+        "name": "Fußball",
+        "description": "Positionen, Tore und Karten, Spiele, Hin- und Rückrunde."
+      },
+      "volleyball": {
+        "name": "Volleyball",
+        "description": "Positionen mit Libero, Spiele in Sätzen, Hallen- und Beachsaison."
+      },
+      "handball": {
+        "name": "Handball",
+        "description": "Positionen, Tore, 7-Meter-Würfe und Zeitstrafen."
+      },
+      "tennis": {
+        "name": "Tennis",
+        "description": "Einzelsport: Lektionen, Matches in Sätzen, Stufen Rot, Orange und Grün."
+      },
+      "swimming": {
+        "name": "Schwimmen",
+        "description": "Einzelsport: Strecken und Zeiten, Wettkämpfe, Kurz- und Langbahnsaison."
+      },
+      "athletics": {
+        "name": "Leichtathletik",
+        "description": "Lauf, Sprung und Wurf mit Zeiten und Weiten, Hallen- und Freiluftsaison."
+      },
+      "martial_arts": {
+        "name": "Kampfsport",
+        "description": "Gürtel und Prüfungen, Kurse, Kämpfe und Formen."
+      },
+      "dance_gymnastics": {
+        "name": "Tanz und Turnen",
+        "description": "Stufen, Geräte und Übungen, Wertungen, Aufführungen und Wettkämpfe."
+      },
+      "multi_sport": {
+        "name": "Schule und Mehrsport-Akademie",
+        "description": "Schüler, Klassen und Semester, Sportunterricht, Fitnesstests und Schulwettkämpfe."
+      }
+    },
+    "sessionTypes": {
+      "training": "Training",
+      "game": "Spiel",
+      "match": "Match",
+      "tournament": "Turnier",
+      "friendly": "Freundschaftsspiel",
+      "camp": "Camp",
+      "private_lesson": "Privatstunde",
+      "group_lesson": "Gruppenstunde",
+      "conditioning": "Athletiktraining",
+      "video_session": "Videoanalyse",
+      "meet": "Wettkampf",
+      "time_trial": "Zeitmessung",
+      "dryland": "Trockentraining",
+      "class": "Kurs",
+      "grading": "Gürtelprüfung",
+      "competition": "Wettbewerb",
+      "rehearsal": "Probe",
+      "performance": "Aufführung",
+      "pe_lesson": "Sportunterricht",
+      "open_practice": "Freies Training"
+    },
+    "phases": {
+      "preseason": "Saisonvorbereitung",
+      "regular_season": "Meisterschaft",
+      "playoffs": "Finalrunde",
+      "off_season": "Saisonpause",
+      "summer_camps": "Sommercamps",
+      "first_round": "Hinrunde",
+      "second_round": "Rückrunde",
+      "winter_break": "Winterpause",
+      "beach_season": "Beachsaison",
+      "indoor_season": "Hallensaison",
+      "outdoor_season": "Freiluftsaison",
+      "short_course": "Kurzbahnsaison (25 m)",
+      "long_course": "Langbahnsaison (50 m)",
+      "training_year": "Trainingsjahr",
+      "competition_season": "Wettkampfsaison",
+      "show_season": "Jahresaufführungen",
+      "autumn_semester": "Herbstsemester",
+      "spring_semester": "Frühlingssemester"
+    },
+    "scale": {
+      "1": "Noch nicht",
+      "2": "In Entwicklung",
+      "3": "Gefestigt",
+      "4": "Stark",
+      "5": "Hervorragend"
+    },
+    "skillCategories": {
+      "technical": "Technik",
+      "tactical": "Taktik",
+      "physical": "Athletik",
+      "mindset": "Einstellung",
+      "artistic": "Ausdruck"
+    },
+    "skills": {
+      "dribbling": "Dribbeln",
+      "finishing": "Abschluss",
+      "shooting": "Wurf",
+      "passing": "Passspiel",
+      "on_ball_defense": "Verteidigung am Ball",
+      "help_defense": "Helferverteidigung",
+      "rebounding": "Rebound",
+      "transition_defense": "Umschaltverteidigung",
+      "effort": "Einsatz",
+      "communication": "Kommunikation",
+      "spacing": "Raumaufteilung",
+      "composure": "Gelassenheit",
+      "first_touch": "Ballannahme",
+      "one_v_one": "1-gegen-1-Verhalten",
+      "positioning": "Stellungsspiel",
+      "defense": "Verteidigung",
+      "decision_making": "Entscheidungsfindung",
+      "teamwork": "Teamgeist",
+      "volley_serve": "Aufschlag",
+      "reception": "Annahme",
+      "setting": "Zuspiel",
+      "attack": "Angriff",
+      "block": "Blockspiel",
+      "vertical_jump": "Sprungkraft",
+      "throwing_technique": "Wurftechnik",
+      "forehand": "Vorhand",
+      "backhand": "Rückhand",
+      "tennis_serve": "Aufschlag",
+      "return": "Rückschlag",
+      "net_play": "Netzspiel",
+      "footwork": "Beinarbeit",
+      "focus": "Konzentration unter Druck",
+      "freestyle": "Kraul",
+      "backstroke": "Rücken",
+      "breaststroke": "Brust",
+      "butterfly": "Schmetterling",
+      "starts": "Startsprung",
+      "turns": "Wenden",
+      "sprint_technique": "Sprinttechnik",
+      "block_starts": "Tiefstart",
+      "jumping": "Sprünge",
+      "throwing_events": "Würfe",
+      "hurdles": "Hürden",
+      "stances": "Stellungen",
+      "strikes": "Schlagtechniken",
+      "kicks": "Fußtechniken",
+      "throws": "Wurftechniken",
+      "forms": "Formen (Kata)",
+      "respect_discipline": "Respekt und Disziplin",
+      "execution": "Ausführung",
+      "flexibility": "Beweglichkeit",
+      "balance": "Gleichgewicht",
+      "musicality": "Musikalität",
+      "choreography": "Choreografie",
+      "stage_presence": "Bühnenpräsenz",
+      "speed": "Schnelligkeit",
+      "endurance": "Ausdauer",
+      "strength": "Kraft",
+      "coordination": "Koordination",
+      "coachability": "Lernbereitschaft",
+      "fair_play": "Fairplay"
+    },
+    "positions": {
+      "football": {
+        "goalkeeper": "Torwart",
+        "center_back": "Innenverteidiger",
+        "full_back": "Außenverteidiger",
+        "defensive_midfielder": "Defensives Mittelfeld",
+        "central_midfielder": "Zentrales Mittelfeld",
+        "attacking_midfielder": "Offensives Mittelfeld",
+        "winger": "Flügelspieler",
+        "striker": "Mittelstürmer"
+      },
+      "volleyball": {
+        "setter": "Zuspieler",
+        "outside_hitter": "Außenangreifer",
+        "opposite": "Diagonalangreifer",
+        "middle_blocker": "Mittelblocker",
+        "libero": "Libero"
+      },
+      "handball": {
+        "goalkeeper": "Torhüter",
+        "left_wing": "Linksaußen",
+        "right_wing": "Rechtsaußen",
+        "left_back": "Rückraum links",
+        "center_back": "Rückraum Mitte",
+        "right_back": "Rückraum rechts",
+        "pivot": "Kreisläufer"
+      }
+    },
+    "stats": {
+      "points": "Punkte",
+      "rebounds": "Rebounds",
+      "assists": "Vorlagen",
+      "steals": "Ballgewinne",
+      "blocks": "Blocks",
+      "turnovers": "Ballverluste",
+      "personal_fouls": "Persönliche Fouls",
+      "minutes_played": "Gespielte Minuten",
+      "field_goals_made": "Getroffene Feldwürfe",
+      "field_goals_attempted": "Versuchte Feldwürfe",
+      "three_pointers_made": "Getroffene Dreier",
+      "three_pointers_attempted": "Versuchte Dreier",
+      "free_throws_made": "Getroffene Freiwürfe",
+      "free_throws_attempted": "Versuchte Freiwürfe",
+      "goals": "Tore",
+      "shots": "Schüsse",
+      "shots_on_target": "Schüsse aufs Tor",
+      "yellow_cards": "Gelbe Karten",
+      "red_cards": "Rote Karten",
+      "clean_sheets": "Zu-null-Spiele",
+      "saves": "Paraden",
+      "attack_points": "Angriffspunkte",
+      "aces": "Asse",
+      "block_points": "Blockpunkte",
+      "digs": "Abwehraktionen",
+      "good_receptions": "Gute Annahmen",
+      "service_errors": "Aufschlagfehler",
+      "sets_played": "Gespielte Sätze",
+      "shot_attempts": "Wurfversuche",
+      "seven_meter_goals": "7-Meter-Tore",
+      "two_minute_suspensions": "Zeitstrafen",
+      "double_faults": "Doppelfehler",
+      "first_serve_pct": "Erste Aufschläge (%)",
+      "winners": "Gewinnschläge",
+      "unforced_errors": "Unerzwungene Fehler",
+      "break_points_won": "Verwertete Breakbälle",
+      "sets_won": "Gewonnene Sätze",
+      "games_won": "Gewonnene Games",
+      "race_time": "Zeit",
+      "reaction_time": "Reaktionszeit",
+      "split_50": "50-m-Zwischenzeit",
+      "stroke_rate": "Zugfrequenz (pro Minute)",
+      "aquatics_points": "World-Aquatics-Punkte",
+      "field_mark": "Weite oder Höhe",
+      "wind": "Windmessung (m/s)",
+      "combined_points": "Mehrkampfpunkte",
+      "bouts_won": "Gewonnene Kämpfe",
+      "bouts_fought": "Bestrittene Kämpfe",
+      "points_scored": "Erzielte Punkte",
+      "medals": "Medaillen",
+      "kata_score": "Kata-Wertung",
+      "execution_score": "Ausführungsnote (E)",
+      "difficulty_score": "Schwierigkeitsnote (D)",
+      "total_score": "Gesamtnote",
+      "placing": "Rang",
+      "shuttle_run_level": "Stufe im Shuttle-Run",
+      "sprint_30m": "30-m-Sprint",
+      "standing_long_jump": "Standweitsprung"
+    },
+    "events": {
+      "free_50": "50 m Freistil",
+      "free_100": "100 m Freistil",
+      "free_200": "200 m Freistil",
+      "free_400": "400 m Freistil",
+      "free_800": "800 m Freistil",
+      "free_1500": "1500 m Freistil",
+      "back_50": "50 m Rücken",
+      "back_100": "100 m Rücken",
+      "back_200": "200 m Rücken",
+      "breast_50": "50 m Brust",
+      "breast_100": "100 m Brust",
+      "breast_200": "200 m Brust",
+      "fly_50": "50 m Schmetterling",
+      "fly_100": "100 m Schmetterling",
+      "fly_200": "200 m Schmetterling",
+      "im_200": "200 m Lagen",
+      "im_400": "400 m Lagen",
+      "run_60": "60 m",
+      "run_100": "100 m",
+      "run_200": "200 m",
+      "run_400": "400 m",
+      "run_800": "800 m",
+      "run_1500": "1500 m",
+      "run_5000": "5000 m",
+      "hurdles_100": "100 m Hürden",
+      "hurdles_110": "110 m Hürden",
+      "hurdles_400": "400 m Hürden",
+      "relay_4x100": "4 × 100-m-Staffel",
+      "cross_country": "Crosslauf",
+      "high_jump": "Hochsprung",
+      "pole_vault": "Stabhochsprung",
+      "long_jump": "Weitsprung",
+      "triple_jump": "Dreisprung",
+      "shot_put": "Kugelstoßen",
+      "discus": "Diskuswurf",
+      "javelin": "Speerwurf",
+      "floor": "Boden",
+      "vault": "Sprung",
+      "beam": "Schwebebalken",
+      "uneven_bars": "Stufenbarren",
+      "pommel_horse": "Pauschenpferd",
+      "rings": "Ringe",
+      "parallel_bars": "Barren",
+      "high_bar": "Reck",
+      "solo_routine": "Solo",
+      "duo_routine": "Duo",
+      "group_routine": "Gruppenchoreografie",
+      "singles": "Einzel",
+      "doubles": "Doppel",
+      "mixed_doubles": "Mixed"
+    },
+    "levels": {
+      "belt_white": "Weißer Gurt",
+      "belt_yellow": "Gelber Gurt",
+      "belt_orange": "Oranger Gurt",
+      "belt_green": "Grüner Gurt",
+      "belt_blue": "Blauer Gurt",
+      "belt_brown": "Brauner Gurt",
+      "belt_black": "Schwarzer Gurt",
+      "level_1": "Stufe 1",
+      "level_2": "Stufe 2",
+      "level_3": "Stufe 3",
+      "level_4": "Stufe 4",
+      "level_5": "Stufe 5",
+      "level_6": "Stufe 6",
+      "red_stage": "Stufe Rot",
+      "orange_stage": "Stufe Orange",
+      "green_stage": "Stufe Grün",
+      "yellow_ball": "Großfeld (gelber Ball)",
+      "water_confidence": "Wassergewöhnung",
+      "learn_to_swim": "Schwimmen lernen",
+      "stroke_development": "Technikaufbau",
+      "competitive_squad": "Wettkampfgruppe"
+    },
+    "settings": {
+      "tab": "Sportarten",
+      "chooseTitle": "Sportpakete",
+      "chooseHint": "Wählen Sie die Sportarten Ihres Vereins. Jedes Paket bringt Positionen, Statistiken, Einheitstypen, Bewertungsraster, Saisonablauf und Begriffe mit. Das Hauptpaket bestimmt die Begriffe in der App; selbst geänderte Begriffe haben immer Vorrang.",
+      "save": "Sportarten speichern",
+      "saved": "Sportpakete gespeichert.",
+      "upgraded": "Sportpaket auf die neueste Version aktualisiert.",
+      "primaryBadge": "Haupt",
+      "makePrimary": "Hauptsportart (bestimmt die Begriffe)",
+      "version": "Version {version}",
+      "upgrade": "Auf Version {version} aktualisieren",
+      "readOnly": "Nur Vereinsadmins können die Sportarten ändern.",
+      "previewTitle": "{pack}: was Ihr Verein erhält",
+      "previewHint": "Vorschau des Hauptpakets. Trainer und Eltern sehen diese Bezeichnungen in ihrer Sprache.",
+      "noPrimaryTitle": "Noch keine Sportart gewählt",
+      "noPrimary": "Wählen Sie oben mindestens eine Sportart. Bis dahin verwendet die App die allgemeinen Begriffe.",
+      "scale": "Skala: {scale}",
+      "months": "{from} – {to}",
+      "sections": {
+        "terms": "Begriffe",
+        "positions": "Positionen",
+        "stats": "Statistiken",
+        "sessionTypes": "Einheitstypen",
+        "rubric": "Bewertungsraster",
+        "season": "Saisonablauf",
+        "events": "Disziplinen",
+        "levels": "Stufen"
+      },
+      "kinds": {
+        "team": "Teamsport",
+        "individual": "Einzelsport",
+        "multi": "Mehrsport"
+      },
+      "termKeys": {
+        "organization": "Organisation",
+        "athlete": "Athlet",
+        "coach": "Trainer",
+        "program": "Programm",
+        "session": "Einheit",
+        "season": "Saison",
+        "family": "Familie",
+        "guardian": "Elternteil",
+        "group": "Gruppe",
+        "competition": "Wettkampf"
+      },
+      "errors": {
+        "forbidden": "Nur Vereinsadmins können die Sportarten ändern.",
+        "unknown": "Dieses Sportpaket ist nicht verfügbar.",
+        "primary": "Wählen Sie die Hauptsportart unter den gewählten Sportarten.",
+        "count": "Wählen Sie 1 bis 10 Sportarten.",
+        "generic": "Die Sportarten konnten nicht gespeichert werden. Bitte versuchen Sie es erneut."
+      }
+    }
+  },
+  "signupGate": {
+    "closedError": "Die Online-Anmeldung ist noch nicht geöffnet. Buchen Sie eine Demo, und wir richten Ihren Verein mit Ihnen ein.",
+    "demo": {
+      "headline": "Demo buchen",
+      "intro": "{platform} öffnet sich Schritt für Schritt für neue Vereine. Erzählen Sie uns von Ihrem Verein: Wir zeigen Ihnen die App und richten sie mit Ihnen ein.",
+      "footer": "Nutzen Sie die App bereits?",
+      "fields": {
+        "name": "Ihr Name",
+        "email": "E-Mail",
+        "organization": "Verein oder Organisation",
+        "role": "Ihre Funktion (optional)",
+        "phone": "Telefon (optional)",
+        "country": "Land",
+        "sport": "Hauptsportart",
+        "size": "Anzahl Athleten",
+        "message": "Was möchten Sie sehen? (optional)",
+        "website": "Dieses Feld leer lassen"
+      },
+      "messageHint": "Bitte keine Angaben zu Kindern oder zur Gesundheit machen.",
+      "choose": "Auswählen…",
+      "otherSport": "Eine andere Sportart",
+      "bands": {
+        "lt75": "Unter 75",
+        "75_180": "75 bis 180",
+        "180_400": "180 bis 400",
+        "gt400": "Über 400"
+      },
+      "consent": "Ich bin einverstanden, wegen einer Demo kontaktiert zu werden. Meine Angaben werden nur für diese Anfrage verwendet und gelöscht, sobald sie nicht mehr nötig sind.",
+      "submit": "Demo anfragen",
+      "thanksTitle": "Vielen Dank!",
+      "thanks": "Wir haben Ihre Anfrage erhalten und melden uns innerhalb von zwei Arbeitstagen.",
+      "errors": {
+        "consent": "Bitte stimmen Sie der Kontaktaufnahme zu.",
+        "invalid": "Bitte prüfen Sie Name, E-Mail und Vereinsnamen.",
+        "rateLimited": "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
+        "generic": "Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+      }
     }
   }
 }
