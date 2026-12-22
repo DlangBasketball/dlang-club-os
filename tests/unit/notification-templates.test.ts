@@ -36,6 +36,7 @@ describe("notification TEMPLATES", () => {
   it("covers every NotifType and maps each to a notification_type enum label", () => {
     expect(new Set(types)).toEqual(new Set(Object.keys(ENUM_FOR)));
     expect(ENUM_FOR.announcement).toBe("system");
+    // Player portal notices have their own labels (migration 20250420109800).
     for (const t of types.filter((t) => t !== "announcement")) expect(ENUM_FOR[t]).toBe(t);
   });
 

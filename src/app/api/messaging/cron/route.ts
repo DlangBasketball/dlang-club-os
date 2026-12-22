@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { dispatchDueAlerts } from "@/lib/messaging/notify";
+import { deliverDeferredMessagePushes, dispatchDueAlerts } from "@/lib/messaging/notify";
+import { notifyNewAccounts } from "@/lib/player/jobs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,5 +23,9 @@ function authorized(req: Request): boolean {
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const sent = await dispatchDueAlerts();
-  return NextResponse.json({ ok: true, alerts: sent });
+  // Player portal: pushes held back during the club's quiet hours (minors).
+  const deferred = await deliverDeferredMessagePushes();
+  // Player portal: guardians hear about a new player login within minutes.
+  const playerNotices = await notifyNewAccounts();
+  return NextResponse.json({ ok: true, alerts: sent, deferred, playerNotices });
 }

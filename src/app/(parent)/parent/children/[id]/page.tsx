@@ -22,6 +22,7 @@ import { InviteRelativeForm, RelativeInvitesList } from "@/components/participan
 import { ChildLinksManager } from "@/components/participants/child-links";
 import { getMyAthletes } from "@/lib/participants/my-athletes";
 import { LinkedChildView } from "@/components/participants/linked-child-view";
+import { PlayerAccessChildLink } from "@/components/player-access/child-link";
 
 /**
  * Parent app: one child's player card. Guardians edit the photo, the cover
@@ -121,6 +122,7 @@ export default async function ChildProfilePage({ params }: { params: Promise<{ i
       </Card>
       {isFamilyChild && (
         <div className="space-y-4 lg:col-span-2">
+          <PlayerAccessChildLink athleteId={data.id} />
           <ChildLinksManager links={childLinks.filter((l) => l.status === "active")} showChild={false} carerConsent={carerConsent} />
           <RelativeInvitesList invites={childInvites.filter((i) => i.status === "pending")} showChild={false} />
           <InviteRelativeForm kids={[{ id: data.id, firstName: data.firstName }]} carerConsent={carerConsent} />

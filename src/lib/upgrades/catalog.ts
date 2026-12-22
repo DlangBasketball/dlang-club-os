@@ -170,6 +170,9 @@ export const FEATURE_CATALOG: readonly FeatureDef[] = [
   // ---- Family ------------------------------------------------------------------------
   { key: "split_billing", category: "family", tier: "club", addon: p(19, 19, 21), label: "Second guardian split billing", routes: { admin: ["/admin/family-billing"] } },
   { key: "carpooling", category: "family", tier: "club", addon: p(9, 9, 10), label: "Carpooling", routes: { admin: ["/admin/carpool"], coach: ["/coach/carpool"], parent: ["/parent/carpool"] } },
+  // Platform grant only (no plan default, no add-on price yet). Live only when the club ALSO
+  // turns on app_settings.player_portal_enabled (see 20250420109800_player_accounts.sql).
+  { key: "player_portal", category: "family", tier: null, addon: null, label: "Player portal: schedule, requests, coach messages" },
 
   // ---- Website, brand & languages ---------------------------------------------------
   { key: "website_connect", category: "website", tier: "club", addon: p(29, 29, 32), label: "Website connection: public API, embeds, WordPress plugin", routes: { admin: ["/admin/settings/website"], public: ["/api/public", "/embed"] } },

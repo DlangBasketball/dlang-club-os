@@ -53,6 +53,12 @@ const PUBLIC_PREFIXES = [
   "/link-invite",
   // Guardian consent expiry job (cron bearer secret).
   "/api/consent/cron",
+  // Player portal daily job: expiry, guardian notices, minors' message retention (cron bearer secret).
+  "/api/player/cron",
+  // Player portal device pairing: the child's phone is signed out until the one-time code is redeemed.
+  "/player/pair",
+  // Player account approve / revoke link (hashed one-time token; "/consent" already covers it, kept explicit).
+  "/consent/player",
   // Scout profile shared by a guardian (hashed link token; off by default).
   "/scout",
   // Team attendance: no-show alerts, roster ends, review flags (cron bearer secret).

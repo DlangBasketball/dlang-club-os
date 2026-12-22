@@ -82,7 +82,12 @@ async function loadSessionUser(): Promise<SessionUser | null> {
 
     // Player account: players cannot read the athletes table (guardian
     // contacts, medical), so the database answers.
-    const { data: isPlayer } = await supabase.rpc("is_player");
+    // Player portal: a pending or revoked login keeps the player app (it shows
+    // the waiting screen; every read is still refused by the database).
+    // is_player() (active links) still counts where has_player_login() is not deployed.
+    const hp = await (supabase as unknown as { rpc: (fn: "has_player_login") => PromiseLike<{ data: unknown; error: unknown }> }).rpc("has_player_login");
+    let isPlayer: unknown = hp.error ? null : hp.data;
+    if (isPlayer !== true) ({ data: isPlayer } = await supabase.rpc("is_player"));
     if (isPlayer === true) roles.add("player");
   }
 
