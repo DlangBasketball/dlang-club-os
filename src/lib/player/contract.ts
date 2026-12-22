@@ -215,6 +215,8 @@ export type PlayerRequest = {
   /** Hold end while awaiting a guardian. */
   expiresAt: string | null;
   createdAt: string;
+  /** Declined: the guardian's optional note to the player (never an amount). */
+  note?: string | null;
 };
 
 export type RequestCampInput = {
@@ -355,6 +357,21 @@ export type PlayerAccountTokenView = {
 };
 
 /** One row per child of the signed-in guardian (parent app cards). */
+/**
+ * Signed-OUT revoke link preview (`/consent/player/<token>` when the token is
+ * a revoke token): club, child's first name, status and what the account
+ * allows. Approve tokens are NOT readable here (sign-in required).
+ */
+export type PlayerRevokeTokenView = {
+  clubName: string;
+  athleteFirstName: string;
+  status: PlayerAccountStatus;
+  /** Unused, unexpired (14 days), and still the same login. */
+  canRevoke: boolean;
+  expiresAt: string | null;
+  allows: { schedule: boolean; requests: boolean; messaging: boolean };
+};
+
 export type GuardianPlayerAccount = {
   athleteId: string;
   firstName: string;
@@ -475,6 +492,8 @@ export type PlayerDataApi = {
   listGuardianRequests(): Promise<GuardianRequest[]>;
   /** Signed-in; null when the token is unknown/other club (no leak). */
   getPlayerAccountByToken(token: string): Promise<PlayerAccountTokenView | null>;
+  /** Signed out allowed: revoke-link preview; null for an unknown / approve token. */
+  getPlayerRevokeByToken(token: string): Promise<PlayerRevokeTokenView | null>;
   /** Admin. */
   getPlayerPortalSettings(): Promise<PlayerPortalSettings | null>;
   /** Coach/staff composer hint for a DM with a minor. */
@@ -499,10 +518,13 @@ export type PlayerActionsApi = {
   invitePlayerByEmail(input: InvitePlayerInput): Promise<PlayerResult>;
   approvePlayerAccount(input: ApproveAccountInput): Promise<PlayerResult<{ status: PlayerAccountStatus }>>;
   approvePlayerAccountByToken(input: { token: string; acceptConsent: true }): Promise<PlayerResult<{ status: PlayerAccountStatus; athleteId: string }>>;
+  /** Signed out allowed (the safe direction): one-time revoke link from the e-mail. */
+  revokePlayerAccountByToken(token: string): Promise<PlayerResult<{ status: PlayerAccountStatus }>>;
   revokePlayerAccount(input: RevokeAccountInput): Promise<PlayerResult<{ status: PlayerAccountStatus }>>;
   signOutPlayerDevices(athleteId: string): Promise<PlayerResult>;
   approveRequest(input: ApproveRequestInput): Promise<PlayerResult<ApproveRequestResult>>;
-  declineRequest(consentRequestId: string): Promise<PlayerResult>;
+  /** `note`: optional message to the player (max 500 characters). */
+  declineRequest(consentRequestId: string, note?: string | null): Promise<PlayerResult>;
   // Admin
   updatePlayerPortalSettings(input: PlayerPortalSettingsInput): Promise<PlayerResult<PlayerPortalSettings>>;
 };
