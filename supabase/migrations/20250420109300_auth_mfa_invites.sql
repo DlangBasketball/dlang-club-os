@@ -98,6 +98,21 @@ $$;
 revoke all on function public.staff_mfa_state() from public, anon;
 grant execute on function public.staff_mfa_state() to authenticated, service_role;
 
+-- Messaging: the caller's own office status (admin / finance) follows the same
+-- MFA requirement (security review SF1; same body in 20250420109700). Other
+-- profiles (recipients, the service role) are judged on their roles alone.
+create or replace function public.msg_profile_is_office(p_org uuid, p_profile uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.staff_roles
+     where org_id = p_org and profile_id = p_profile and role in ('admin', 'finance'))
+  and (
+    p_profile is distinct from auth.uid()
+    or coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+    or not coalesce((select o.require_mfa_for_staff from public.organizations o where o.id = p_org), false));
+$$;
+revoke all on function public.msg_profile_is_office(uuid, uuid) from public, anon;
+
 -- Settings -> Security. Admin of the caller's club only; switching ON needs
 -- an AAL2 session (the admin has a verified factor and just used it).
 create or replace function public.set_require_mfa_for_staff(p_on boolean)
@@ -244,17 +259,30 @@ begin
 end;
 $$;
 
--- consume_invitation(): body of 20250420104000_team_attendance.sql; a test
--- invite never grants anything.
+-- Confirmed auth e-mail of a profile (definer callers / service role only).
+-- Invitations are matched against it, NEVER against profiles.email, which the
+-- user can edit (security review B1; same body in 20250420109700).
+create or replace function public.auth_confirmed_email(p_profile uuid)
+returns citext language sql stable security definer set search_path = public, auth as $$
+  select u.email::citext from auth.users u
+   where u.id = p_profile and u.email_confirmed_at is not null and u.email is not null;
+$$;
+revoke all on function public.auth_confirmed_email(uuid) from public, anon, authenticated;
+grant execute on function public.auth_confirmed_email(uuid) to service_role;
+
+-- consume_invitation(): body of 20250420104000_team_attendance.sql, matched
+-- on the CONFIRMED auth e-mail of p_profile (B1); a test invite never grants
+-- anything.
 create or replace function public.consume_invitation(p_inv uuid, p_profile uuid)
 returns boolean language plpgsql volatile security definer set search_path = public as $$
 declare
   v_inv   public.invitations%rowtype;
   v_email citext;
 begin
+  if p_inv is null or p_profile is null then return false; end if;
   select * into v_inv from public.invitations where id = p_inv for update;
   if not found or v_inv.status <> 'pending' or v_inv.expires_at <= now() or v_inv.is_test then return false; end if;
-  select email into v_email from public.profiles where id = p_profile;
+  v_email := public.auth_confirmed_email(p_profile);
   if v_email is null or v_email <> v_inv.email then return false; end if;
 
   perform public.ensure_org_membership(p_profile, v_inv.org_id, v_inv.role);
@@ -284,18 +312,22 @@ end $$;
 revoke all on function public.consume_invitation(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.consume_invitation(uuid, uuid) to service_role;
 
--- claim_my_invitations(): body of 20250420101400_family_multi_club.sql;
--- token invitations are skipped (accepted through the link only).
+-- claim_my_invitations(): body of 20250420101400_family_multi_club.sql,
+-- matched on the caller's CONFIRMED auth e-mail (B1); token invitations are
+-- skipped (accepted through the link only).
 create or replace function public.claim_my_invitations()
 returns integer language plpgsql volatile security definer set search_path = public as $$
 declare
-  v_me uuid := auth.uid();
-  v_n  integer := 0;
-  r    record;
+  v_me    uuid := auth.uid();
+  v_email citext;
+  v_n     integer := 0;
+  r       record;
 begin
   if v_me is null then return 0; end if;
+  v_email := public.auth_confirmed_email(v_me);
+  if v_email is null then return 0; end if;
   for r in select i.id from public.invitations i
-            where i.email = (select email from public.profiles where id = v_me)
+            where i.email = v_email
               and i.status = 'pending' and i.expires_at > now()
               and i.token_hash is null and not i.is_test
             order by i.created_at loop
@@ -332,7 +364,7 @@ begin
   v_local  := split_part(v_inv.email::text, '@', 1);
   v_domain := split_part(v_inv.email::text, '@', 2);
   if p_profile is not null then
-    select email into v_mine from public.profiles where id = p_profile;
+    v_mine := public.auth_confirmed_email(p_profile);
   end if;
   return jsonb_build_object(
     'found', true,
@@ -356,7 +388,7 @@ returns jsonb language plpgsql volatile security definer set search_path = publi
 declare
   v_me    uuid := auth.uid();
   v_inv   public.invitations%rowtype;
-  v_email text;
+  v_email citext;
 begin
   if v_me is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
@@ -377,9 +409,9 @@ begin
     raise exception 'EXPIRED' using errcode = 'P0001';
   end if;
 
-  -- The session's own (verified) address, never a value from the client.
-  select u.email into v_email from auth.users u where u.id = v_me;
-  if v_email is null or lower(v_email) <> lower(v_inv.email::text) then
+  -- The session's own CONFIRMED address, never a value from the client (SF3).
+  v_email := public.gc_auth_email();
+  if v_email is null or v_email <> v_inv.email then
     raise exception 'WRONG_ACCOUNT' using errcode = '42501';
   end if;
 

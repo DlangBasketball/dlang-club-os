@@ -117,6 +117,7 @@ export type BillingEventRow = {
   received_at: string;
   processed_at: string | null;
   attempts: number;
+  claimed_at: string | null;
   error: string | null;
   payload: Json | null;
 };

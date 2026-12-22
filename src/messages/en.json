@@ -16565,7 +16565,16 @@
       "errors": {
         "factorFirst": "Turn on two-step sign-in for your own account first.",
         "notSelf": "Remove your own app in Sign-in & security.",
-        "notMember": "This person is not a member of your club."
+        "notMember": "This person is not a member of your club.",
+        "otherClub": "This person also has a staff role in another club. Ask them to reset it themselves, or contact support.",
+        "needsMfa": "Confirm your own two-step code first, then try again."
+      },
+      "resetEmail": {
+        "subject": "{club}: your two-step sign-in was reset",
+        "intro": "{name} removed the authenticator app from your {club} account.",
+        "note": "At your next sign-in you will set up two-step sign-in again. If you did not ask for this, contact your club right away.",
+        "cta": "Open sign-in & security",
+        "footer": "You receive this e-mail because it concerns the security of your account."
       }
     },
     "signOutAll": {

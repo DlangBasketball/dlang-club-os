@@ -16565,7 +16565,16 @@
       "errors": {
         "factorFirst": "Activa primero la verificación en dos pasos en tu propia cuenta.",
         "notSelf": "Quita tu propia app en Acceso y seguridad.",
-        "notMember": "Esta persona no es miembro de tu club."
+        "notMember": "Esta persona no es miembro de tu club.",
+        "otherClub": "Esta persona también tiene un rol en otro club. Pídele que lo restablezca ella misma o contacta con soporte.",
+        "needsMfa": "Confirma primero tu propio código de verificación en dos pasos y vuelve a intentarlo."
+      },
+      "resetEmail": {
+        "subject": "{club}: se ha restablecido tu verificación en dos pasos",
+        "intro": "{name} ha quitado la app de autenticación de tu cuenta de {club}.",
+        "note": "En tu próximo inicio de sesión configurarás de nuevo la verificación en dos pasos. Si no lo has pedido, contacta con tu club de inmediato.",
+        "cta": "Abrir inicio de sesión y seguridad",
+        "footer": "Recibes este correo porque se refiere a la seguridad de tu cuenta."
       }
     },
     "signOutAll": {

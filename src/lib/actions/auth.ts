@@ -11,6 +11,10 @@ import { logError } from "@/lib/log";
 import { writeAudit } from "@/lib/people/server";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { sendAuthLinkEmail } from "@/lib/auth/auth-links";
+import { getOrgEmailContext } from "@/lib/email/org-context";
+import { brandedMessage } from "@/lib/email/templates";
+import { sendEmail } from "@/lib/email/resend";
+import { getStandaloneI18n } from "@/lib/i18n/messages";
 import { safeRedirectPath } from "@/lib/auth/safe-next";
 import { UPDATE_PASSWORD_PATH } from "@/lib/auth/auth-paths";
 import { aalFromAccessToken, mfaGatePath, needsChallenge } from "@/lib/auth/mfa-gate";
@@ -209,20 +213,37 @@ export async function setRequireMfaForStaff(on: boolean): Promise<AuthResult> {
 
 /**
  * A staff member lost their phone: an admin of the same club removes their
- * factors (service role, after checking the person belongs to the club). They
- * sign in again and enrol a new one. Audited.
+ * factors (service role). Only for a person with a staff role in this club and
+ * in no other club (an admin cannot weaken another club's account); the acting
+ * admin must be at AAL2 when the club requires MFA. Audited, and the person is
+ * told by e-mail (security review SF2).
  */
 export async function adminResetMfa(profileId: string): Promise<AuthResult> {
   const me = await getSessionUser();
   if (!me?.orgId || !me.roles.includes("admin")) return err("authFlows.errors.notAdmin", "NOT_ADMIN");
   if (!z.string().uuid().safeParse(profileId).success) return err("authFlows.errors.generic", "INVALID");
   if (profileId === me.id) return err("authFlows.security.errors.notSelf", "SELF");
+  const orgId = me.orgId;
   const admin = createAdminClient();
-  const [{ data: role }, { data: member }] = await Promise.all([
-    admin.from("staff_roles").select("profile_id").eq("org_id", me.orgId).eq("profile_id", profileId).limit(1).maybeSingle(),
-    admin.from("profiles").select("id").eq("id", profileId).eq("org_id", me.orgId).maybeSingle(),
-  ]);
-  if (!role && !member) return err("authFlows.security.errors.notMember", "NOT_MEMBER");
+
+  // The acting admin's own session: AAL2 while the club requires MFA.
+  const { data: org } = await admin.from("organizations").select("require_mfa_for_staff").eq("id", orgId).maybeSingle();
+  if ((org as { require_mfa_for_staff?: boolean } | null)?.require_mfa_for_staff) {
+    const supabase = await createClient();
+    const { data: sess } = await supabase.auth.getSession();
+    if (aalFromAccessToken(sess.session?.access_token) !== "aal2") return err("authFlows.security.errors.needsMfa", "AAL2_REQUIRED");
+  }
+
+  // Staff of this club, and of no other club.
+  const { data: roles, error: rolesErr } = await admin.from("staff_roles").select("org_id").eq("profile_id", profileId);
+  if (rolesErr) {
+    logError("auth.mfa.admin.roles", rolesErr);
+    return err("authFlows.errors.generic", "GENERIC");
+  }
+  const orgs = new Set(((roles ?? []) as { org_id: string }[]).map((r) => r.org_id));
+  if (!orgs.has(orgId)) return err("authFlows.security.errors.notMember", "NOT_MEMBER");
+  if (orgs.size > 1) return err("authFlows.security.errors.otherClub", "OTHER_CLUB");
+
   const { data: factors, error } = await admin.auth.admin.mfa.listFactors({ userId: profileId });
   if (error) {
     logError("auth.mfa.admin.list", error);
@@ -234,8 +255,38 @@ export async function adminResetMfa(profileId: string): Promise<AuthResult> {
     if (delErr) logError("auth.mfa.admin.delete", delErr);
     else removed += 1;
   }
-  await writeAudit({ id: me.id, orgId: me.orgId }, "auth.mfa.admin_reset", "profiles", profileId, { removed });
+  await writeAudit({ id: me.id, orgId }, "auth.mfa.admin_reset", "profiles", profileId, { removed });
+  if (removed > 0) await notifyMfaReset(orgId, profileId, me.fullName ?? null);
   revalidatePath("/admin/settings/security");
   const t = await getTranslations();
   return { ok: true, data: undefined, message: t("authFlows.security.resetDone", { count: removed }) };
+}
+
+/** Tell the person their authenticator app was removed (their sign-in address, their language). Never throws. */
+async function notifyMfaReset(orgId: string, profileId: string, adminName: string | null): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const [{ data: u }, { data: prof }] = await Promise.all([
+      admin.auth.admin.getUserById(profileId),
+      admin.from("profiles").select("locale,locale_set_at").eq("id", profileId).maybeSingle(),
+    ]);
+    const to = u?.user?.email_confirmed_at ? u.user.email : null;
+    if (!to) return;
+    const pr = prof as { locale?: string | null; locale_set_at?: string | null } | null;
+    const ctx = await getOrgEmailContext(orgId);
+    const { t } = getStandaloneI18n({ locale: pr?.locale_set_at ? pr.locale ?? null : null, timeZone: ctx.f.timeZone });
+    const club = ctx.clubName ?? "";
+    const msg = brandedMessage({
+      ...ctx.brand,
+      title: t("authFlows.security.resetEmail.subject", { club }),
+      intro: t("authFlows.security.resetEmail.intro", { name: adminName ?? club, club }),
+      note: t("authFlows.security.resetEmail.note"),
+      cta: { label: t("authFlows.security.resetEmail.cta"), url: ctx.link("/auth/security") },
+      footer: t("authFlows.security.resetEmail.footer"),
+    });
+    const sent = await sendEmail({ orgId, to, subject: msg.subject, html: msg.html, fromName: ctx.senderName ?? ctx.clubName });
+    if (!sent.ok) logError("auth.mfa.admin.notify", sent.error ?? "unknown");
+  } catch (e) {
+    logError("auth.mfa.admin.notify", e);
+  }
 }
