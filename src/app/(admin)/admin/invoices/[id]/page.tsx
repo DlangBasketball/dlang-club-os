@@ -13,7 +13,7 @@ import { FamilyCreditAdjust } from "@/components/money/credit-editors";
 import { getPaymentSettings } from "@/lib/data/payment-settings";
 import { getInvoicePaymentProfile, invoicePaymentSettings } from "@/lib/payments/invoice-settings";
 import { methodsForInvoice } from "@/lib/payments/settings";
-import { formatQrReference, resolveQrBillAccount } from "@/lib/swiss-payments";
+import { formatQrReference, qrBillErrorKey, qrBillProblem, resolveQrBillAccount } from "@/lib/swiss-payments";
 import { timeAgo } from "@/lib/utils";
 import { getFormatter, getTranslations } from "@/lib/i18n/server";
 import { clubToday, getInvoicePlan, getInvoicePlanOffer } from "@/lib/plans/data";
@@ -48,6 +48,10 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const outstanding = Math.max(0, data.balance);
   const closed = ["cancelled", "void", "written_off"].includes(data.status);
   const hasAdjustments = data.adjustments.length > 0;
+  // Why the PDF carries no Swiss QR-bill (translated), for an open CHF / EUR invoice of a Swiss club.
+  const qrProblem = routedProfile.region === "CH" && outstanding > 0 && !closed && data.status !== "paid" && (cur === "CHF" || cur === "EUR")
+    ? qrBillProblem({ settings, currency: cur, reference: data.reference ?? "", invoiceNumber: data.number, amount: outstanding })
+    : null;
   const activeAdjustments = data.adjustments.filter((a) => !a.voidedAt);
   const plan = await getInvoicePlan(data.id, data.orgId);
   const canPlan = !plan && outstanding > 0 && !closed && !["draft", "paid"].includes(data.status);
@@ -251,6 +255,12 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           <Card>
             <CardHeader><CardTitle>Swiss payment details</CardTitle></CardHeader>
             <CardBody className="space-y-3 text-sm">
+              {qrProblem && (
+                <div role="status" className="rounded-md bg-warning-soft p-3 text-warning">
+                  <div className="font-medium">{t("pdf.qrBill.errors.title")}</div>
+                  <div className="text-xs">{t.dynamic(qrBillErrorKey(qrProblem))}</div>
+                </div>
+              )}
               {data.reference && (
                 <div>
                   <div className="text-xs uppercase tracking-wide text-ink-3">QR reference</div>

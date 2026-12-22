@@ -192,7 +192,7 @@ describe("buildSpcPayload (Swiss Payment Code v0200)", () => {
     expect(amt(1234.5)).toBe("1234.50");
   });
 
-  it("adds a structured debtor block only with name, postcode and town (SIX: S needs zip + town, PAY-14)", () => {
+  it("adds a structured debtor block only with name, postcode, town and country (SIX v2.4, PAY-14 / N05)", () => {
     const without = buildSpcPayload({ settings, amount: 1, currency: "CHF", reference: SIX_QRR }).split("\r\n");
     expect(without[20]).toBe("");
     expect(without[26]).toBe("");
@@ -202,9 +202,16 @@ describe("buildSpcPayload (Swiss Payment Code v0200)", () => {
     expect(nameOnly[29]).toBe("INV-2026-0211");
     const withDebtor = buildSpcPayload({
       settings, amount: 1, currency: "CHF", reference: SIX_QRR, debtorName: "Synthetic Payer",
-      debtorAddress: { street: "Rue Exemplaire 4", zip: "1003", city: "Lausanne" }, message: "INV-2026-0211",
+      debtorAddress: { street: "Rue Exemplaire 4", zip: "1003", city: "Lausanne", country: "CH" }, message: "INV-2026-0211",
     }).split("\r\n");
-    expect(withDebtor.slice(20, 27)).toEqual(["S", "Synthetic Payer", "Rue Exemplaire 4", "", "1003", "Lausanne", "CH"]);
+    // The one-line street is split into street + building number.
+    expect(withDebtor.slice(20, 27)).toEqual(["S", "Synthetic Payer", "Rue Exemplaire", "4", "1003", "Lausanne", "CH"]);
+    // No country on record: the country is never taken from the creditor; the block stays empty.
+    const noCountry = buildSpcPayload({
+      settings, amount: 1, currency: "CHF", reference: SIX_QRR, debtorName: "Synthetic Payer",
+      debtorAddress: { street: "Rue Exemplaire 4", zip: "1003", city: "Lausanne" },
+    }).split("\r\n");
+    expect(noCountry.slice(20, 27)).toEqual(["", "", "", "", "", "", ""]);
     expect(withDebtor).toHaveLength(31);
   });
 

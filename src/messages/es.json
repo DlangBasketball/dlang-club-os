@@ -8565,7 +8565,17 @@
       "acceptancePoint": "Punto de aceptación",
       "additionalInfo": "Información adicional",
       "payableByBlank": "Pagadero por (nombre/dirección)",
-      "separate": "Separar antes de pagar"
+      "separate": "Separar antes de pagar",
+      "errors": {
+        "title": "Esta factura no tiene QR-bill suiza",
+        "noAccount": "La entidad emisora no tiene IBAN. Añade un IBAN (o un QR-IBAN) a la entidad de facturación.",
+        "accountCountry": "Una QR-bill suiza necesita un IBAN de Suiza o Liechtenstein. La cuenta de la entidad de facturación es de otro país.",
+        "scorNeedsIban": "Un QR-IBAN solo acepta una referencia QR (QRR). Esta factura tiene una referencia de acreedor (RF) o ninguna: añade el IBAN normal de la entidad.",
+        "creditorAddress": "La dirección de la entidad de facturación está incompleta o es demasiado larga: nombre (máx. 70), código postal (máx. 16), localidad (máx. 35) y país son obligatorios.",
+        "currency": "Una QR-bill suiza solo es posible en CHF o EUR.",
+        "amount": "El importe debe estar entre 0.01 y 999 999 999.99.",
+        "invalidPayload": "Los datos de la QR-bill no superaron los controles de los Swiss Payment Standards. Contacta con soporte."
+      }
     },
     "payment": {
       "onlineAndBank": "Paga en línea ({methods}) desde tu cuenta o por transferencia bancaria a la cuenta del club.",

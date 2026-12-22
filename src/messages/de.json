@@ -8565,7 +8565,17 @@
       "acceptancePoint": "Annahmestelle",
       "additionalInfo": "Zusätzliche Informationen",
       "payableByBlank": "Zahlbar durch (Name/Adresse)",
-      "separate": "Vor der Einzahlung abzutrennen"
+      "separate": "Vor der Einzahlung abzutrennen",
+      "errors": {
+        "title": "Keine Schweizer QR-Rechnung auf dieser Rechnung",
+        "noAccount": "Die ausstellende Einheit hat keine IBAN. Erfassen Sie eine IBAN (oder QR-IBAN) bei der Rechnungsstelle.",
+        "accountCountry": "Eine Schweizer QR-Rechnung braucht eine IBAN aus der Schweiz oder Liechtenstein. Das Konto der Rechnungsstelle ist aus einem anderen Land.",
+        "scorNeedsIban": "Eine QR-IBAN akzeptiert nur eine QR-Referenz (QRR). Diese Rechnung hat eine Creditor Reference (RF) oder keine: Erfassen Sie die normale IBAN der Einheit.",
+        "creditorAddress": "Die Adresse der Rechnungsstelle ist unvollständig oder zu lang: Name (max. 70), PLZ (max. 16), Ort (max. 35) und Land sind Pflicht.",
+        "currency": "Eine Schweizer QR-Rechnung ist nur in CHF oder EUR möglich.",
+        "amount": "Der Betrag muss zwischen 0.01 und 999 999 999.99 liegen.",
+        "invalidPayload": "Die QR-Rechnungsdaten haben die Prüfung nach Swiss Payment Standards nicht bestanden. Bitte kontaktieren Sie den Support."
+      }
     },
     "payment": {
       "onlineAndBank": "Bezahle online ({methods}) in deinem Elternkonto oder per Banküberweisung auf das Clubkonto.",

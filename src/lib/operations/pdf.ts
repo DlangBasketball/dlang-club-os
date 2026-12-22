@@ -1,9 +1,9 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { buildInvoicePdf, toWinAnsi, type QrBillSection } from "@/lib/invoice-pdf";
+import { buildInvoicePdf, qrBillSection, toWinAnsi, type QrBillSection } from "@/lib/invoice-pdf";
 import { getOrgPaymentProfile } from "@/lib/payments/settings";
-import { buildSpcPayload, groupBy4, hasQrCreditorAddress, resolveQrBillAccount, scorReference } from "@/lib/swiss-payments";
+import { buildQrBill, QrBillError, scorReference } from "@/lib/swiss-payments";
 import { normalizeBranding } from "@/lib/tenant/normalize";
 import { APP_NAME } from "@/lib/constants";
 import { getI18n } from "@/lib/i18n/server";
@@ -34,19 +34,17 @@ export async function renderOpsInvoicePdf(id: string, orgId: string): Promise<Ne
   const balance = inv.status === "paid" || inv.status === "cancelled" ? 0 : inv.total;
   let qrBill: QrBillSection | null = null;
   const reference = scorReference(inv.number.replace(/\D/g, "").slice(-20) || "0");
-  const account = resolveQrBillAccount(settings, reference);
-  if (balance > 0 && account && hasQrCreditorAddress(settings) && (currency === "CHF" || currency === "EUR")) {
-    const debtor = customer?.name ?? "";
-    qrBill = {
-      payload: buildSpcPayload({ settings, amount: balance, currency, reference: account.reference, debtorName: debtor, debtorAddress: { street: customer?.street ?? null, zip: customer?.postal_code ?? null, city: customer?.city ?? null }, message: inv.number }),
-      iban: groupBy4(account.iban),
-      reference: groupBy4(account.reference),
-      creditorLines: [settings.creditorName, `${settings.creditorStreet} ${settings.creditorBuilding}`.trim(), `${settings.creditorZip} ${settings.creditorCity}`.trim()].filter(Boolean),
-      debtorLines: customer?.postal_code && customer?.city ? [debtor, customer?.street ?? "", [customer?.postal_code, customer?.city].filter(Boolean).join(" ")].filter(Boolean) : [],
-      additionalInfo: inv.number,
-      amount: balance,
-      currency,
-    };
+  if (balance > 0 && (currency === "CHF" || currency === "EUR")) {
+    try {
+      // Structured debtor only when the customer record has a complete address (no country guessed).
+      qrBill = qrBillSection(buildQrBill({
+        settings, amount: balance, currency, reference, debtorName: customer?.name ?? "",
+        debtorAddress: { street: customer?.street ?? null, zip: customer?.postal_code ?? null, city: customer?.city ?? null, country: customer?.country ?? null },
+        message: inv.number,
+      }));
+    } catch (e) {
+      if (!(e instanceof QrBillError)) throw e;
+    }
   }
   const branding = normalizeBranding((org as { branding?: unknown } | null)?.branding);
   const bytes = await buildInvoicePdf({

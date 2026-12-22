@@ -94,7 +94,7 @@ export function applyBillingEntity(settings: PaymentSettings, snapshot: unknown)
     out.creditorBuilding = str(e.building_number);
     out.creditorZip = str(e.postal_code);
     out.creditorCity = str(e.city);
-    out.creditorCountry = (str(e.country) || settings.creditorCountry || "CH").toUpperCase();
+    out.creditorCountry = (str(e.country) || settings.creditorCountry || "").toUpperCase();
   }
   const iban = str(e.iban);
   const qrIban = str(e.qr_iban);
@@ -116,11 +116,17 @@ export function resolveInvoicePaymentSettings(club: PaymentSettings, snapshot: u
 
 export type QrBillInput = {
   settings: PaymentSettings;
-  amount: number;
+  /** Open amount; null leaves the amount blank (payer fills it in, SIX corner-mark box). */
+  amount: number | null;
   currency: string;
   reference: string; // raw QRR digits or RF reference
   debtorName?: string | null;
-  /** Debtor address. SIX: a structured ("S") debtor needs postcode and town; without them the debtor block stays empty. */
+  /**
+   * Debtor address. SIX v2.4: structured ("S") only, with name, postcode, town
+   * and country. When any of these is missing or too long the debtor block
+   * stays empty (the slip shows the "Payable by (name/address)" box); no part
+   * is ever guessed (no country taken from the creditor).
+   */
   debtorAddress?: { street?: string | null; building?: string | null; zip?: string | null; city?: string | null; country?: string | null } | null;
   /** Invoice number: RF reference when a QRR invoice is paid to a normal IBAN (resolveQrBillAccount). */
   invoiceNumber?: string | null;
@@ -131,7 +137,7 @@ export type QrBillInput = {
  * Characters a QR-bill may carry (SIX IG QR-bill, extended Latin character set
  * in force since 21 Nov 2025): Basic Latin, Latin-1 Supplement, Latin
  * Extended-A, Ș ș Ț ț and €. Anything else is folded to its base letter
- * (NFD without combining marks) or replaced with ".".
+ * (NFD without combining marks) or stripped.
  */
 const QR_ALLOWED = /[\u0020-\u007E\u00A0-\u00FF\u0100-\u017F\u0218-\u021B\u20AC]/;
 export function qrSafeText(v: string | null | undefined): string {
@@ -139,24 +145,81 @@ export function qrSafeText(v: string | null | undefined): string {
   for (const ch of (v ?? "").normalize("NFC").replace(/[\r\n\t]+/g, " ")) {
     if (QR_ALLOWED.test(ch)) { out += ch; continue; }
     const base = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    out += base && [...base].every((c) => QR_ALLOWED.test(c)) ? base : ".";
+    if (base && [...base].every((c) => QR_ALLOWED.test(c))) out += base;
+  }
+  return out.replace(/[ \u00A0]{2,}/g, " ");
+}
+
+const cut = (v: string | null | undefined, n: number) => [...qrSafeText(v).trim()].slice(0, n).join("").trim();
+const clean = (v: string | null | undefined) => qrSafeText(v).trim();
+const len = (v: string) => [...v].length;
+
+/** SIX IG QR-bill field limits of a structured (S) address. */
+export const QR_ADDRESS_LIMITS = { name: 70, street: 70, building: 16, zip: 16, city: 35 } as const;
+
+export type PostalAddressInput = {
+  name?: string | null; street?: string | null; building?: string | null; zip?: string | null; city?: string | null; country?: string | null;
+};
+/** A complete, valid structured (type S) address, cleaned to the QR-bill character set. */
+export type StructuredAddress = { name: string; street: string; building: string; zip: string; city: string; country: string };
+
+const PO_BOX = /\b(postfach|case postale|casella postale|p\.?\s?o\.?\s?box|apartado)\b/i;
+
+/**
+ * Splits a one-line street ("Rue de Bourg 12", "12, avenue X") into street
+ * name and building number for a structured address. Only splits a clear
+ * house number; anything else stays in the street field as entered.
+ */
+export function splitStreetLine(street: string | null | undefined, building?: string | null): { street: string; building: string } {
+  const s = clean(street), b = clean(building);
+  if (b || !s || PO_BOX.test(s)) return { street: s, building: b };
+  const trailing = /^(.*?[^\d\s,])\s*,?\s+(\d{1,5}\s?[A-Za-z]?(?:\s?[-/]\s?\d{1,5}\s?[A-Za-z]?)?)$/.exec(s);
+  if (trailing) return { street: trailing[1], building: trailing[2].replace(/\s+/g, "") };
+  const leading = /^(\d{1,5}\s?[A-Za-z]?(?:[-/]\d{1,5}[A-Za-z]?)?)\s*,?\s+(\D.*)$/.exec(s);
+  if (leading) return { street: leading[2], building: leading[1].replace(/\s+/g, "") };
+  return { street: s, building: "" };
+}
+
+/**
+ * The structured address (SIX v2.4, type S) or null when it is incomplete
+ * (no name, postcode, town or ISO country) or a field is longer than the
+ * standard allows. Values are never cut or invented: an address that does not
+ * fit is not printed.
+ */
+export function structuredAddress(a: PostalAddressInput | null | undefined): StructuredAddress | null {
+  if (!a) return null;
+  const { street, building } = splitStreetLine(a.street, a.building);
+  const out: StructuredAddress = {
+    name: clean(a.name), street, building, zip: clean(a.zip), city: clean(a.city), country: clean(a.country).toUpperCase(),
+  };
+  if (!out.name || !out.zip || !out.city || !/^[A-Z]{2}$/.test(out.country)) return null;
+  for (const k of Object.keys(QR_ADDRESS_LIMITS) as (keyof typeof QR_ADDRESS_LIMITS)[]) {
+    if (len(out[k]) > QR_ADDRESS_LIMITS[k]) return null;
   }
   return out;
 }
 
-const cut = (v: string | null | undefined, n: number) => [...qrSafeText(v).trim()].slice(0, n).join("").trim();
-
-/** SIX structured address lines (type S) or 7 empty lines when postcode / town are unknown. */
-function addressBlock(a: { name?: string | null; street?: string | null; building?: string | null; zip?: string | null; city?: string | null; country?: string | null }): string[] {
-  const name = cut(a.name, 70), zip = cut(a.zip, 16), city = cut(a.city, 35);
-  const country = cut(a.country, 2).toUpperCase();
-  if (!name || !zip || !city || !/^[A-Z]{2}$/.test(country)) return ["", "", "", "", "", "", ""];
-  return ["S", name, cut(a.street, 70), cut(a.building, 16), zip, city, country];
+/** The 7 payload lines of an address: S + fields, or 7 empty lines. */
+function addressLines(a: StructuredAddress | null): string[] {
+  return a ? ["S", a.name, a.street, a.building, a.zip, a.city, a.country] : ["", "", "", "", "", "", ""];
 }
 
-/** True when the creditor has what a valid QR-bill needs (name, postcode, town, country). */
-export function hasQrCreditorAddress(s: Pick<PaymentSettings, "creditorName" | "creditorZip" | "creditorCity" | "creditorCountry">): boolean {
-  return addressBlock({ name: s.creditorName, zip: s.creditorZip, city: s.creditorCity, country: s.creditorCountry })[0] === "S";
+/** Address lines printed on the slip (exactly what the QR code carries). */
+export function slipAddressLines(a: StructuredAddress | null): string[] {
+  if (!a) return [];
+  const town = `${a.country === "CH" ? "" : `${a.country}-`}${a.zip} ${a.city}`;
+  return [a.name, `${a.street} ${a.building}`.trim(), town].filter(Boolean);
+}
+
+/** True when the creditor has a valid structured address (name, postcode, town, country, lengths). */
+export function hasQrCreditorAddress(s: Pick<PaymentSettings, "creditorName" | "creditorZip" | "creditorCity" | "creditorCountry"> & Partial<Pick<PaymentSettings, "creditorStreet" | "creditorBuilding">>): boolean {
+  return creditorAddress(s) !== null;
+}
+
+function creditorAddress(s: Partial<PaymentSettings>): StructuredAddress | null {
+  return structuredAddress({
+    name: s.creditorName, street: s.creditorStreet, building: s.creditorBuilding, zip: s.creditorZip, city: s.creditorCity, country: s.creditorCountry,
+  });
 }
 
 /** Strip spaces from an IBAN for the payload. */
@@ -342,43 +405,141 @@ export function resolveQrBillAccount(
 }
 
 /**
- * Build the Swiss QR Code payload (SPC). The reference type and account are
- * derived from the invoice's reference (resolveQrBillAccount), not from the
- * org's reference-type setting. Throws when no valid account/reference
- * combination exists.
+ * Why a Swiss QR-bill cannot be printed. Each code has a translated message
+ * at `pdf.qrBill.errors.<code>` (qrBillErrorKey).
+ *   noAccount        the issuing entity has no IBAN
+ *   accountCountry   the IBAN is not a CH / LI account
+ *   scorNeedsIban    only a QR-IBAN, but the invoice carries an RF reference or none (a QR-IBAN needs QRR)
+ *   creditorAddress  creditor name, postcode, town or country missing or too long
+ *   currency         not CHF or EUR
+ *   amount           outside 0.01 - 999 999 999.99
+ *   invalidPayload   the payload failed the SIX checks (validateSpcPayload)
  */
-export function buildSpcPayload(input: QrBillInput): string {
+export type QrBillErrorCode = "noAccount" | "accountCountry" | "scorNeedsIban" | "creditorAddress" | "currency" | "amount" | "invalidPayload";
+
+export class QrBillError extends Error {
+  readonly code: QrBillErrorCode;
+  readonly issues: string[];
+  constructor(code: QrBillErrorCode, message: string, issues: string[] = []) {
+    super(message);
+    this.name = "QrBillError";
+    this.code = code;
+    this.issues = issues;
+  }
+}
+
+/** Catalog key of the translated message for a QR-bill error. */
+export const qrBillErrorKey = (code: QrBillErrorCode) => `pdf.qrBill.errors.${code}` as const;
+
+/** Why resolveQrBillAccount found no account for this reference, or null when it did. */
+export function qrBillAccountProblem(
+  settings: Pick<PaymentSettings, "iban" | "qrIban">,
+  reference: string | null | undefined,
+  opts: { invoiceNumber?: string | null } = {},
+): QrBillErrorCode | null {
+  if (resolveQrBillAccount(settings, reference, opts)) return null;
+  const all = [settings.iban, settings.qrIban].map((i) => cleanIban(i ?? "")).filter(Boolean);
+  if (!all.length) return "noAccount";
+  if (!all.some(isChLiIban)) return "accountCountry";
+  if (referenceTypeOf(reference) !== "QRR" && all.some(isQrIban)) return "scorNeedsIban";
+  return "noAccount";
+}
+
+/** SIX amount display: space as thousands separator, two decimals ("1 490.00"). */
+export function formatQrAmount(amount: number): string {
+  const [int, dec] = amount.toFixed(2).split(".");
+  return `${int.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}.${dec}`;
+}
+
+/** Reference as printed: QRR in blocks of 5 from the right, SCOR in blocks of 4, NON empty. */
+export function formatSlipReference(type: ReferenceType, reference: string): string {
+  if (type === "QRR") return formatQrReference(reference);
+  if (type === "SCOR") return groupBy4(reference);
+  return "";
+}
+
+/** Everything a QR-bill slip shows, derived from one source so the print and the QR code agree. */
+export type QrBill = {
+  payload: string;
+  account: QrBillAccount;
+  /** IBAN in blocks of 4. */
+  iban: string;
+  /** Reference formatted for print (empty for NON). */
+  reference: string;
+  creditor: StructuredAddress;
+  debtor: StructuredAddress | null;
+  creditorLines: string[];
+  debtorLines: string[];
+  amount: number | null;
+  currency: "CHF" | "EUR";
+  message: string;
+};
+
+/** The first reason this input cannot become a valid QR-bill, or null. */
+export function qrBillProblem(input: Pick<QrBillInput, "settings" | "currency" | "reference" | "invoiceNumber"> & { amount?: number | null }): QrBillErrorCode | null {
+  try {
+    buildQrBill({ ...input, amount: input.amount === undefined ? 1 : input.amount });
+    return null;
+  } catch (e) {
+    if (e instanceof QrBillError) return e.code;
+    throw e;
+  }
+}
+
+/**
+ * Builds a Swiss QR-bill (SIX IG QR-bill v2.3, v2.4 address rules). The
+ * reference type and account are derived from the invoice's reference
+ * (resolveQrBillAccount), not from the org's reference-type setting. Throws a
+ * QrBillError when no valid slip exists.
+ */
+export function buildQrBill(input: QrBillInput): QrBill {
   const s = input.settings;
   const account = resolveQrBillAccount(s, input.reference, { invoiceNumber: input.invoiceNumber });
-  if (!account) throw new Error("No IBAN matches this reference for a Swiss QR-bill");
-  if (!hasQrCreditorAddress(s)) throw new Error("The creditor needs a name, postcode and town for a Swiss QR-bill");
+  if (!account) {
+    const code = qrBillAccountProblem(s, input.reference, { invoiceNumber: input.invoiceNumber }) ?? "noAccount";
+    throw new QrBillError(code, "No IBAN matches this reference for a Swiss QR-bill");
+  }
+  const creditor = creditorAddress(s);
+  if (!creditor) throw new QrBillError("creditorAddress", "The creditor needs a name, postcode, town and country (within the SIX lengths) for a Swiss QR-bill");
   const currency = (input.currency ?? "").toUpperCase();
-  if (currency !== "CHF" && currency !== "EUR") throw new Error("A Swiss QR-bill is only valid in CHF or EUR");
-  if (!(input.amount >= 0.01 && input.amount <= 999_999_999.99)) throw new Error("QR-bill amount must be between 0.01 and 999999999.99");
-  const { iban, referenceType, reference } = account;
+  if (currency !== "CHF" && currency !== "EUR") throw new QrBillError("currency", "A Swiss QR-bill is only valid in CHF or EUR");
+  const amount = input.amount === null ? null : Math.round(input.amount * 100) / 100;
+  if (amount !== null && !(amount >= 0.01 && amount <= 999_999_999.99)) throw new QrBillError("amount", "QR-bill amount must be between 0.01 and 999999999.99");
   const d = input.debtorAddress ?? null;
+  const debtor = d ? structuredAddress({ name: input.debtorName, street: d.street, building: d.building, zip: d.zip, city: d.city, country: d.country }) : null;
+  const message = cut(input.message, 140);
 
-  // 31 elements (no billing information / alternative schemes); CR-LF separated per spec.
+  // 31 elements (no billing information / alternative schemes), CR-LF separated, no trailing separator.
   const lines = [
     "SPC", "0200", "1",            // QRType, Version, Coding (UTF-8)
-    iban,                          // Account (IBAN / QR-IBAN)
-    ...addressBlock({              // Creditor (structured)
-      name: s.creditorName, street: s.creditorStreet, building: s.creditorBuilding,
-      zip: s.creditorZip, city: s.creditorCity, country: s.creditorCountry,
-    }),
-    "", "", "", "", "", "", "",    // Ultimate creditor (reserved) — 7 lines
-    input.amount.toFixed(2),       // Amount
+    account.iban,                  // Account (IBAN / QR-IBAN)
+    ...addressLines(creditor),     // Creditor (structured)
+    "", "", "", "", "", "", "",    // Ultimate creditor (reserved): 7 empty lines
+    amount === null ? "" : amount.toFixed(2), // Amount (empty: payer fills it in)
     currency,                      // Currency (CHF | EUR)
-    ...addressBlock({              // Ultimate debtor: empty unless postcode + town are known
-      name: input.debtorName, street: d?.street, building: d?.building,
-      zip: d?.zip, city: d?.city, country: d?.country || s.creditorCountry,
-    }),
-    referenceType,                 // Reference type: QRR | SCOR | NON
-    reference,                     // Reference (empty for NON)
-    cut(input.message, 140),       // Unstructured message
+    ...addressLines(debtor),       // Ultimate debtor: empty unless complete
+    account.referenceType,         // Reference type: QRR | SCOR | NON
+    account.reference,             // Reference (empty for NON)
+    message,                       // Unstructured message
     "EPD",                         // Trailer
   ];
-  return lines.join("\r\n");
+  const payload = lines.join("\r\n");
+  const issues = validateSpcPayload(payload);
+  if (issues.length) throw new QrBillError("invalidPayload", `Invalid QR-bill payload: ${issues.join("; ")}`, issues);
+  return {
+    payload, account,
+    iban: groupBy4(account.iban),
+    reference: formatSlipReference(account.referenceType, account.reference),
+    creditor, debtor,
+    creditorLines: slipAddressLines(creditor),
+    debtorLines: slipAddressLines(debtor),
+    amount, currency, message,
+  };
+}
+
+/** The Swiss QR Code payload (SPC) only; see buildQrBill. */
+export function buildSpcPayload(input: QrBillInput): string {
+  return buildQrBill(input).payload;
 }
 
 // ---------------------------------------------------------------------------
@@ -386,8 +547,6 @@ export function buildSpcPayload(input: QrBillInput): string {
 // (structured addresses only, element order and lengths, reference rules).
 // Used by the tests and as a last check before a slip is printed.
 // ---------------------------------------------------------------------------
-const len = (v: string) => [...v].length;
-
 function checkAddress(lines: string[], who: "creditor" | "debtor", issues: string[]) {
   const [type, name, street, building, zip, city, country] = lines;
   const empty = lines.every((l) => l === "");
@@ -406,6 +565,7 @@ export function validateSpcPayload(payload: string): string[] {
   const issues: string[] = [];
   const lines = payload.split(/\r\n|\n/);
   if (len(payload) > 997) issues.push("payload longer than 997 characters");
+  if (/[\r\n]$/.test(payload)) issues.push("payload must not end with a line break");
   if (lines.length < 31 || lines.length > 34) { issues.push(`expected 31 to 34 elements, got ${lines.length}`); return issues; }
   if (lines[0] !== "SPC" || lines[1] !== "0200" || lines[2] !== "1") issues.push("header must be SPC / 0200 / 1");
   for (const l of lines) if ([...l].some((c) => !QR_ALLOWED.test(c))) { issues.push("character outside the QR-bill character set"); break; }

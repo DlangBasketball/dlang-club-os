@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getInvoiceDetail } from "@/lib/data/invoices";
-import { buildInvoicePdf, paymentFooterText, type QrBillSection } from "@/lib/invoice-pdf";
+import { buildInvoicePdf, paymentFooterText, qrBillSection, type QrBillSection } from "@/lib/invoice-pdf";
 import { methodsForInvoice } from "@/lib/payments/settings";
 import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeBranding } from "@/lib/tenant/normalize";
 import { APP_NAME } from "@/lib/constants";
-import { buildSpcPayload, formatQrReference, groupBy4, hasQrCreditorAddress, resolveInvoicePaymentSettings, resolveQrBillAccount } from "@/lib/swiss-payments";
+import { buildQrBill, QrBillError, resolveInvoicePaymentSettings } from "@/lib/swiss-payments";
+import { logError } from "@/lib/log";
 import { getI18n } from "@/lib/i18n/server";
 import { plansDb } from "@/lib/plans/db";
 import { categoryLabelKey } from "@/lib/billing/activities";
@@ -62,7 +63,6 @@ export async function renderInvoicePdf(id: string, opts: { installmentId?: strin
     const fa = fam as { address?: string | null; postal_code?: string | null; city?: string | null } | null;
     if (fa) addr = { street: fa.address ?? null, postal_code: fa.postal_code ?? null, city: fa.city ?? null };
   }
-  const debtorAddress = addr ? [addr.street ?? "", `${addr.postal_code ?? ""} ${addr.city ?? ""}`.trim()].filter(Boolean) : [];
   let qrBill: QrBillSection | null = null;
   // Swiss QR-bill: CHF or EUR only, CH/LI account matching the invoice's own
   // reference type (SIX implementation guidelines). Only for an open balance:
@@ -73,24 +73,22 @@ export async function renderInvoicePdf(id: string, opts: { installmentId?: strin
   const instOpen = inst && !["paid", "cancelled", "skipped"].includes(inst.status)
     ? Math.min(Math.round((inst.amount - inst.amount_paid) * 1000) / 1000, data.balance) : null;
   const payable = data.balance > 0 && !["paid", "cancelled", "void", "written_off"].includes(data.status) && (inst === null || (instOpen ?? 0) > 0);
-  const account = resolveQrBillAccount(settings, data.reference, { invoiceNumber: data.number });
-  if (payable && account && hasQrCreditorAddress(settings) && (currency === "CHF" || currency === "EUR")) {
-    const amount = instOpen ?? data.balance;
-    qrBill = {
-      payload: buildSpcPayload({
-        settings, amount, currency: currency as "CHF" | "EUR", reference: data.reference ?? "", invoiceNumber: data.number,
-        debtorName: debtor, debtorAddress: addr ? { street: addr.street, zip: addr.postal_code, city: addr.city, country: addr.country } : null,
+  if (payable && (currency === "CHF" || currency === "EUR")) {
+    try {
+      // Debtor: structured (S) only when name, postcode, town and country are
+      // all on record; otherwise the slip shows the blank "Payable by" box.
+      qrBill = qrBillSection(buildQrBill({
+        settings, amount: instOpen ?? data.balance, currency, reference: data.reference ?? "", invoiceNumber: data.number,
+        debtorName: debtor,
+        debtorAddress: addr ? { street: addr.street, zip: addr.postal_code, city: addr.city, country: addr.country } : null,
         message: data.number,
-      }),
-      iban: groupBy4(account.iban),
-      reference: account.referenceType === "QRR" ? formatQrReference(account.reference) : groupBy4(account.reference),
-      creditorLines: [settings.creditorName, `${settings.creditorStreet} ${settings.creditorBuilding}`.trim(), `${settings.creditorZip} ${settings.creditorCity}`.trim()].filter(Boolean),
-      // The slip shows exactly what the QR code carries: no debtor without postcode + town (SIX).
-      debtorLines: addr?.postal_code?.trim() && addr?.city?.trim() ? [debtor, ...debtorAddress].filter(Boolean) as string[] : [],
-      additionalInfo: data.number,
-      amount,
-      currency,
-    };
+      }));
+    } catch (e) {
+      // No valid slip (no CH/LI account, creditor address incomplete, ...): the
+      // invoice is printed without one; finance sees the reason on the invoice page.
+      if (!(e instanceof QrBillError)) throw e;
+      if (e.code === "invalidPayload") logError("invoice-pdf.qr-bill", e, { invoiceId: data.id, issues: e.issues });
+    }
   }
 
   const branding = normalizeBranding((org as { branding?: unknown } | null)?.branding);
