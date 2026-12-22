@@ -4,7 +4,8 @@ INTERN (vor dem Versand löschen)
 - Quellen: 01_BUSINESS_MODEL §4 (Preise, Gründerangebot), 07 §3 (Positionierung, Aussageregeln), Audit 2026-12-20 README §4 (was produktiv ist), fixes/SPORT-packs-and-signup-gate.md.
 - [confirm] = vom Gründer zu bestätigen. Vor dem Versand alle entfernen.
 - TWINT: Fussnote ¹ bleibt, bis Gate 2 bestanden ist (10 echte Zahlungen automatisch abgeglichen).
-- Einsatz Q1 2027: zweisprachige Vereine (FR/VS/BE) und warme Kontakte. Breiter Verkauf in der Deutschschweiz ab Q4 2027 (02 §3).
+- Einsatz ab sofort (Gründerentscheid 22.12.2026): zuerst zweisprachige Vereine (FR/VS/BE) und warme deutschsprachige Kontakte.
+- Gründerentscheide vom 22.12.2026 umgesetzt (siehe README): Sàrl, keine MWST verrechnet, KI für Gründungsvereine kostenlos, Laufzeiten 3/6/12 Monate, Erinnerungen nach 3 und 7 Tagen. «(Einführung im Januar 2027)» entfernen, sobald N08 produktiv ist.
 - Keine Vertragsunterschrift vor Gate 4.2 (realistisch 31.03.2027). Vorher: Audit, Demo, schriftliche Preisbestätigung.
 - Deutsche Oberfläche: Teile waren im Nov. 2026 noch englisch [confirm vor Demo].
 -->
@@ -44,9 +45,9 @@ DLang Basketball / Swiss Prep Sports Academy (Lausanne) ist unser Kunde null. Ke
 4. **Geprüft, bevor es verkauft wird.** Internes Audit mit 255 Prüfpunkten (Sicherheit, Zahlungen, Abläufe) im Dezember 2026. Über 6000 automatisierte Datenbanktests, auch zur Trennung zwischen Vereinen. Zugriffe auf medizinische Angaben werden protokolliert; die Foto-Einwilligung ist separat und nie Pflicht.
 5. **Bereit für viele Sportarten.** Zehn Sportpakete sind produktiv: Basketball, Fussball, Volleyball, Handball, Tennis, Schwimmen, Leichtathletik, Kampfsport, Tanz und Turnen, Multisport für Schulen.
 
-Gemessene Zahlen bei DLang (Büro-Stunden pro Woche, Tage bis zur Zahlung): Fallstudie geplant für Ende März 2027 [confirm].
+**Was sich ändert:** weniger Büro-Stunden für Vorstand und Kassier. Und Beiträge, die schneller eingehen: Familien erhalten 3 Tage und 7 Tage nach Fälligkeit automatisch eine Zahlungserinnerung (Einführung im Januar 2027).
 
-### Preise (CHF pro Monat, exkl. MWST [confirm])
+### Preise (CHF pro Monat, keine MWST verrechnet: nicht MWST-pflichtig)
 
 | Paket | Athletinnen und Athleten | Preis pro Monat | Einrichtung |
 |---|---|---|---|
@@ -56,12 +57,14 @@ Gemessene Zahlen bei DLang (Büro-Stunden pro Woche, Tage bis zur Zahlung): Fall
 | Multi-site | ab 1000 | ab 1690 | auf Anfrage |
 
 Über der Obergrenze: CHF 149 + CHF 1.90 pro aktive Athletin bzw. aktiven Athleten und Monat. Wer wächst, wird nicht bestraft.
-Jahreszahlung: 2 Monate geschenkt, Einrichtung inklusive.
+Abonnement für 3, 6 oder 12 Monate. Jahreszahlung: 2 Monate geschenkt, Einrichtung inklusive.
+Option KI-Assistent (vom Verein aktiviert, ab Mitte 2027): CHF 69 pro Monat.
 
 ### Gründungsvereine: 5 Plätze
 
 - **CHF 290 pro Monat, auf Lebenszeit**, für jedes Paket.
 - Einrichtung inklusive.
+- KI-Assistent 24 Monate kostenlos, sobald verfügbar (geplant Mitte 2027).
 - 24 Monate direkter Draht zum Gründer.
 - Monatlich kündbar. Volle Rückerstattung während 60 Tagen.
 - Offen bis 30. September 2027 oder bis alle fünf Plätze vergeben sind.
@@ -75,4 +78,4 @@ Wir starten mit einem kostenlosen 20-Minuten-Audit Ihrer Administration: Ihre We
 
 ---
 
-<small>¹ TWINT: in der App aktiv; die Aussage «automatisch abgeglichen» erst nach Prüfung unserer ersten echten Zahlungen (Ziel Ende Januar 2027) [confirm]. · Entwickelt für das Schweizer Datenschutzgesetz (revDSG). · Vertragspartnerin: Swiss Preparatory Sports Academy [Rechtsform zu bestätigen]. · Ihre Daten gehören Ihnen; Export jederzeit möglich.</small>
+<small>¹ TWINT: in der App aktiv; die Aussage «automatisch abgeglichen» erst nach Prüfung unserer ersten echten Zahlungen (Ziel Ende Januar 2027) [confirm]. · Entwickelt für das Schweizer Datenschutzgesetz (revDSG). · Vertragspartnerin: Swiss Prep Sports Academy Sàrl. · Ihre Daten gehören Ihnen; Export jederzeit möglich.</small>

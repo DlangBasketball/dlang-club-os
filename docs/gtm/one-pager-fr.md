@@ -4,6 +4,7 @@ INTERNE (à supprimer avant envoi)
 - Sources : 01_BUSINESS_MODEL §4 (prix, offre fondateurs), 07 §3 (positionnement, règles d'allégation), audit 2026-12-20 README §4 (ce qui est en production), fixes/SPORT-packs-and-signup-gate.md.
 - [confirm] = chiffre ou formulation à confirmer par le fondateur. Les retirer tous avant envoi.
 - TWINT : la note ¹ reste tant que la Gate 2 (10 paiements réels rapprochés automatiquement) n'est pas passée.
+- Décisions du fondateur du 22.12.2026 appliquées (voir README) : Sàrl, TVA non facturée, IA offerte aux clubs fondateurs, durées 3/6/12 mois, rappels à J+3 et J+7. Retirer « (déploiement en janvier 2027) » une fois N08 en production.
 - Ne pas promettre de signature de contrat avant la gate 4.2 (réaliste : 31.03.2027). Avant : audit, démo, acceptation écrite du prix.
 -->
 
@@ -42,9 +43,9 @@ DLang Basketball / Swiss Prep Sports Academy (Lausanne) est notre client zéro. 
 4. **Contrôlé avant d'être vendu.** Audit interne de 255 points (sécurité, paiements, parcours) en décembre 2026. Plus de 6 000 tests automatisés de base de données, y compris l'étanchéité entre clubs. Consultation des dossiers médicaux journalisée ; consentement photo séparé et jamais obligatoire.
 5. **Prêt pour plusieurs sports.** Dix modules sportifs en production : basketball, football, volleyball, handball, tennis, natation, athlétisme, arts martiaux, danse et gymnastique, multisport pour les écoles.
 
-Chiffres mesurés chez DLang (heures de bureau par semaine, délai d'encaissement) : étude de cas prévue fin mars 2027 [confirm].
+**Ce que cela change :** moins d'heures de bureau pour le comité et le trésorier. Et des cotisations encaissées plus vite : les familles reçoivent un rappel automatique 3 jours puis 7 jours après l'échéance (déploiement en janvier 2027).
 
-### Tarifs (CHF par mois, hors TVA [confirm])
+### Tarifs (CHF par mois, TVA non facturée : entreprise non assujettie)
 
 | Formule | Athlètes inclus | Prix mensuel | Mise en service |
 |---|---|---|---|
@@ -54,12 +55,14 @@ Chiffres mesurés chez DLang (heures de bureau par semaine, délai d'encaissemen
 | Multi-site | 1 000 et plus | dès 1 690 | sur devis |
 
 Au-delà du plafond : CHF 149 + CHF 1.90 par athlète actif et par mois. Personne n'est pénalisé parce qu'il grandit.
-Paiement annuel : 2 mois offerts et mise en service offerte.
+Abonnement de 3, 6 ou 12 mois. Paiement annuel : 2 mois offerts et mise en service offerte.
+Option assistant IA (activé par le club, dès mi-2027) : CHF 69 par mois.
 
 ### Offre clubs fondateurs : 5 places
 
 - **CHF 290 par mois, à vie**, quelle que soit la formule.
 - Mise en service offerte.
+- Assistant IA offert pendant 24 mois, dès sa disponibilité (prévue mi-2027).
 - Accès direct au fondateur pendant 24 mois.
 - Sans engagement, résiliable chaque mois. Remboursement intégral pendant 60 jours.
 - Places ouvertes jusqu'au 30 septembre 2027, ou jusqu'à ce que les cinq soient prises.
@@ -73,4 +76,4 @@ Nous commençons par un audit gratuit de 20 minutes de votre administration : vo
 
 ---
 
-<small>¹ TWINT : actif dans l'application ; mention « rapprochement automatique » seulement après validation de nos premiers paiements réels (objectif fin janvier 2027) [confirm]. · Conçu pour la loi suisse sur la protection des données (nLPD). · Contrat avec Swiss Preparatory Sports Academy [forme juridique à confirmer]. · Vos données vous appartiennent ; export possible à tout moment.</small>
+<small>¹ TWINT : actif dans l'application ; mention « rapprochement automatique » seulement après validation de nos premiers paiements réels (objectif fin janvier 2027) [confirm]. · Conçu pour la loi suisse sur la protection des données (nLPD). · Contrat avec Swiss Prep Sports Academy Sàrl. · Vos données vous appartiennent ; export possible à tout moment.</small>

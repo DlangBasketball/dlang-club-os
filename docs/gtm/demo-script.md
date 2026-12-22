@@ -72,7 +72,7 @@ Routes are the app's real routes. Admin = `demo-admin`, finance = `demo-finance`
 
 **Aha:** "QR-bill is free and the default. Card and TWINT only where you switch them on. The money goes to your account, not ours." *(Connect: "DLANG never holds club funds" is the design; say it only with the counsel view on AML [Verify], `07` §3.2.)*
 
-**Planned, say so:** automatic 7/14-day reminders on a schedule (N08, January); finance report per legal entity (X01, Q1 2027).
+**Planned, say so:** automatic payment reminders 3 and 7 days after the due date (founder's schedule; N08, rolling out January 2027); finance report per legal entity (X01, Q1 2027).
 
 ### 3.3 Coach (time on the pitch: "is it faster than my paper list?")
 
@@ -100,7 +100,7 @@ Routes are the app's real routes. Admin = `demo-admin`, finance = `demo-finance`
 ## 4. Close (minutes 18–20)
 
 1. Put their audit numbers next to the tier price: "Your audited value is CHF X a month; the [tier] is CHF Y. That is Z×." Proceed only at **≥ 3×** [Founder rule].
-2. Founding offer if slots remain: CHF 290/month for life, any tier, onboarding waived, 60-day refund, month-to-month, slots close 30 Sep 2027.
+2. Founding offer if slots remain: CHF 290/month for life, any tier, onboarding waived, AI assistant free for 24 months once available, 60-day refund, month-to-month, slots close 30 Sep 2027. Otherwise: list price on a 3-, 6- or 12-month subscription (12 months: 2 months free, onboarding waived). Any other term discount is a draft awaiting founder approval; do not quote it. Prices carry no VAT (not VAT-registered). Contracting party: Swiss Prep Sports Academy Sàrl.
 3. **Ask for a decision date** and the comité meeting date. Before gate 4.2: written price acceptance and a reserved slot, not a contract.
 4. Send within 24 hours: one-pager (their language), audit report, demo recording if they agreed to recording.
 
@@ -117,7 +117,7 @@ Answer short. Then return to their numbers.
 | **"We're volunteers. Nobody has time to learn a new tool."** | "That is exactly why. Volunteers leave; a spreadsheet leaves with them. Here the next treasurer inherits a system, not a file. Coaches only need the phone screen you just saw. You get 24 months of direct founder access on the founding offer." | Promise of a support SLA or hours not in the offer |
 | **"You're another club's company. Does DLang see our data?"** | "No. Each club is a separate, sealed tenant: DLang's coaches and admins are users of DLang's club only and cannot see yours. Platform support access is the operator's, not the club's, and will require your time-limited consent and be logged (planned, X13). The contract, the DPA and the security statements are the same for every club." [Verify answer on the SPSA entity with the lawyer, `02` §2; confirm the support-access wording with privacy-compliance-officer] | Anything about carve-out plans as fact |
 | **"Do you have TWINT?"** | Before Gate 2: "Yes, TWINT and card are in the product and live for our academy's camps. We'll show you automatic matching once our first live payments have run through, end of January." After Gate 2: "Yes, matched automatically." | "Matched automatically" before Gate 2 |
-| **"Is there AI?"** | "An optional assistant is planned as a paid extra each club switches on itself, from mid-2027. It is not part of this offer." | AI as a reason to buy; any model name |
+| **"Is there AI?"** | "An optional assistant is planned from mid-2027; each club switches it on itself. Founding clubs get it free for 24 months; for other clubs it is CHF 69 a month." | AI as a reason to buy; any model name |
 | **"Can we start next week?"** | "We can do the audit and the set-up plan now. Contracts open once our legal and security checks are done, planned by end of March. Founding slots are reserved in the order of written acceptance." [confirm wording] | "Available now" before gate 4.2 |
 
 ## 6. After the demo
