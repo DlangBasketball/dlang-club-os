@@ -12,7 +12,7 @@ import { createRateLimiter } from "@/lib/website/rate-limit";
  * cannot be hammered from many IPs and one IP cannot spray many addresses.
  * A throttled request gets the same generic answer as any failure.
  */
-export type AuthThrottleKind = "password" | "resetEmail" | "linkEmail" | "mfa" | "invite";
+export type AuthThrottleKind = "password" | "resetEmail" | "linkEmail" | "mfa" | "invite" | "pairing";
 
 const LIMITS: Record<AuthThrottleKind, { perIp: number; perSubject: number; windowMs: number }> = {
   // Per-IP limits are generous on purpose: a gym, school or club Wi-Fi puts a
@@ -23,6 +23,9 @@ const LIMITS: Record<AuthThrottleKind, { perIp: number; perSubject: number; wind
   linkEmail: { perIp: 40, perSubject: 3, windowMs: 30 * 60_000 },
   mfa: { perIp: 120, perSubject: 6, windowMs: 5 * 60_000 },
   invite: { perIp: 30, perSubject: 10, windowMs: 10 * 60_000 },
+  // Player pairing codes (signed out, 6 characters). The database also locks a
+  // device after 5 wrong codes; this caps one network that rotates devices.
+  pairing: { perIp: 40, perSubject: 10, windowMs: 15 * 60_000 },
 };
 
 const limiters = Object.fromEntries(

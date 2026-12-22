@@ -18,6 +18,7 @@ export function TokenDecision({ token, child, mode }: { token: string; athleteId
   const [agreed, setAgreed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [revoked, setRevoked] = React.useState(false);
 
   async function approve() {
     setBusy(true); setMsg(null);
@@ -32,7 +33,9 @@ export function TokenDecision({ token, child, mode }: { token: string; athleteId
     const res = await revokeAccountByToken(token);
     setBusy(false);
     setMsg({ ok: res.ok, text: res.ok ? t("playerAccess.consentPage.done.revoked", { child }) : res.error });
-    if (res.ok) router.refresh();
+    // No refresh: a used revoke link no longer resolves (it shows nothing once
+    // used), so the confirmation stays on this screen.
+    if (res.ok) setRevoked(true);
   }
 
   return (
@@ -48,7 +51,7 @@ export function TokenDecision({ token, child, mode }: { token: string; athleteId
         <Button type="button" size="lg" className="w-full" disabled={!agreed || busy} loading={busy} onClick={() => void approve()} data-testid="token-approve">
           <Check className="h-4 w-4" aria-hidden /> {t("playerAccess.consentPage.approve")}
         </Button>
-      ) : (
+      ) : revoked ? null : (
         <Button type="button" size="lg" variant="danger" className="w-full" disabled={busy} loading={busy} onClick={() => void revoke()} data-testid="token-revoke">
           <ShieldOff className="h-4 w-4" aria-hidden /> {t("playerAccess.consentPage.revoke")}
         </Button>

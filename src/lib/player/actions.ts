@@ -8,6 +8,7 @@ import { msgDb } from "@/lib/messaging/db";
 import { notifyNewMessage } from "@/lib/messaging/notify";
 import { newConsentToken } from "@/lib/public-entry/token";
 import { INVITE_PATH_PREFIX } from "@/lib/auth/auth-paths";
+import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { dispatchNotification } from "@/lib/notifications/dispatch";
 import type * as C from "./contract";
 import { playerAdminDb, playerDb } from "./db";
@@ -246,6 +247,8 @@ export async function redeemPairingCode(input: C.RedeemPairingInput): Promise<C.
   const code = normalizePairingCode(String(input?.code ?? ""));
   if (!code) return failWith(t, "CODE_INVALID");
   const device = await currentDeviceHash();
+  // Per IP (and per device) on top of the database's device lock.
+  if (!(await allowAuthAttempt("pairing", device))) return failWith(t, "CODE_LOCKED");
   const admin = playerAdminDb();
   const codeHash = hashPairingCode(code);
   const { data: peek, error: pErr } = await admin.rpc("player_pair_peek", { p_code_hash: codeHash, p_device_hash: device });
