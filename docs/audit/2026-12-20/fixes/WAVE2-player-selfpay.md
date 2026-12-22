@@ -136,7 +136,17 @@ Each proof of concept (SR-1 to SR-4) is now a test in `tests/db/player_self_book
 
 ### Known limits
 
-- **Twins and close siblings.** Twins, or siblings born within a year with the same surname, match the duplicate rule. An off set for one child also holds the other's requests for a guardian, which fails safe. The guardian who set the off can lift it on the other child.
+- **Twins and close siblings.** Twins, or siblings born within a year with the same surname, match the duplicate rule. An off set for one child also holds the other's requests for a guardian, which fails safe. The guardian who set the off can lift it on the other child. (109920: only within the same family; see below.)
 - **Parents choosing instalments.** If a parent chooses instalments for a self-booked invoice, `plan_choose` (autopay defaults to on) now gets `SELF_BOOKED_NO_AUTOPAY`.
 - **Copies sent twice.** A retry after a partial send can send the copy twice to a guardian who already got it. This matches the 109870 behaviour.
 - **Rollback.** `docs/audit/2026-12-20/fixes/rollback/20250420109910_player_self_booking_fixes_rollback.sql` was verified: after 109910 and the rollback, the functions, columns and triggers are identical to 109900, and re-applying 109910 works.
+
+## Re-review of 109910 (GO with conditions): `20250420109920_player_self_booking_fixes_2.sql`
+
+| Finding | Fix |
+|---|---|
+| S4: an unrelated child of another family got locked by the duplicate rule (PoC SR2-5) | An off is carried across records only for (a) the same login, (b) an exact folded first name + last name + DOB duplicate, or (c) a record of the same family (the sibling rule of the same last name and DOB within a year). If an off is carried from another family, any guardian of the child can lift it, in the app or through the assisted form naming them. That family's guardian is never exposed: `off_by` is null, `off_linked` is true, and the admin sees "Paused (linked record)", translated. |
+| N1: adjustments | `player_invoice_is_own` compares the amount due (`total_chf + adjustments_total`) with the player's own items. A late fee or other adjustment makes the invoice the family's. |
+
+Tests: R7 and R8 in `tests/db/player_self_booking.sql` (8 assertions fail on 109910; all pass on 109920).
+Rollback: `docs/audit/2026-12-20/fixes/rollback/20250420109920_player_self_booking_fixes_2_rollback.sql`. It was verified: every public function body is identical to 109910 after the rollback, and re-applying 109920 works.

@@ -70,6 +70,10 @@ describe("parent switch card", () => {
     expect(selfBookingCard({ ...base, allowed: false, canTurnOn: true, canTurnOff: false, reason: "guardian_off" }))
       .toEqual({ show: true, checked: false, disabled: false, note: "offByMe" });
   });
+  it("109920: an off carried from a linked record of another family: the child's guardian can lift it", () => {
+    expect(selfBookingCard({ ...base, allowed: false, canTurnOn: true, canTurnOff: false, reason: "guardian_off", offLinked: true }))
+      .toEqual({ show: true, checked: false, disabled: false, note: "linked" });
+  });
   it("109910: no established guardian yet: disabled, explained", () => {
     expect(selfBookingCard({ ...base, allowed: false, canTurnOn: true, reason: "no_guardian" }))
       .toEqual({ show: true, checked: false, disabled: true, note: "noGuardian" });
@@ -79,7 +83,7 @@ describe("parent switch card", () => {
     expect(selfBookingCard({ ...base, clubEnabled: false }).note).toBe("clubOff");
   });
   it("every note has a catalog entry", () => {
-    for (const k of ["adult", "clubOff", "belowFloor", "noGuardian", "lockedByOther", "offByMe", "defaultOn", "defaultOff", "on"]) {
+    for (const k of ["adult", "clubOff", "belowFloor", "noGuardian", "linked", "lockedByOther", "offByMe", "defaultOn", "defaultOff", "on"]) {
       expect(Object.keys(en.playerAccess.selfBooking.note)).toContain(k);
     }
   });
@@ -233,6 +237,10 @@ describe("guardian copy outbox (109910)", () => {
     expect(parseClaimedCopies([{ id: "i", org_id: "o", request_id: "r", claimed_at: "2026-12-22T10:00:00Z" }, { id: "x", org_id: "o", request_id: "r" }]))
       .toEqual([{ id: "i", orgId: "o", requestId: "r", claimedAt: "2026-12-22T10:00:00Z" }]);
     expect(parseClaimedCopies(null)).toEqual([]);
+  });
+  it("109920: admin 'paused (linked record)' texts exist", () => {
+    expect(en.playerAccess.selfBooking.admin.statePausedLinked).toMatch(/linked record/);
+    expect(en.playerAccess.selfBooking.admin.offLinked).toMatch(/\{child\}/);
   });
   it("the parent child-page intro no longer says the app has no money", () => {
     expect(en.playerAccess.child.intro).not.toMatch(/No money/i);

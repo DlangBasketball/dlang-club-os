@@ -158,7 +158,9 @@ export function AdminPlayerAppPanel({ view: v, devices, today, t, f, selfBooking
             {selfBooking && !selfBooking.adult && v.status === "active" && (
               <Section title={t("playerAccess.selfBooking.title")} testId="admin-player-self-booking">
                 <p className="text-sm text-text" data-testid="admin-self-booking-state">
-                  {selfBooking.allowed ? t("playerAccess.selfBooking.admin.stateOn", { child }) : t("playerAccess.selfBooking.admin.stateOff", { child })}
+                  {selfBooking.allowed ? t("playerAccess.selfBooking.admin.stateOn", { child })
+                    : selfBooking.offLinked ? t("playerAccess.selfBooking.admin.statePausedLinked", { child })
+                    : t("playerAccess.selfBooking.admin.stateOff", { child })}
                   {selfBooking.monthlyLimit !== null && <> {t("playerAccess.selfBooking.admin.limit", { amount: f.money(selfBooking.monthlyLimit, selfBooking.currency || f.currency) })}</>}
                 </p>
                 {!selfBooking.clubEnabled ? (

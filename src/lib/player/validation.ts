@@ -321,6 +321,7 @@ export function mapGuardianSelfBooking(j: J | null | undefined): GuardianSelfBoo
     limitLockedByOther: bool(r.limit_locked_by_other),
     currency: str(r.currency) ?? "",
     spentThisMonth: num(r.spent_this_month) ?? 0,
+    offLinked: bool(r.off_linked),
     offByName: str(r.off_by_name),
     offById: str(r.off_by_id),
   };

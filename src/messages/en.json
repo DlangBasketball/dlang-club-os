@@ -17125,7 +17125,8 @@
         "defaultOn": "On by default from age {age}.",
         "defaultOff": "Off by default below age {age}. You can switch it on.",
         "on": "Switched on by a parent.",
-        "noGuardian": "Booking in the app starts 24 hours after a parent joins the family. Until then, {child}'s bookings come to a parent as requests."
+        "noGuardian": "Booking in the app starts 24 hours after a parent joins the family. Until then, {child}'s bookings come to a parent as requests.",
+        "linked": "Paused because of a linked record. You can switch it back on."
       },
       "limitLabel": "Monthly limit ({currency})",
       "limitNone": "No limit",
@@ -17149,7 +17150,9 @@
         "onlyRevoker": "{name} switched this off: only {name} can be named to switch it back on.",
         "check": "The parent named above confirmed this to me for {child}.",
         "submitOn": "Switch on",
-        "submitOff": "Switch off"
+        "submitOff": "Switch off",
+        "statePausedLinked": "Paused (linked record): {child}'s requests go to the parents.",
+        "offLinked": "Paused because of a linked record. Any parent of {child} can be named to switch it back on."
       }
     }
   },

@@ -55,6 +55,9 @@ export function AdminSelfBookingForm({ view, guardians, child, today }: {
   return (
     <form onSubmit={(e) => void go(e)} className="space-y-3" data-testid="admin-self-booking-form" noValidate>
       <p className="text-sm text-text-secondary">{t(next ? "playerAccess.selfBooking.admin.introOn" : "playerAccess.selfBooking.admin.introOff", { child })}</p>
+      {view.offLinked && next && (
+        <p className="text-sm text-text-secondary" data-testid="admin-self-booking-linked">{t("playerAccess.selfBooking.admin.offLinked", { child })}</p>
+      )}
       {view.offByName && next && (
         <p className="text-sm text-text-secondary" data-testid="admin-self-booking-rule">{t("playerAccess.selfBooking.admin.onlyRevoker", { name: view.offByName })}</p>
       )}

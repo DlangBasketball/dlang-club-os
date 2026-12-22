@@ -17125,7 +17125,8 @@
         "defaultOn": "Standardmässig an ab {age} Jahren.",
         "defaultOff": "Standardmässig aus unter {age} Jahren. Sie können es einschalten.",
         "on": "Von einem Elternteil eingeschaltet.",
-        "noGuardian": "Buchen in der App beginnt 24 Stunden, nachdem ein Elternteil zur Familie hinzugefügt wurde. Bis dahin kommen die Buchungen von {child} als Anfragen zu einem Elternteil."
+        "noGuardian": "Buchen in der App beginnt 24 Stunden, nachdem ein Elternteil zur Familie hinzugefügt wurde. Bis dahin kommen die Buchungen von {child} als Anfragen zu einem Elternteil.",
+        "linked": "Pausiert wegen eines verknüpften Eintrags. Sie können es wieder einschalten."
       },
       "limitLabel": "Monatslimit ({currency})",
       "limitNone": "Kein Limit",
@@ -17149,7 +17150,9 @@
         "onlyRevoker": "{name} hat das ausgeschaltet: Nur {name} kann zum Wiedereinschalten angegeben werden.",
         "check": "Der oben genannte Elternteil hat mir das für {child} bestätigt.",
         "submitOn": "Einschalten",
-        "submitOff": "Ausschalten"
+        "submitOff": "Ausschalten",
+        "statePausedLinked": "Pausiert (verknüpfter Eintrag): Anfragen von {child} gehen an die Eltern.",
+        "offLinked": "Pausiert wegen eines verknüpften Eintrags. Jeder Elternteil von {child} kann zum Wiedereinschalten genannt werden."
       }
     }
   },

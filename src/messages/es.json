@@ -17125,7 +17125,8 @@
         "defaultOn": "Activada por defecto desde los {age} años.",
         "defaultOff": "Desactivada por defecto antes de los {age} años. Puede activarla.",
         "on": "Activada por un progenitor.",
-        "noGuardian": "La reserva en la app empieza 24 horas después de que un progenitor se una a la familia. Hasta entonces, las reservas de {child} llegan a un progenitor como solicitudes."
+        "noGuardian": "La reserva en la app empieza 24 horas después de que un progenitor se una a la familia. Hasta entonces, las reservas de {child} llegan a un progenitor como solicitudes.",
+        "linked": "En pausa por una ficha vinculada. Puede volver a activarla."
       },
       "limitLabel": "Límite mensual ({currency})",
       "limitNone": "Sin límite",
@@ -17149,7 +17150,9 @@
         "onlyRevoker": "{name} la desactivó: solo se puede indicar a {name} para volver a activarla.",
         "check": "El progenitor indicado arriba me lo confirmó para {child}.",
         "submitOn": "Activar",
-        "submitOff": "Desactivar"
+        "submitOff": "Desactivar",
+        "statePausedLinked": "En pausa (ficha vinculada): las solicitudes de {child} van a los padres.",
+        "offLinked": "En pausa por una ficha vinculada. Cualquier progenitor de {child} puede ser indicado para volver a activarla."
       }
     }
   },

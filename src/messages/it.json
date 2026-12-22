@@ -17125,7 +17125,8 @@
         "defaultOn": "Attiva per impostazione predefinita da {age} anni.",
         "defaultOff": "Disattivata per impostazione predefinita sotto i {age} anni. Può attivarla.",
         "on": "Attivata da un genitore.",
-        "noGuardian": "La prenotazione nell'app inizia 24 ore dopo che un genitore è stato aggiunto alla famiglia. Fino ad allora, le prenotazioni di {child} arrivano a un genitore come richieste."
+        "noGuardian": "La prenotazione nell'app inizia 24 ore dopo che un genitore è stato aggiunto alla famiglia. Fino ad allora, le prenotazioni di {child} arrivano a un genitore come richieste.",
+        "linked": "In pausa a causa di una scheda collegata. Può riattivarla."
       },
       "limitLabel": "Limite mensile ({currency})",
       "limitNone": "Nessun limite",
@@ -17149,7 +17150,9 @@
         "onlyRevoker": "{name} l'ha disattivata: solo {name} può essere indicato per riattivarla.",
         "check": "Il genitore indicato sopra me lo ha confermato per {child}.",
         "submitOn": "Attiva",
-        "submitOff": "Disattiva"
+        "submitOff": "Disattiva",
+        "statePausedLinked": "In pausa (scheda collegata): le richieste di {child} vanno ai genitori.",
+        "offLinked": "In pausa a causa di una scheda collegata. Qualsiasi genitore di {child} può essere indicato per riattivarla."
       }
     }
   },

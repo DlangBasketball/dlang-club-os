@@ -313,6 +313,8 @@ export type GuardianSelfBookingView = {
   limitLockedByOther: boolean;
   currency: string;
   spentThisMonth: number;
+  /** 109920: paused because of a linked record of another family (no name). */
+  offLinked?: boolean;
   /** Staff only. */
   offByName?: string | null;
   offById?: string | null;

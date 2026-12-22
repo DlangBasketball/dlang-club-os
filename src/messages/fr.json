@@ -17125,7 +17125,8 @@
         "defaultOn": "Activée par défaut dès {age} ans.",
         "defaultOff": "Désactivée par défaut avant {age} ans. Vous pouvez l'activer.",
         "on": "Activée par un parent.",
-        "noGuardian": "La réservation dans l'app commence 24 heures après l'ajout d'un parent à la famille. D'ici là, les réservations de {child} arrivent à un parent sous forme de demandes."
+        "noGuardian": "La réservation dans l'app commence 24 heures après l'ajout d'un parent à la famille. D'ici là, les réservations de {child} arrivent à un parent sous forme de demandes.",
+        "linked": "En pause à cause d'une fiche liée. Vous pouvez la réactiver."
       },
       "limitLabel": "Limite mensuelle ({currency})",
       "limitNone": "Aucune limite",
@@ -17149,7 +17150,9 @@
         "onlyRevoker": "{name} l'a désactivée : seul·e {name} peut être indiqué·e pour la réactiver.",
         "check": "Le parent indiqué ci-dessus me l'a confirmé pour {child}.",
         "submitOn": "Activer",
-        "submitOff": "Désactiver"
+        "submitOff": "Désactiver",
+        "statePausedLinked": "En pause (fiche liée) : les demandes de {child} vont aux parents.",
+        "offLinked": "En pause à cause d'une fiche liée. N'importe quel parent de {child} peut être nommé pour la réactiver."
       }
     }
   },
