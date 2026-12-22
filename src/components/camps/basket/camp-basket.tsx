@@ -213,7 +213,18 @@ export function CampBasket(props: {
 
   return (
     <div className="space-y-6">
-      {!ready ? <p className="text-sm text-ink-3">{t("common.loading")}</p> : basket.lines.length === 0 ? (
+      {!ready ? (
+        // Same box as the empty-basket card (content kept invisible), so the
+        // swap after the basket is read from storage does not shift the page (CLS).
+        <Card className="relative"><CardBody className="space-y-2 text-center">
+          <div aria-hidden="true" className="invisible space-y-2">
+            <ShoppingBasket className="mx-auto h-6 w-6" />
+            <p className="text-sm">{t("camps.basket.empty")}</p>
+            {props.browseHref && <span className="block text-sm">{t("camps.basket.browse")}</span>}
+          </div>
+          <p role="status" className="absolute inset-0 !mt-0 flex items-center justify-center text-sm text-ink-3">{t("common.loading")}</p>
+        </CardBody></Card>
+      ) : basket.lines.length === 0 ? (
         <Card><CardBody className="space-y-2 text-center">
           <ShoppingBasket className="mx-auto h-6 w-6 text-ink-3" />
           <p className="text-sm text-ink-2">{t("camps.basket.empty")}</p>

@@ -3,6 +3,8 @@ export {
   captureException,
   setErrorReporter,
   errorReportingConfigured,
+  errorReportingStatus,
+  dsnStatus,
   type ErrorContext,
   type ErrorReporter,
 } from "./error-reporting";

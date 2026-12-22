@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { appEnvironment } from "./build-info";
+import { isEuSentryHost } from "./sentry-region";
 
 /**
  * Zod schema for EVERY environment variable the app reads.
@@ -110,6 +111,11 @@ export function checkEnv(source: Record<string, string | undefined> = process.en
       invalid.push({ name: "NEXT_PUBLIC_AUTH_PASSWORD_LOGIN", issue: "the /join password field is for staging/demo only" });
     if (input.EMAIL_TEST_REDIRECT) warnings.push("EMAIL_TEST_REDIRECT is set in production — every e-mail goes to the test address");
     if (!input.SENTRY_DSN) warnings.push("SENTRY_DSN not set — errors only go to logs");
+  }
+  if (input.SENTRY_DSN) {
+    let host = "";
+    try { host = new URL(input.SENTRY_DSN).host; } catch { /* reported by the schema */ }
+    if (host && !isEuSentryHost(host)) warnings.push("SENTRY_DSN is not an EU (ingest.de.sentry.io) DSN — it is ignored");
   }
   for (const [k, v] of Object.entries(input)) {
     if (k.startsWith("NEXT_PUBLIC_") && /service_role|sk_live|sk_test|whsec_|re_[A-Za-z0-9]{8}/.test(v))

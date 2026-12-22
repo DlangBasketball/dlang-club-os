@@ -147,8 +147,11 @@ const config: Config = {
       minWidth: { tap: "var(--tap-target)" },
       transitionTimingFunction: { "out-expo": "var(--ease-out)" },
       keyframes: {
+        // Starts at 0.01, not 0: Chrome does not count an opacity-0 element as
+        // painted, so the page-entry fade pushed LCP behind hydration (4-6 s
+        // on the camp basket, PERF wave 2). 0.01 looks the same.
         "fade-up": {
-          from: { opacity: "0", transform: "translateY(4px)" },
+          from: { opacity: "0.01", transform: "translateY(4px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { buildInfo } from "@/lib/observability/build-info";
 import { checkEnv } from "@/lib/observability/env-check";
-import { errorReportingConfigured } from "@/lib/observability/error-reporting";
+import { errorReportingStatus } from "@/lib/observability/error-reporting";
 import { logger } from "@/lib/observability/logger";
 
 export const runtime = "nodejs";
@@ -44,7 +44,8 @@ export async function GET(req: Request) {
     checks: {
       database: db,
       config: { status: env.ok ? "ok" : "degraded" },
-      errorReporting: { status: errorReportingConfigured() ? "ok" : "not_configured" },
+      // "ok" | "not_configured" | "invalid" | "rejected_non_eu" (only an EU Sentry DSN is used)
+      errorReporting: { status: errorReportingStatus() },
       // Club logos / icons served from another Supabase project (e.g. staging). Count only.
       storageLinks: storage,
     },

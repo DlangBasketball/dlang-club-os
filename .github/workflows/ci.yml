@@ -119,8 +119,115 @@ jobs:
           test "${{ needs.db.result }}" = success
           test "${{ needs.build.result }}" = success
 
+  # Mobile Lighthouse on the public pages (roadmap N18, docs/ops/lighthouse-ci.md).
+  # REPORT-ONLY for the first week (until 2026-12-29): continue-on-error and
+  # not in quality-gate's needs. To make it blocking, drop continue-on-error
+  # and add "lighthouse" to quality-gate.needs + its test lines.
+  # Data: the synthetic seeded DB from scripts/db-test.sh served by PostgREST
+  # (scripts/ops/lh-stack.mjs). No secrets, no real data, nothing leaves CI.
+  lighthouse:
+    name: lighthouse mobile (report only)
+    runs-on: ubuntu-latest
+    needs: [checks]
+    continue-on-error: true
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      LH_PORT: "3100"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Ensure psql client
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Seeded synthetic DB (migrations + seeds, kept)
+        run: |
+          KEEP_DB=1 EMPTY_DB_CHECK=off DB_TEST_PREFIX=lh bash scripts/db-test.sh tests/db/tenant_isolation.sql
+          db=$(psql -d postgres -Atc "select datname from pg_database where datname like 'lh\_%\_tpl' order by datname desc limit 1")
+          test -n "$db"
+          echo "LH_DB=$db" >> "$GITHUB_ENV"
+      - name: Per-run keys (random, throwaway)
+        run: node scripts/ops/lh-stack.mjs keys >> "$GITHUB_ENV"
+      - name: PostgREST + Supabase path proxy
+        run: |
+          docker run -d --name postgrest --network host \
+            -e PGRST_DB_URI="postgres://postgres:postgres@localhost:5432/${LH_DB}" \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="${LH_JWT_SECRET}" \
+            -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=54406 \
+            postgrest/postgrest:v12.2.3
+          nohup node scripts/ops/lh-stack.mjs proxy 54407 54406 > lh-proxy.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null "http://127.0.0.1:54407/rest/v1/organizations?select=id&limit=1" \
+              -H "apikey: ${LH_SERVICE_KEY}" -H "Authorization: Bearer ${LH_SERVICE_KEY}" && exit 0
+            sleep 2
+          done
+          docker logs postgrest; exit 1
+      # Step-level env wins over the workflow's placeholder values.
+      - name: Build against the CI stack
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54407
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.LH_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LH_SERVICE_KEY }}
+          NEXT_PUBLIC_DEFAULT_ORG_SLUG: dlang
+          DEFAULT_ORG_SLUG: dlang
+        run: npm run build
+      - name: Lighthouse CI (mobile, 3 runs per page, median)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54407
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.LH_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.LH_SERVICE_KEY }}
+          NEXT_PUBLIC_DEFAULT_ORG_SLUG: dlang
+          DEFAULT_ORG_SLUG: dlang
+        run: npx --yes @lhci/cli@0.18.0 autorun --config=lighthouserc.json
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Lighthouse mobile (report only until 2026-12-29)"
+            echo '| URL | perf | LCP | CLS | TBT | JS KiB |'
+            echo '|---|---|---|---|---|---|'
+            # representative (median) run per URL, from the filesystem upload manifest
+            [ -f lhci-reports/manifest.json ] && node -e '
+              const m=require(process.argv[1]);
+              for (const e of m.filter((x)=>x.isRepresentativeRun)) {
+                const r=require(e.jsonPath);const a=r.audits;
+                const js=((a["resource-summary"].details.items.find((i)=>i.resourceType==="script"))||{}).transferSize||0;
+                console.log(`| ${new URL(e.url).pathname} | ${Math.round(r.categories.performance.score*100)} | ${(a["largest-contentful-paint"].numericValue/1000).toFixed(2)} s | ${a["cumulative-layout-shift"].numericValue.toFixed(3)} | ${Math.round(a["total-blocking-time"].numericValue)} ms | ${Math.round(js/1024)} |`);
+              }' "$PWD/lhci-reports/manifest.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: |
+            lhci-reports
+            .lighthouseci
+          retention-days: 14
+
   # Report-only for now: one known high finding (zod < 4.6.6, GHSA-mrhx-c7xc-m3w5,
-  # fix needs the zod 4 major upgrade; tracked in docs/ops/branch-protection.md).
+  # fix needs the zod 4 major upgrade; tracked in docs/ops/branch-protection.md;
+  # migration plan in docs/audit/2026-12-20/fixes/WAVE2-perf.md §3 — the zod/v3
+  # compat path does NOT contain the fix).
   # Make it blocking (drop continue-on-error, add to quality-gate needs) once
   # `npm audit --omit=dev --audit-level=high` exits 0.
   audit:
