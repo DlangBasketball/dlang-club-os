@@ -6,7 +6,7 @@
 --      columns on existing tables, the 54 functions, 15 triggers and 28
 --      policies that production had and no earlier migration created.
 --   S. Security-definer hygiene: every captured function that is security
---      definer pins search_path; anon cannot execute the my_*_ids() helpers.
+--      definer pins search_path; anon gets nothing from the my_*_ids() helpers.
 --   A. Alignment: policies and functions production rewrote now carry the
 --      production definition (spot checks).
 --   X. Cross-tenant denial on the captured org-scoped tables (skill_tags,
@@ -316,8 +316,9 @@ select pdc.ok(not has_function_privilege('anon', to_regprocedure('public.' || s)
   from unnest(array['billing_entity_set_online_payments(uuid,boolean)', 'attendance_sheet_reminders_claim(integer)',
                     'growth_publish(uuid,uuid,text,uuid,text)']) s
  where to_regprocedure('public.' || s) is not null;
--- The my_*_ids() RLS helpers are executable by anon (policies for role public use
--- them), so they must return nothing without a signed-in user.
+-- The my_*_ids() RLS helpers must give anon nothing: 108400 left them
+-- executable by anon (empty array); 20250420108800 revokes anon EXECUTE
+-- (permission denied). Either way no row id leaks.
 do $$
 declare s text; r text;
 begin
@@ -326,7 +327,7 @@ begin
                            'my_guardian_team_ids()', 'my_viewer_session_ids()', 'my_linked_athlete_ids(''view'')',
                            'my_readable_event_ids()'] loop
     r := pdc.run_as(null, 'select coalesce(cardinality(public.' || s || '), 0)::text');
-    perform pdc.ok(r = 'OK:0', 'anon gets an empty ' || s || ' — ' || r);
+    perform pdc.ok(r = 'OK:0' or r like 'ERR:permission denied for function%', 'anon gets nothing from ' || s || ' — ' || r);
   end loop;
 end $$;
 
@@ -427,6 +428,11 @@ select pdc.ok(not exists (
   -- restores its own body, which is expected (20250420108600 installs the
   -- skill tags from the org's sport pack).
   except
-  (select 'function', 'growth_install_default_tags()', h from pdc_before where n = 'growth_install_default_tags()')),
+  (select 'function', 'growth_install_default_tags()', h from pdc_before where n = 'growth_install_default_tags()')
+  -- 20250420108800 (SEC-03 hardening) adds an org filter to ride_on_roster /
+  -- growth_notes_shared and a rate limit to player_self_join on purpose.
+  except
+  (select 'function', n, h from pdc_before
+    where n in ('ride_on_roster(uuid,uuid)', 'growth_notes_shared(uuid)', 'player_self_join(text,jsonb)'))),
   'second apply of the migration changes no policy or function');
 select pdc.ok((select count(*) from public.skill_tags where code like 'pdc_tag_%') = 2, 'second apply keeps the data');

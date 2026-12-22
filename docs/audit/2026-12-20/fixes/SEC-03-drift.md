@@ -127,11 +127,12 @@ The production source is copied verbatim:
 2. **Grants follow production exactly.**
    - For each new table and function, privileges production lacks are revoked and the ones it has are granted.
    - `MAINTAIN` (Postgres 17 only; production runs 17, CI runs 16) is left untouched.
-   - Production grants `anon` full table privileges on 7 of the new tables. RLS denies anon in practice: all their policies are `to authenticated`, or need `current_org_id()`. It is still the same pattern as SEC-02. Follow-up for security-reviewer: revoke `anon` on these tables in a later migration, applied to production with approval.
+   - Production grants `anon` table privileges on 8 of the new tables (full privileges on 6; `SELECT`, `REFERENCES`, `TRIGGER` on `ride_passengers` and `ride_vehicles`), as the last column of the table above shows. RLS denies anon in practice: all their policies are `to authenticated`, or need `current_org_id()`. It is still the same pattern as SEC-02. Follow-up for security-reviewer: revoke `anon` on these tables in a later migration, applied to production with approval. Done in the repo by `20250420108800_harden_captured_objects.sql` (see `SEC-03-hardening.md`).
 3. **anon EXECUTE.** The 10 `my_*_ids()` helpers are executable by `anon`, because policies `to public` call them.
    - They were added to the allowlist in `tests/db/rpc_tenant_isolation.sql`.
    - `tests/db/prod_drift_capture.sql` proves that each one returns an empty array for anon.
-4. **No audit trigger on `growth_notes`.** It holds free-text coach notes about minors. This is a privacy follow-up for privacy-compliance-officer and backend-db-engineer. It is not changed here, because the repo must equal production.
+   - Superseded by `20250420108800`: the 99 policies are now `to authenticated`, anon EXECUTE is revoked and the helpers are off the allowlist.
+4. **No audit trigger on `growth_notes`.** It holds free-text coach notes about minors. This is a privacy follow-up for privacy-compliance-officer and backend-db-engineer. It is not changed here, because the repo must equal production. Follow-up done in the repo by `20250420108800` (audit trigger on `growth_notes`, `growth_months`, `session_pulses`, `player_badges` and `problem_reports`).
 
 ## Evidence
 

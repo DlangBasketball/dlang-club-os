@@ -114,13 +114,8 @@ begin
          -- (tests/db/site.sql proves drafts, working copies and other clubs never leak)
          'site_is_live', 'site_public_settings', 'site_public_page', 'site_public_pages',
          'site_public_posts', 'site_public_post', 'site_public_redirect',
-         -- memoised RLS helpers captured from production (20250420108400, SEC-03): used
-         -- by policies that apply to anon; keyed on auth.uid() / current_org_id(), so
-         -- they return an empty array without a signed-in user (tests/db/prod_drift_capture.sql)
-         'my_coach_team_ids', 'my_coach_program_ids', 'my_coached_athlete_ids',
-         'my_guarded_athlete_ids', 'my_guarded_family_ids', 'my_guardian_program_ids',
-         'my_guardian_team_ids', 'my_viewer_session_ids', 'my_linked_athlete_ids',
-         'my_readable_event_ids',
+         -- (the memoised my_*_ids() helpers captured in 20250420108400 are no longer
+         -- here: 20250420108800 scoped their policies to authenticated and revoked anon)
          -- sport packs (20250420108600): the primary pack code + terminology words of a club,
          -- no personal or billing data (tests/db/sport_packs_signup_gate.sql)
          'get_public_sport_pack',
