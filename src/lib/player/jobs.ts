@@ -3,8 +3,8 @@ import { logError } from "@/lib/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ATTACHMENT_BUCKET } from "@/lib/messaging/validation";
 import { playerAdminDb } from "./db";
-import { deleteManagedLogin, noticeAccountAssisted, noticeAccountCreated } from "./server";
-import { deliverClaimedNotices, parseClaimedNotices } from "./notice";
+import { deleteManagedLogin, noticeAccountAssisted, noticeAccountCreated, noticeSelfBooked } from "./server";
+import { deliverClaimedNotices, parseClaimedCopies, parseClaimedNotices } from "./notice";
 
 /**
  * Player portal daily job (service role; /api/player/cron). Each RPC is
@@ -69,6 +69,42 @@ export async function deliverAssistedNotices(limit = 100): Promise<number> {
   );
 }
 
+/**
+ * Self-booking copies -> every guardian (109910 outbox:
+ * player_self_booked_notices). Claimed with a lease, settled only when every
+ * guardian got it ("none": nobody to tell, e.g. no family member left);
+ * otherwise the lease lapses and the row is retried with back-off (up to 14
+ * days). 18+ players get no guardian copy (never queued). Run right after a
+ * self-booking and by the 5-minute messaging cron. Returns rows settled.
+ */
+export async function deliverSelfBookedCopies(limit = 100): Promise<number> {
+  const db = playerAdminDb();
+  const { data, error } = await db.rpc("player_self_booked_notices_due", { p_limit: limit });
+  if (error) {
+    logError("player.jobs.selfBooked", error);
+    return 0;
+  }
+  let n = 0;
+  for (const row of parseClaimedCopies(data)) {
+    let out: "sent" | "none" | false = false;
+    try {
+      out = await noticeSelfBooked(row.orgId, row.requestId);
+    } catch {
+      out = false;
+    }
+    if (!out) {
+      logError("player.jobs.selfBooked.retry", `copy ${row.id} incomplete; retried when the lease lapses`);
+      continue;
+    }
+    const { data: ok, error: sErr } = await db.rpc("player_self_booked_notice_settle", {
+      p_id: row.id, p_claimed_at: row.claimedAt, p_sent: true, p_reason: out === "none" ? "no_recipient" : "sent",
+    });
+    if (sErr) logError("player.jobs.selfBooked.settle", sErr);
+    if (ok === true) n += 1;
+  }
+  return n;
+}
+
 export async function runPlayerPortalJobs(): Promise<PlayerJobResult> {
   const db = playerAdminDb();
   const out: PlayerJobResult = { expired: 0, managedDeleted: 0, legacyWindow: 0, legacyPending: 0, notified: 0, purged: 0 };
@@ -92,6 +128,7 @@ export async function runPlayerPortalJobs(): Promise<PlayerJobResult> {
 
   out.notified += await notifyNewAccounts();
   out.notified += await deliverAssistedNotices();
+  out.notified += await deliverSelfBookedCopies();
 
   const { data: pur, error: pErr } = await db.rpc("msg_purge_minor_threads", { p_limit: 200 });
   if (pErr) logError("player.jobs.purge", pErr);

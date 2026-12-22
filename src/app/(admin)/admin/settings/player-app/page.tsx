@@ -51,6 +51,8 @@ export default async function PlayerAppSettingsPage() {
           quietStart: s?.quietStart ?? PLAYER_PORTAL_DEFAULTS.quietStart,
           quietEnd: s?.quietEnd ?? PLAYER_PORTAL_DEFAULTS.quietEnd,
           retentionMonths: s?.retentionMonths ?? PLAYER_PORTAL_DEFAULTS.retentionMonths,
+          selfBookingEnabled: s?.selfBookingEnabled ?? PLAYER_PORTAL_DEFAULTS.selfBookingEnabled,
+          selfBookingMinAge: s?.selfBookingMinAge ?? PLAYER_PORTAL_DEFAULTS.selfBookingMinAge,
         }}
       />
     </div>

@@ -94,13 +94,18 @@ describe("requests inbox rules", () => {
 });
 
 describe("admin settings validation", () => {
-  const ok = { portalEnabled: true, approvalAge: 12, requestsEnabled: true, messagingEnabled: true, repliesInChannels: true, quietStart: "21:00", quietEnd: "07:00", retentionMonths: 24 };
+  const ok = { portalEnabled: true, approvalAge: 12, requestsEnabled: true, messagingEnabled: true, repliesInChannels: true, quietStart: "21:00", quietEnd: "07:00", retentionMonths: 24, selfBookingEnabled: true, selfBookingMinAge: 13 };
   it("accepts the founder defaults", () => expect(settingsIssues(ok, 0)).toEqual([]));
   it("enforces the US / EU floor and the 18 ceiling", () => {
     expect(settingsIssues(ok, 13)).toEqual(["belowFloor"]);
-    expect(settingsIssues({ ...ok, approvalAge: 16 }, 16)).toEqual([]);
+    expect(settingsIssues({ ...ok, approvalAge: 16, selfBookingMinAge: 16 }, 16)).toEqual([]);
     expect(settingsIssues({ ...ok, approvalAge: 19 }, 0)).toEqual(["aboveCeiling"]);
     expect(settingsIssues({ ...ok, approvalAge: Number.NaN }, 0)).toContain("belowFloor");
+  });
+  it("clamps the self-booking age to the legal floor and 18", () => {
+    expect(settingsIssues({ ...ok, approvalAge: 13 }, 13)).toEqual([]);
+    expect(settingsIssues({ ...ok, approvalAge: 13, selfBookingMinAge: 12 }, 13)).toEqual(["selfAgeBelowFloor"]);
+    expect(settingsIssues({ ...ok, selfBookingMinAge: 19 }, 0)).toEqual(["selfAgeAboveCeiling"]);
   });
   it("checks quiet hours and retention", () => {
     expect(settingsIssues({ ...ok, quietStart: "21:00", quietEnd: "21:00" }, 0)).toEqual(["quietHours"]);

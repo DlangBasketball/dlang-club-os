@@ -52,8 +52,8 @@ end $guard$;
 \else
   \set mode seed
 \endif
--- requests=both (default: a pending camp + PT request, merged by the DB into one
--- guardian consent request), camp (camp only) or none.
+-- requests=both (default: a pending camp + PT request, two separate guardian
+-- decisions since 20250420109900), camp (camp only) or none.
 \if :{?requests}
 \else
   \set requests both
@@ -107,9 +107,11 @@ delete from public.events where id = 'c0a0e2e0-0000-4000-8000-0000000000e9';  --
 delete from public.team_memberships where team_id = 'c0a0e2e0-0000-4000-8000-0000000000e1' or athlete_id in (select id from qa_ath);
 delete from public.team_coaches where team_id = 'c0a0e2e0-0000-4000-8000-0000000000e1';
 delete from public.teams where id = 'c0a0e2e0-0000-4000-8000-0000000000e1';
-delete from public.training_sessions where service_id = 'c0a0e2e0-0000-4000-8000-0000000000d1';
-delete from public.training_service_coaches where service_id = 'c0a0e2e0-0000-4000-8000-0000000000d1';
-delete from public.training_services where id = 'c0a0e2e0-0000-4000-8000-0000000000d1';
+delete from public.training_sessions where service_id in ('c0a0e2e0-0000-4000-8000-0000000000d1', 'c0a0e2e0-0000-4000-8000-0000000000d2');
+delete from public.training_bookings where service_id = 'c0a0e2e0-0000-4000-8000-0000000000d2';
+delete from public.coach_availability where id::text like 'c0a0e2e0-0000-4000-8000-0000000003%';
+delete from public.training_service_coaches where service_id in ('c0a0e2e0-0000-4000-8000-0000000000d1', 'c0a0e2e0-0000-4000-8000-0000000000d2');
+delete from public.training_services where id in ('c0a0e2e0-0000-4000-8000-0000000000d1', 'c0a0e2e0-0000-4000-8000-0000000000d2');
 delete from public.camp_price_options where program_id = 'c0a0e2e0-0000-4000-8000-0000000000c1';
 delete from public.camp_age_groups where program_id = 'c0a0e2e0-0000-4000-8000-0000000000c1';
 delete from public.camp_editions where program_id = 'c0a0e2e0-0000-4000-8000-0000000000c1';
@@ -135,6 +137,23 @@ begin
   perform set_config('app.player_restore_ok', '', true);
 end $undo$;
 delete from public.player_accounts where athlete_id in (select id from qa_ath);
+-- Self-booking switch / monthly limit (20250420109900): rows are write-locked
+-- outside the RPCs; the local seed resets its own synthetic athletes with the
+-- per-athlete sanctioned flag (club default again, no limit).
+do $undo_sb$
+declare r record;
+begin
+  if to_regclass('public.player_self_booking_permissions') is null then return; end if;
+  for r in execute 'select athlete_id from public.player_self_booking_permissions where athlete_id in (select id from qa_ath)' loop
+    perform set_config('app.player_selfbook_ok', r.athlete_id::text, true);
+    execute 'update public.player_self_booking_permissions
+                set allowed = null, off_by = null, off_at = null, set_by = null, set_at = null, set_via = null,
+                    recorded_by = null, channel = null, confirmed_on = null, monthly_limit = null, limit_currency = null,
+                    limit_set_by = null, limit_set_at = null
+              where athlete_id = $1' using r.athlete_id;
+  end loop;
+  perform set_config('app.player_selfbook_ok', '', true);
+end $undo_sb$;
 -- Athletes and the family are kept (archived) rather than deleted: consent
 -- acceptances are immutable by design (trg_consent_immutable), and pairing /
 -- approval tests record some. The seed below un-archives and resets them.
@@ -190,9 +209,11 @@ begin
           'qa.pp.guardian1@example.test', '+41 00 000 00 01', 'Testville')
   on conflict (id) do update set name = excluded.name, contact_name = excluded.contact_name, contact_email = excluded.contact_email,
      phone = excluded.phone, city = excluded.city, status = 'active', archived_at = null, archived_by = null;
-  insert into public.family_members (family_id, profile_id, relation, is_primary) values
-    ('c0a0e2e0-0000-4000-8000-0000000000f1', g1, 'mother', true),
-    ('c0a0e2e0-0000-4000-8000-0000000000f1', g2, 'father', false);
+  -- An established family (109910: a minor self-books only with a family
+  -- member of 24 h or more who is not staff).
+  insert into public.family_members (family_id, profile_id, relation, is_primary, created_at) values
+    ('c0a0e2e0-0000-4000-8000-0000000000f1', g1, 'mother', true, now() - interval '3 days'),
+    ('c0a0e2e0-0000-4000-8000-0000000000f1', g2, 'father', false, now() - interval '3 days');
 
   -- Ages relative to today, so the seed keeps working next year.
   insert into public.athletes (id, org_id, family_id, first_name, last_name, dob, notes) values
@@ -267,6 +288,20 @@ begin
           'training', 'per_player_per_session', true, true, 99);
   insert into public.training_service_coaches (org_id, service_id, coach_id)
   values (v_org, 'c0a0e2e0-0000-4000-8000-0000000000d1', v_derrick);
+  -- Private 1-on-1 (founder decision 2026-12-22): an individual service and
+  -- Derrick's declared availability 09:00-12:00 on the next 5 days (fixed ids).
+  insert into public.training_services (id, org_id, slug, name, kind, session_type, duration_min, price_chf, max_participants,
+                                        min_participants, billing_category, pricing_basis, is_active, bookable_by_families, sort_order)
+  values ('c0a0e2e0-0000-4000-8000-0000000000d2', v_org, 'qa-portal-private', 'QA Private 1-on-1', 'private', 'individual', 60, 90, 1, 1,
+          'training', 'per_player_per_session', true, true, 98);
+  insert into public.training_service_coaches (org_id, service_id, coach_id)
+  values (v_org, 'c0a0e2e0-0000-4000-8000-0000000000d2', v_derrick);
+  for i in 2..6 loop
+    insert into public.coach_availability (id, org_id, coach_id, starts_at, ends_at)
+    values (('c0a0e2e0-0000-4000-8000-00000000030' || i)::uuid, v_org, v_derrick,
+            ((current_date + i) + time '09:00') at time zone 'Europe/Zurich',
+            ((current_date + i) + time '12:00') at time zone 'Europe/Zurich');
+  end loop;
   for i in 2..6 loop
     insert into public.training_sessions (org_id, service_id, coach_id, starts_at, ends_at, capacity, status, location_text)
     values (v_org, 'c0a0e2e0-0000-4000-8000-0000000000d1', v_derrick,
@@ -274,6 +309,27 @@ begin
             ((current_date + i) + time '13:00') at time zone 'Europe/Zurich', 3, 'scheduled', 'QA Hall');
   end loop;
 end $$;
+
+-- Seeded requests are PENDING requests for the guardians: the 14-year-old
+-- would book them at once under the self-booking default (13+, 20250420109900),
+-- so for requests=camp|both guardian A switches self-booking off first (the
+-- same row the parent app writes; sanctioned per-athlete flag, local only).
+select :'requests' <> 'none' as sb_off \gset
+\if :sb_off
+do $sb$
+declare g1 uuid;
+begin
+  if to_regclass('public.player_self_booking_permissions') is null then return; end if;
+  select id into g1 from auth.users where email = 'qa.pp.guardian1@example.test';
+  perform set_config('app.player_selfbook_ok', 'c0a0e2e0-0000-4000-8000-0000000000a2', true);
+  execute $q$insert into public.player_self_booking_permissions (org_id, athlete_id, allowed, off_by, off_at, set_by, set_at, set_via)
+             values ($1, $2, false, $3, now(), $3, now(), 'guardian')
+             on conflict (athlete_id) do update set allowed = false, off_by = excluded.off_by, off_at = now(),
+                                                  set_by = excluded.set_by, set_at = now(), set_via = 'guardian'$q$
+    using '00000000-0000-0000-0000-000000000001'::uuid, 'c0a0e2e0-0000-4000-8000-0000000000a2'::uuid, g1;
+  perform set_config('app.player_selfbook_ok', '', true);
+end $sb$;
+\endif
 
 -- Requests, channel and DM are made through the real RPCs as the users
 -- themselves (auth.uid() = request.jwt.claims.sub), like the app does.

@@ -54,8 +54,10 @@ export type SettingsDraft = {
   quietStart: string;
   quietEnd: string;
   retentionMonths: number;
+  selfBookingEnabled: boolean;
+  selfBookingMinAge: number;
 };
-export type SettingsIssue = "belowFloor" | "aboveCeiling" | "quietHours" | "retention";
+export type SettingsIssue = "belowFloor" | "aboveCeiling" | "quietHours" | "retention" | "selfAgeBelowFloor" | "selfAgeAboveCeiling";
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -70,6 +72,8 @@ export function settingsIssues(d: SettingsDraft, floor: number): SettingsIssue[]
   if (d.approvalAge > 18) out.push("aboveCeiling");
   if (!HHMM.test(d.quietStart) || !HHMM.test(d.quietEnd) || d.quietStart === d.quietEnd) out.push("quietHours");
   if (!Number.isInteger(d.retentionMonths) || d.retentionMonths < 12 || d.retentionMonths > 120) out.push("retention");
+  if (!Number.isInteger(d.selfBookingMinAge) || d.selfBookingMinAge < Math.max(0, floor)) out.push("selfAgeBelowFloor");
+  if (d.selfBookingMinAge > 18) out.push("selfAgeAboveCeiling");
   return out;
 }
 
@@ -94,6 +98,45 @@ export function deviceLabel(ua: string | null | undefined): string | null {
  * list when the approval issued several. Server data, so the link survives the
  * refresh that moves the request into the history.
  */
+/**
+ * The parent child-page "book and pay in the app" card (109900): what to show
+ * from the guardian view (pure, unit tested).
+ *   hidden  18+ (books as an adult) or nothing loaded
+ *   locked  switched off by ANOTHER guardian: this guardian cannot switch it on
+ */
+export function selfBookingCard(v: { adult: boolean; allowed: boolean; canTurnOn: boolean; canTurnOff: boolean; lockedByOther: boolean; clubEnabled: boolean; reason: string; offLinked?: boolean } | null):
+  { show: boolean; checked: boolean; disabled: boolean; note: "adult" | "clubOff" | "belowFloor" | "noGuardian" | "lockedByOther" | "offByMe" | "linked" | "defaultOn" | "defaultOff" | "on" | null } {
+  if (!v || v.adult) return { show: false, checked: false, disabled: true, note: v?.adult ? "adult" : null };
+  if (!v.clubEnabled) return { show: true, checked: false, disabled: true, note: "clubOff" };
+  if (v.reason === "below_floor") return { show: true, checked: false, disabled: true, note: "belowFloor" };
+  if (v.lockedByOther) return { show: true, checked: false, disabled: true, note: "lockedByOther" };
+  // 109910: no family member of 24 h+ (not staff) yet: requests go to a parent.
+  if (v.reason === "no_guardian") return { show: true, checked: false, disabled: true, note: "noGuardian" };
+  const disabled = v.allowed ? !v.canTurnOff : !v.canTurnOn;
+  const note = v.reason === "guardian_off" ? (v.offLinked ? "linked" : "offByMe") : v.reason === "default_on" ? "defaultOn" : v.reason === "default_off" ? "defaultOff" : v.allowed ? "on" : null;
+  return { show: true, checked: v.allowed, disabled, note };
+}
+
+/**
+ * Assisted form (admin): which guardians can be named. Never staff, never a
+ * guardian who joined less than 24 hours ago; to switch it back ON after a
+ * guardian switched it off, only that guardian ("most protective wins").
+ */
+export function selfBookingGuardians<G extends { profileId: string; name: string; tooNew: boolean; isStaff: boolean }>(
+  guardians: G[], turnOn: boolean, offById: string | null,
+): (G & { selectable: boolean })[] {
+  return guardians.map((g) => ({ ...g, selectable: !g.isStaff && !g.tooNew && (!turnOn || !offById || g.profileId === offById) }));
+}
+
+/** Parse a monthly-limit input ("" = none). Money in major units, 2 decimals, 0..100000. */
+export function parseLimit(raw: string): { ok: true; value: number | null } | { ok: false } {
+  const s = raw.trim().replace(",", ".");
+  if (s === "") return { ok: true, value: null };
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return { ok: false };
+  const n = Number(s);
+  return n >= 0 && n <= 100000 ? { ok: true, value: n } : { ok: false };
+}
+
 export function requestPayPath(r: Pick<GuardianRequest, "status" | "items">): string | null {
   if (r.status !== "accepted") return null;
   const ids = [...new Set(r.items.map((i) => i.invoiceId).filter((x): x is string => typeof x === "string" && x.length > 0))];

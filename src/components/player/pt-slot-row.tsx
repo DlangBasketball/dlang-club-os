@@ -11,6 +11,7 @@ import type { RequestTrainingInput } from "@/lib/player/contract";
 import { cn } from "@/lib/utils";
 import type { PlayerTrainingSlot, UiResult } from "./types";
 import { safeCall } from "./safe-call";
+import { requestOutcome, type BookingMode } from "./view";
 
 /**
  * One free personal-training slot of one of the player's coaches (spec S6).
@@ -25,7 +26,7 @@ export function PtSlotRow({
   timeZone,
 }: {
   slot: PlayerTrainingSlot;
-  mode: "ask" | "book" | "none";
+  mode: BookingMode;
   bookHref: string;
   onRequest: (input: RequestTrainingInput) => Promise<UiResult>;
   timeZone: string;
@@ -34,7 +35,7 @@ export function PtSlotRow({
   const ctx = useLocaleContext();
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
-  const [done, setDone] = React.useState(false);
+  const [done, setDone] = React.useState<"booked" | "asked" | null>(null);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const intent = React.useRef<string | null>(null);
   const time = new Intl.DateTimeFormat(ctx.intlLocale, { hour: "2-digit", minute: "2-digit", timeZone });
@@ -55,18 +56,23 @@ export function PtSlotRow({
     setBusy(false);
     if (res.ok) {
       intent.current = null;
-      setDone(true);
-      setMsg({ ok: true, text: t("playerPortal.training.requested") });
+      const out = requestOutcome(res.data);
+      setDone(out.booked ? "booked" : "asked");
+      setMsg({ ok: true, text: out.booked ? t("playerPortal.selfBooking.outcome.bookedTraining")
+        : out.hint ? `${t("playerPortal.training.requested")} ${t(`playerPortal.selfBooking.outcome.${out.hint}`)}` : t("playerPortal.training.requested") });
       router.refresh();
     } else setMsg({ ok: false, text: res.error || t("playerPortal.common.genericError") });
   }
 
-  const action = done ? (
+  const action = done === "booked" ? (
+    <Badge tone="info" dot>{t("playerPortal.selfBooking.waitingCoach")}</Badge>
+  ) : done ? (
     <Badge tone="warning" dot>{t("playerPortal.status.awaiting_guardian")}</Badge>
-  ) : mode === "ask" ? (
+  ) : mode === "ask" || mode === "self" ? (
     <button type="button" onClick={request} disabled={busy} aria-busy={busy} className="btn-pill btn-pill-sm btn-pill-brand disabled:opacity-60"
-      aria-label={t("playerPortal.training.requestWith", { coach, time: start })}>
-      {t("playerPortal.training.request")}
+      data-testid={mode === "self" ? "pt-book-self" : "pt-request"}
+      aria-label={mode === "self" ? t("playerPortal.selfBooking.bookWith", { coach, time: start }) : t("playerPortal.training.requestWith", { coach, time: start })}>
+      {mode === "self" ? t("playerPortal.selfBooking.book") : t("playerPortal.training.request")}
     </button>
   ) : mode === "book" ? (
     <Link href={bookHref as never} className="btn-pill btn-pill-sm btn-pill-brand">{t("playerPortal.training.book")}</Link>

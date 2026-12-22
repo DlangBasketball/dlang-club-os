@@ -5707,7 +5707,8 @@
       "ONLINE_UNAVAILABLE": "Il pagamento online non è disponibile al momento.",
       "generic": "Si è verificato un errore. Riprova.",
       "invalidInput": "Controlla il modulo.",
-      "AUTOPAY_BANK_ONLY": "Il pagamento automatico con carta è disponibile solo per i piani pagabili con carta. I suoi piani si pagano con bonifico bancario o QR-fattura."
+      "AUTOPAY_BANK_ONLY": "Il pagamento automatico con carta è disponibile solo per i piani pagabili con carta. I suoi piani si pagano con bonifico bancario o QR-fattura.",
+      "SELF_BOOKED_NO_AUTOPAY": "La prenotazione di un giocatore non viene mai addebitata automaticamente. Crea questo piano senza pagamento automatico con carta."
     }
   },
   "media": {
@@ -13983,7 +13984,7 @@
       "NOT_ALLOWED": "Non sei autorizzato a eseguire questa azione.",
       "FIELD_NOT_ALLOWED": "Puoi modificare solo i dati sportivi (altezza, peso, ruolo, maglia).",
       "SELF_MUST_BE_ADULT": "«Io stesso» è riservato agli adulti (18 anni o più alla data dell'attività). Aggiungi un minore come figlio della famiglia.",
-      "REVIEW_REQUIRED": "Questa modifica riguarda un'iscrizione al club e deve essere verificata dal club.",
+      "REVIEW_REQUIRED": "Questa modifica riguarda un'iscrizione al club o un accesso giocatore e deve essere verificata dal club.",
       "INVALID_DECISION": "Decisione non valida.",
       "INVALID_RELATION": "Scegli il tuo rapporto con il partecipante.",
       "NO_MATCH": "Nessun profilo corrispondente. Controlla i dati o aggiungi il figlio.",
@@ -16734,7 +16735,7 @@
     },
     "child": {
       "title": "App giocatore di {child}",
-      "intro": "Dai a {child} un accesso proprio sul telefono: orari, presenze, richieste e messaggi con gli allenatori. Niente denaro e nessun dato medico.",
+      "intro": "Dai a {child} un accesso proprio sul telefono: orari, presenze, prenotazioni e messaggi con gli allenatori. Qui sotto decidi se {child} può prenotare e pagare nell'app; ricevi una copia di ogni prenotazione. Nessun dato medico.",
       "back": "Torna a {child}",
       "statusTitle": "Stato dell'account",
       "noAccount": "{child} non ha ancora un account giocatore.",
@@ -16886,7 +16887,12 @@
       "retentionInvalid": "Inserisci un numero di mesi tra 12 e 120.",
       "switchTitle": "Attivazione dell'app giocatore",
       "portalEnabled": "Attiva l'app giocatore per questo club",
-      "portalEnabledHint": "Per le famiglie non cambia nulla finché non è attiva. Poi i genitori possono configurare i telefoni e approvare gli account."
+      "portalEnabledHint": "Per le famiglie non cambia nulla finché non è attiva. Poi i genitori possono configurare i telefoni e approvare gli account.",
+      "selfBookingTitle": "Prenotare e pagare nell'app",
+      "selfBooking": "I giocatori possono prenotare e pagare nell'app",
+      "selfBookingHint": "Camp e allenamenti personali. Le fatture vanno sempre sul conto della famiglia. I genitori ricevono una copia di ogni prenotazione e possono disattivarla per ogni figlio.",
+      "selfBookingAge": "Consentito per impostazione predefinita dall'età di",
+      "selfBookingAgeHint": "Sotto questa età un genitore deve attivarla. Mai sotto il minimo legale ({floor})."
     },
     "email": {
       "allows": "L'account giocatore mostra orari e presenze, permette a tuo figlio di chiedere camp e allenamenti (tu approvi e paghi) e di scrivere agli allenatori. Non mostra prezzi, pagamenti, dati medici o di contatto.",
@@ -16968,6 +16974,34 @@
           "email": "per e-mail",
           "paper_form": "con un modulo cartaceo firmato"
         }
+      },
+      "selfBooked": {
+        "title": "{child} ha prenotato {activity}",
+        "body": {
+          "open": "{child} ha prenotato {activity} ({amount}). La fattura è sul conto della sua famiglia.",
+          "paid": "{child} ha prenotato {activity} ({amount}). È già pagato.",
+          "free": "{child} ha prenotato {activity}. Non c'è nulla da pagare.",
+          "later": "{child} ha prenotato {activity} ({amount}). Il club fattura sul conto della sua famiglia dopo la conferma del coach."
+        },
+        "subject": "Una prenotazione dall'app giocatore ({club})",
+        "heading": "Una prenotazione dall'app giocatore",
+        "line": {
+          "camp": "{child} ha prenotato {activity} per {amount}. Il posto è riservato come per ogni prenotazione.",
+          "training": "{child} ha prenotato {activity} per {amount}. Il coach conferma l'orario.",
+          "campFree": "{child} ha prenotato {activity}. Il posto è riservato come per ogni prenotazione.",
+          "trainingFree": "{child} ha prenotato {activity}. Il coach conferma l'orario."
+        },
+        "dates": "Date: {when}",
+        "pay": {
+          "open": "La fattura è sul conto della sua famiglia. {child} può pagarla nell'app, oppure può pagarla qui.",
+          "paid": "È già pagato.",
+          "free": "Non c'è nulla da pagare.",
+          "later": "La fattura arriva sul conto della sua famiglia dopo la conferma del coach."
+        },
+        "noAutoCharge": "Nulla viene addebitato automaticamente.",
+        "switchOff": "Può disattivare in qualsiasi momento la prenotazione nell'app per {child} sulla sua pagina giocatore nell'app genitori.",
+        "ctaPay": "Apri la fattura",
+        "ctaManage": "Impostazioni di prenotazione"
       }
     },
     "admin": {
@@ -17074,6 +17108,52 @@
       "restoreRevokerLeft": "Il genitore che ha disattivato questo account non è più collegato a questa famiglia. L'account resta disattivato: non può essere riattivato dall'app. Contatta il team della piattaforma se la situazione va risolta.",
       "guardianTooNew": "Un genitore aggiunto nelle ultime 24 ore non può ancora essere indicato.",
       "duplicateOfPaused": "Un'altra scheda di questo bambino, o questo accesso, ha un account giocatore sospeso da un genitore. La segreteria non può approvarlo qui."
+    },
+    "selfBooking": {
+      "title": "Prenotare e pagare nell'app",
+      "allow": "Consenti a {child} di prenotare e pagare nell'app",
+      "hint": "{child} può prenotare camp e allenamenti personali. La fattura va sul conto della sua famiglia; {child} può pagarla con carta o TWINT. Riceve una copia di ogni prenotazione.",
+      "offConfirm": "Disattivare la prenotazione nell'app per {child}? Solo lei potrà riattivarla.",
+      "turnedOn": "{child} può ora prenotare e pagare nell'app.",
+      "turnedOff": "La prenotazione nell'app è disattivata per {child}. Le nuove prenotazioni le arrivano come richieste.",
+      "note": {
+        "adult": "I giocatori maggiorenni prenotano e pagano da soli.",
+        "clubOff": "Il club non ha attivato la prenotazione nell'app.",
+        "belowFloor": "{child} è sotto l'età minima legale ({floor}) per prenotare nell'app.",
+        "lockedByOther": "Un altro genitore l'ha disattivata. Solo quel genitore può riattivarla.",
+        "offByMe": "L'ha disattivata lei. Solo lei può riattivarla.",
+        "defaultOn": "Attiva per impostazione predefinita da {age} anni.",
+        "defaultOff": "Disattivata per impostazione predefinita sotto i {age} anni. Può attivarla.",
+        "on": "Attivata da un genitore.",
+        "noGuardian": "La prenotazione nell'app inizia 24 ore dopo che un genitore è stato aggiunto alla famiglia. Fino ad allora, le prenotazioni di {child} arrivano a un genitore come richieste.",
+        "linked": "In pausa a causa di una scheda collegata. Può riattivarla."
+      },
+      "limitLabel": "Limite mensile ({currency})",
+      "limitNone": "Nessun limite",
+      "limitSave": "Salva limite",
+      "limitHint": "Oltre questo importo in un mese, le prenotazioni di {child} le arrivano come richieste. Lasci vuoto per nessun limite.",
+      "spent": "Prenotato questo mese: {amount}.",
+      "limitSaved": "Limite salvato.",
+      "limitRemoved": "Limite rimosso.",
+      "limitInvalid": "Inserisca un importo, per esempio 150 o 150.50, oppure lasci vuoto.",
+      "limitByOther": "Un altro genitore ha fissato questo limite: può abbassarlo, non aumentarlo né rimuoverlo.",
+      "never": "Nulla viene mai addebitato automaticamente e nessuna carta viene salvata.",
+      "badge": "Prenotato da suo figlio",
+      "requestNote": "{child} ha prenotato nell'app; non serve alcuna decisione. Paghi la fattura o lasci pagare {child}.",
+      "manage": "Impostazioni di prenotazione",
+      "admin": {
+        "stateOn": "{child} può prenotare e pagare nell'app.",
+        "stateOff": "{child} non può prenotare nell'app: le richieste vanno ai genitori.",
+        "limit": "Limite mensile: {amount}.",
+        "introOn": "Attivare la prenotazione nell'app per {child}, su conferma di un genitore.",
+        "introOff": "Disattivare la prenotazione nell'app per {child}, su conferma di un genitore.",
+        "onlyRevoker": "{name} l'ha disattivata: solo {name} può essere indicato per riattivarla.",
+        "check": "Il genitore indicato sopra me lo ha confermato per {child}.",
+        "submitOn": "Attiva",
+        "submitOff": "Disattiva",
+        "statePausedLinked": "In pausa (scheda collegata): le richieste di {child} vanno ai genitori.",
+        "offLinked": "In pausa a causa di una scheda collegata. Qualsiasi genitore di {child} può essere indicato per riattivarla."
+      }
     }
   },
   "playerPortal": {
@@ -17327,7 +17407,47 @@
       "NO_LOGIN": "Questo giocatore non ha ancora un accesso. Creane prima uno.",
       "GUARDIAN_TOO_NEW": "Questo genitore si è unito alla famiglia meno di 24 ore fa. Riprova quando saranno trascorse 24 ore.",
       "GUARDIAN_IS_STAFF": "Un membro dello staff del club non può essere indicato come genitore che conferma. Un genitore che fa anche parte dello staff approva nella propria app genitori.",
-      "DUPLICATE_OF_PAUSED": "Un'altra scheda di questo bambino (stesso nome e data di nascita) ha un account giocatore sospeso da un genitore. Risolvi prima quella situazione."
+      "DUPLICATE_OF_PAUSED": "Un'altra scheda di questo bambino (stesso nome e data di nascita) ha un account giocatore sospeso da un genitore. Risolvi prima quella situazione.",
+      "SELF_BOOKING_OFF": "Il club ha disattivato la prenotazione nell'app.",
+      "SELF_BOOKING_OFF_BY_OTHER": "Un altro genitore l'ha disattivata. Solo quel genitore (o il club, con la sua conferma) può riattivarla.",
+      "BELOW_LEGAL_AGE": "Sotto l'età minima legale della tua regione: la prenotazione nell'app non può essere attivata.",
+      "LIMIT_SET_BY_OTHER": "Un altro genitore ha fissato questo limite. Può abbassarlo, ma non aumentarlo né rimuoverlo.",
+      "NOT_APPLICABLE": "I giocatori maggiorenni prenotano e pagano da soli: non c'è nulla da attivare.",
+      "SELF_BOOKING_AGE_BELOW_FLOOR": "Questa età è inferiore al minimo legale della sua regione.",
+      "ALREADY_PAID": "Questa fattura è già pagata.",
+      "NOT_PAYABLE": "Questa fattura non può essere pagata qui. Il tuo genitore può pagarla nell'app genitori.",
+      "NOTHING_DUE": "Non resta nulla da pagare.",
+      "SELF_BOOKING_LOCKED": "Questa impostazione si modifica solo dall'app genitori.",
+      "BOOKINGS_DISABLED": "Le prenotazioni degli allenamenti non sono aperte al club in questo momento.",
+      "PAYMENT_UNAVAILABLE": "Il pagamento online non è disponibile in questo momento. Il tuo genitore può pagare la fattura con la QR-fattura."
+    },
+    "selfBooking": {
+      "book": "Prenota",
+      "bookWith": "Prenota con {coach} alle {time}",
+      "bookedChip": "Prenotato",
+      "bookedByYou": "Prenotato da te",
+      "waitingCoach": "Prenotato, in attesa del coach",
+      "campHint": "Il tuo posto è riservato appena prenoti. La fattura va sul conto della tua famiglia e puoi pagarla qui.",
+      "campHintApproval": "Il club conferma prima la tua fascia d'età. La fattura va sul conto della tua famiglia.",
+      "campsIntro": "Puoi prenotare i camp da solo. I tuoi genitori ricevono una copia di ogni prenotazione.",
+      "trainingIntro": "Puoi prenotare un allenamento personale da solo. Il coach conferma l'orario; i tuoi genitori ricevono una copia.",
+      "introMinor": "Prenota camp e allenamenti personali. I tuoi genitori ricevono una copia di ogni prenotazione e possono disattivare questa opzione.",
+      "limitNote": "I tuoi genitori hanno fissato un limite mensile. Oltre, vengono consultati prima.",
+      "limitReached": "Hai raggiunto il limite mensile fissato dai tuoi genitori: le nuove prenotazioni vanno prima a loro.",
+      "privateTitle": "Allenamento individuale · {service}",
+      "privateHint": "Orari che i tuoi coach offrono per sessioni individuali. Il coach conferma l'orario.",
+      "payNow": "Paga ora",
+      "payFor": "Paga ora {title}",
+      "payHint": "Carta o TWINT. Nulla viene salvato e nulla viene addebitato automaticamente. La ricevuta va all'e-mail della tua famiglia.",
+      "paidBanner": "Grazie. Il tuo pagamento è in fase di conferma.",
+      "outcome": {
+        "booked": "Prenotato. Il tuo posto è riservato; puoi pagare in Le mie richieste.",
+        "bookedTraining": "Prenotato. Il coach conferma l'orario.",
+        "askedLimit": "Supera il tuo limite mensile.",
+        "askedConsents": "Prima serve un modulo che solo il tuo genitore può compilare; il tuo posto è riservato.",
+        "askedOff": "La prenotazione nell'app è disattivata per te.",
+        "askedNoGuardian": "Prima un genitore deve essere collegato al tuo account; il tuo posto è tenuto."
+      }
     }
   }
 }

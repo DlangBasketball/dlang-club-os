@@ -101,6 +101,29 @@ export function notifyPlayerRequestReceived(a: {
 }
 
 /**
+ * Copy of a self-booking (camp or 1-on-1) to EVERY guardian, in-app + e-mail
+ * (founder decision 2026-12-22): "<first name> booked <item>, <amount>; pay
+ * link / already paid; switch off self-booking". First name only; the
+ * amount is the record's own (currency of the record). The pay link is the
+ * family invoice in the parent app (never a token, never an id of the child).
+ */
+export function notifyPlayerSelfBooked(a: {
+  orgId: string; athleteId: string; childFirstName: string; kind: "camp" | "training"; activity: string;
+  when?: string | null; amount: number | null; currency: string | null; payState: "open" | "paid" | "free" | "later";
+  invoiceId: string | null; recipients: GuardianRecipient[];
+}) {
+  return each(a.recipients, (r) => dispatchNotification({
+    orgId: a.orgId, type: "player_self_booked", recipientProfileId: r.profileId, toEmail: r.email,
+    vars: {
+      parent_name: r.name ?? undefined, athlete_name: a.childFirstName, request_kind: a.kind, program_name: a.activity,
+      when: a.when ?? undefined, amount_due: a.amount ?? undefined, currency: a.currency ?? undefined, pay_state: a.payState,
+      payment_link: a.payState === "open" && a.invoiceId && r.hasAccount !== false ? `/parent/invoices/${a.invoiceId}` : undefined,
+      portal_path: `/parent/children/${a.athleteId}/player`, has_account: r.hasAccount,
+    },
+  }));
+}
+
+/**
  * The guardian's decision to the player. Managed (phone-paired) logins have no
  * real e-mail: pass `email: null` and only the in-app notice is written.
  * Never an amount.

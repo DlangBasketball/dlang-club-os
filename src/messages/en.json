@@ -5707,7 +5707,8 @@
       "ONLINE_UNAVAILABLE": "Online payment isn't available right now.",
       "generic": "Something went wrong. Please try again.",
       "invalidInput": "Please check the form.",
-      "AUTOPAY_BANK_ONLY": "Automatic card payment is only available for plans paid by card. Your plans are paid by bank transfer or QR-bill."
+      "AUTOPAY_BANK_ONLY": "Automatic card payment is only available for plans paid by card. Your plans are paid by bank transfer or QR-bill.",
+      "SELF_BOOKED_NO_AUTOPAY": "A player's own booking is never charged automatically. Create this plan without automatic card payment."
     }
   },
   "media": {
@@ -13983,7 +13984,7 @@
       "NOT_ALLOWED": "You are not allowed to do this.",
       "FIELD_NOT_ALLOWED": "You can only change sports details (height, weight, position, jersey).",
       "SELF_MUST_BE_ADULT": "“Myself” is for adults (18 or older on the activity date). Add a minor as a child of the family.",
-      "REVIEW_REQUIRED": "This change affects a club enrolment and must be reviewed by the club.",
+      "REVIEW_REQUIRED": "This change affects a club enrolment or a player login and must be reviewed by the club.",
       "INVALID_DECISION": "This decision is not valid.",
       "INVALID_RELATION": "Choose your relationship to the participant.",
       "NO_MATCH": "We could not find a matching profile. Please check the details or add the child.",
@@ -16734,7 +16735,7 @@
     },
     "child": {
       "title": "{child}'s player app",
-      "intro": "Give {child} their own login on their phone: schedule, RSVPs, requests and messages with coaches. No money and no medical data.",
+      "intro": "Give {child} their own login on their phone: schedule, RSVPs, bookings and messages with coaches. Below you decide whether {child} may book and pay in the app; you get a copy of every booking. No medical data.",
       "back": "Back to {child}",
       "statusTitle": "Account",
       "noAccount": "{child} has no player login yet.",
@@ -16886,7 +16887,12 @@
       "retentionInvalid": "Enter a number of months between 12 and 120.",
       "switchTitle": "Player app switch",
       "portalEnabled": "Turn on the player app for this club",
-      "portalEnabledHint": "Nothing changes for families until this is on. Then guardians can set up phones and approve accounts."
+      "portalEnabledHint": "Nothing changes for families until this is on. Then guardians can set up phones and approve accounts.",
+      "selfBookingTitle": "Booking and paying in the app",
+      "selfBooking": "Players can book and pay in the app",
+      "selfBookingHint": "Camps and personal training. Invoices always go to the family account. Parents get a copy of every booking and can switch it off per child.",
+      "selfBookingAge": "Allowed by default from age",
+      "selfBookingAgeHint": "Below this age a parent must switch it on. Never below the legal minimum ({floor})."
     },
     "email": {
       "allows": "The player account shows the schedule and RSVPs, lets your child ask for camps and training (you approve and pay) and talk with coaches. It shows no prices, payments, medical or contact data.",
@@ -16968,6 +16974,34 @@
           "email": "by e-mail",
           "paper_form": "with a signed paper form"
         }
+      },
+      "selfBooked": {
+        "title": "{child} booked {activity}",
+        "body": {
+          "open": "{child} booked {activity} ({amount}). The invoice is on your family account.",
+          "paid": "{child} booked {activity} ({amount}). It is already paid.",
+          "free": "{child} booked {activity}. There is nothing to pay.",
+          "later": "{child} booked {activity} ({amount}). The club invoices your family account once the coach confirms."
+        },
+        "subject": "A booking from the player app ({club})",
+        "heading": "A booking from the player app",
+        "line": {
+          "camp": "{child} booked {activity} for {amount}. The place is held as for any booking.",
+          "training": "{child} booked {activity} for {amount}. The coach confirms the time.",
+          "campFree": "{child} booked {activity}. The place is held as for any booking.",
+          "trainingFree": "{child} booked {activity}. The coach confirms the time."
+        },
+        "dates": "Dates: {when}",
+        "pay": {
+          "open": "The invoice is on your family account. {child} can pay it in the app, or you can pay it here.",
+          "paid": "It is already paid.",
+          "free": "There is nothing to pay.",
+          "later": "The invoice comes to your family account after the coach confirms."
+        },
+        "noAutoCharge": "Nothing is charged automatically.",
+        "switchOff": "You can switch off booking in the app for {child} at any time on their player page in the parent app.",
+        "ctaPay": "Open the invoice",
+        "ctaManage": "Booking settings"
       }
     },
     "admin": {
@@ -17074,6 +17108,52 @@
       "restoreRevokerLeft": "The guardian who turned this account off is no longer linked to this family. The account stays off: it cannot be turned back on from the app. Contact the platform team if this must be resolved.",
       "guardianTooNew": "A guardian added in the last 24 hours cannot be named yet.",
       "duplicateOfPaused": "Another record of this child, or this login, has a player account paused by a guardian. The office cannot approve it here."
+    },
+    "selfBooking": {
+      "title": "Booking and paying in the app",
+      "allow": "Allow {child} to book and pay in the app",
+      "hint": "{child} can book camps and personal training. The invoice goes to your family account; {child} can pay it by card or TWINT. You get a copy of every booking.",
+      "offConfirm": "Switch off booking in the app for {child}? Only you will be able to switch it back on.",
+      "turnedOn": "{child} can now book and pay in the app.",
+      "turnedOff": "Booking in the app is off for {child}. New bookings come to you as requests.",
+      "note": {
+        "adult": "Adult players book and pay themselves.",
+        "clubOff": "The club has not switched on booking in the app.",
+        "belowFloor": "{child} is below the legal minimum age ({floor}) for booking in the app.",
+        "lockedByOther": "Another parent switched this off. Only that parent can switch it back on.",
+        "offByMe": "You switched this off. Only you can switch it back on.",
+        "defaultOn": "On by default from age {age}.",
+        "defaultOff": "Off by default below age {age}. You can switch it on.",
+        "on": "Switched on by a parent.",
+        "noGuardian": "Booking in the app starts 24 hours after a parent joins the family. Until then, {child}'s bookings come to a parent as requests.",
+        "linked": "Paused because of a linked record. You can switch it back on."
+      },
+      "limitLabel": "Monthly limit ({currency})",
+      "limitNone": "No limit",
+      "limitSave": "Save limit",
+      "limitHint": "Above this amount in a month, {child}'s bookings come to you as requests. Leave empty for no limit.",
+      "spent": "Booked this month: {amount}.",
+      "limitSaved": "Limit saved.",
+      "limitRemoved": "Limit removed.",
+      "limitInvalid": "Enter an amount, for example 150 or 150.50, or leave it empty.",
+      "limitByOther": "Another parent set this limit: you can lower it, not raise or remove it.",
+      "never": "Nothing is ever charged automatically and no card is saved.",
+      "badge": "Booked by your child",
+      "requestNote": "{child} booked this in the app; no decision is needed. Pay the invoice or let {child} pay it.",
+      "manage": "Booking settings",
+      "admin": {
+        "stateOn": "{child} can book and pay in the app.",
+        "stateOff": "{child} cannot book in the app: requests go to the parents.",
+        "limit": "Monthly limit: {amount}.",
+        "introOn": "Switch on booking in the app for {child}, on a parent's confirmation.",
+        "introOff": "Switch off booking in the app for {child}, on a parent's confirmation.",
+        "onlyRevoker": "{name} switched this off: only {name} can be named to switch it back on.",
+        "check": "The parent named above confirmed this to me for {child}.",
+        "submitOn": "Switch on",
+        "submitOff": "Switch off",
+        "statePausedLinked": "Paused (linked record): {child}'s requests go to the parents.",
+        "offLinked": "Paused because of a linked record. Any parent of {child} can be named to switch it back on."
+      }
     }
   },
   "playerPortal": {
@@ -17327,7 +17407,47 @@
       "NO_LOGIN": "This player has no login yet. Set one up first.",
       "GUARDIAN_TOO_NEW": "This guardian joined the family less than 24 hours ago. Try again once 24 hours have passed.",
       "GUARDIAN_IS_STAFF": "A member of the club's staff cannot be named as the confirming guardian. A guardian who is also staff approves in their own parent app.",
-      "DUPLICATE_OF_PAUSED": "Another record of this child (same name and date of birth) has a player account paused by a guardian. Resolve that first."
+      "DUPLICATE_OF_PAUSED": "Another record of this child (same name and date of birth) has a player account paused by a guardian. Resolve that first.",
+      "SELF_BOOKING_OFF": "Booking in the app is switched off by the club.",
+      "SELF_BOOKING_OFF_BY_OTHER": "Another parent switched this off. Only that parent (or the club, with that parent's confirmation) can switch it back on.",
+      "BELOW_LEGAL_AGE": "Below the legal minimum age for your region: booking in the app cannot be switched on.",
+      "LIMIT_SET_BY_OTHER": "Another parent set this limit. You can lower it, but not raise or remove it.",
+      "NOT_APPLICABLE": "Adult players book and pay themselves: there is nothing to switch.",
+      "SELF_BOOKING_AGE_BELOW_FLOOR": "This age is below the legal minimum for your region.",
+      "ALREADY_PAID": "This invoice is already paid.",
+      "NOT_PAYABLE": "This invoice cannot be paid here. Your parent can pay it in the parent app.",
+      "NOTHING_DUE": "Nothing left to pay.",
+      "SELF_BOOKING_LOCKED": "This setting can only be changed from the parent app.",
+      "BOOKINGS_DISABLED": "Training bookings are not open at the club right now.",
+      "PAYMENT_UNAVAILABLE": "Online payment is not available right now. Your parent can pay the invoice by QR-bill."
+    },
+    "selfBooking": {
+      "book": "Book",
+      "bookWith": "Book with {coach} at {time}",
+      "bookedChip": "Booked",
+      "bookedByYou": "Booked by you",
+      "waitingCoach": "Booked, waiting for the coach",
+      "campHint": "Your place is held as soon as you book. The invoice goes to your family account and you can pay it here.",
+      "campHintApproval": "The club confirms your age group first. The invoice goes to your family account.",
+      "campsIntro": "You can book camps yourself. Your parents get a copy of every booking.",
+      "trainingIntro": "You can book personal training yourself. The coach confirms the time; your parents get a copy.",
+      "introMinor": "Book camps and personal training. Your parents get a copy of every booking and can switch this off.",
+      "limitNote": "Your parents set a monthly limit. Above it, they are asked first.",
+      "limitReached": "You reached the monthly limit your parents set: new bookings go to them first.",
+      "privateTitle": "Private 1-on-1 · {service}",
+      "privateHint": "Times your coaches offer for private sessions. The coach confirms the time.",
+      "payNow": "Pay now",
+      "payFor": "Pay now for {title}",
+      "payHint": "Card or TWINT. Nothing is saved and nothing is charged automatically. The receipt goes to your family's e-mail.",
+      "paidBanner": "Thank you. Your payment is being confirmed.",
+      "outcome": {
+        "booked": "Booked. Your place is held; you can pay under My requests.",
+        "bookedTraining": "Booked. The coach confirms the time.",
+        "askedLimit": "It is above your monthly limit.",
+        "askedConsents": "A form only your parent can fill in is needed first; your place is held.",
+        "askedOff": "Booking in the app is switched off for you.",
+        "askedNoGuardian": "A parent must be linked to your account first; your place is held."
+      }
     }
   }
 }

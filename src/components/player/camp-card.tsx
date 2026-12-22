@@ -10,13 +10,16 @@ import type { RequestCampInput } from "@/lib/player/contract";
 import { cn } from "@/lib/utils";
 import type { PlayerCampOffer, UiResult } from "./types";
 import { safeCall } from "./safe-call";
-import { campWeekdays, dayKeyDate, needsDayPick } from "./view";
+import { campWeekdays, dayKeyDate, needsDayPick, requestOutcome, type BookingMode } from "./view";
 
 /**
  * One open camp edition for the player (spec S5). Minors pick an option and
  * tap "Ask my parent": a request that holds a place for 48 h until a
- * guardian approves and pays. 18+ players get "Book", which opens the
- * existing adult ("Myself") flow. No price is ever shown here.
+ * guardian approves and pays. With self-booking (109900: 18+, or a minor
+ * whose parents allow it) the same form books at once ("Book"): the place
+ * is held exactly as for a parent booking, the invoice goes to the family
+ * and the player can pay it under "My requests". An 18+ login that also has
+ * the parent app opens the adult ("Myself") flow. No price is shown here.
  */
 export function CampCard({
   camp,
@@ -25,7 +28,7 @@ export function CampCard({
   onRequest,
 }: {
   camp: PlayerCampOffer;
-  mode: "ask" | "book" | "none";
+  mode: BookingMode;
   bookHref: string;
   onRequest: (input: RequestCampInput) => Promise<UiResult>;
 }) {
@@ -46,12 +49,13 @@ export function CampCard({
   const [days, setDays] = React.useState<string[]>([]);
   const daysOk = pickCount === 0 || days.length === pickCount;
   const [busy, setBusy] = React.useState(false);
-  const [done, setDone] = React.useState(false);
+  const [done, setDone] = React.useState<"booked" | "asked" | null>(null);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   // One request id per intent: a retry after a network error reuses it (idempotent on the server).
   const intent = React.useRef<string | null>(null);
   const selectId = React.useId();
-  const requested = camp.alreadyRequested || done;
+  const requested = camp.alreadyRequested || done !== null;
+  const form = mode === "ask" || mode === "self";
   const title = camp.editionName ? `${camp.programName} · ${camp.editionName}` : camp.programName;
 
   async function ask() {
@@ -69,8 +73,10 @@ export function CampCard({
     setBusy(false);
     if (res.ok) {
       intent.current = null;
-      setDone(true);
-      setMsg({ ok: true, text: t("playerPortal.camps.requested") });
+      const out = requestOutcome(res.data);
+      setDone(out.booked ? "booked" : "asked");
+      setMsg({ ok: true, text: out.booked ? t("playerPortal.selfBooking.outcome.booked")
+        : out.hint ? `${t("playerPortal.camps.requested")} ${t(`playerPortal.selfBooking.outcome.${out.hint}`)}` : t("playerPortal.camps.requested") });
       router.refresh();
     } else setMsg({ ok: false, text: res.error || t("playerPortal.common.genericError") });
   }
@@ -86,7 +92,9 @@ export function CampCard({
           <p className="text-sm text-text-muted">{f.dateRange(camp.startsOn, camp.endsOn)}</p>
           {camp.ageGroupLabel && <p className="text-sm text-text-muted">{camp.ageGroupLabel}</p>}
         </div>
-        {requested ? (
+        {done === "booked" ? (
+          <Badge tone="success" dot>{t("playerPortal.selfBooking.bookedChip")}</Badge>
+        ) : requested ? (
           <Badge tone="warning" dot>{t("playerPortal.camps.alreadyRequested")}</Badge>
         ) : camp.availability === "full" ? (
           <Badge tone="neutral">{t("playerPortal.camps.fullChip")}</Badge>
@@ -97,7 +105,7 @@ export function CampCard({
         <p className="text-sm text-text-muted">{t("playerPortal.camps.full")}</p>
       )}
 
-      {!requested && camp.availability !== "full" && mode === "ask" && (
+      {!requested && camp.availability !== "full" && form && (
         <div className="space-y-2">
           {camp.options.length > 1 && (
             <div className="space-y-1">
@@ -132,11 +140,14 @@ export function CampCard({
               </div>
             </fieldset>
           )}
-          <button type="button" onClick={ask} disabled={busy || !daysOk} aria-busy={busy} className="btn-pill btn-pill-brand w-full disabled:opacity-60">
-            <Send className="h-4 w-4" aria-hidden />{t("playerPortal.camps.ask")}
+          <button type="button" onClick={ask} disabled={busy || !daysOk} aria-busy={busy} className="btn-pill btn-pill-brand w-full disabled:opacity-60"
+            data-testid={mode === "self" ? "camp-book-self" : "camp-ask"}>
+            <Send className="h-4 w-4" aria-hidden />{mode === "self" ? t("playerPortal.selfBooking.book") : t("playerPortal.camps.ask")}
           </button>
           <p className="text-xs text-text-muted">
-            {camp.availability === "approval" ? t("playerPortal.camps.askHintApproval") : t("playerPortal.camps.askHint")}
+            {mode === "self"
+              ? (camp.availability === "approval" ? t("playerPortal.selfBooking.campHintApproval") : t("playerPortal.selfBooking.campHint"))
+              : camp.availability === "approval" ? t("playerPortal.camps.askHintApproval") : t("playerPortal.camps.askHint")}
           </p>
         </div>
       )}

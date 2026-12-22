@@ -10,7 +10,8 @@
  *   E2E_BASE_URL=http://localhost:3111 node e2e/player-portal-real.mjs [flow ...]
  *   node scripts/e2e/seed-player-portal.mjs undo       # clean up afterwards
  *
- * Flows: pairing, under12, teen, requests, adult, messaging, privacy, crosstenant, flagoff.
+ * Flows: pairing, under12, teen, requests, adult, messaging, privacy, crosstenant, flagoff,
+ * selfbook, selfoff, selflimit, campforms (part 3: self-booking and self-pay, 109900).
  * Screenshots: docs/audit/2026-12-20/evidence/player-portal/real/.
  * NEVER point this at production.
  */
@@ -208,6 +209,8 @@ export { FLOWS, actor, rpcAs, shot, L };
 if (process.env.E2E_NO_RUN !== "1") {
   const extra = await import("./player-portal-real-2.mjs");
   Object.assign(FLOWS, extra.flows({ actor, rpcAs, shot, L, status }));
+  const selfpay = await import("./player-portal-real-3.mjs");
+  Object.assign(FLOWS, selfpay.flows({ actor, rpcAs, shot, L, status }));
   try {
     for (const name of Object.keys(FLOWS)) {
       if (ONLY.length && !ONLY.includes(name)) continue;

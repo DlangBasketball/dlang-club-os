@@ -121,9 +121,33 @@ export function playerHiddenHrefs(portalOn: boolean, account: Pick<PlayerAccount
  * member) can open; an 18+ player login without it asks the family instead
  * (billing stays with the family, spec Q5), never a dead link.
  */
-export function bookingMode(account: Pick<PlayerAccountFlags, "isAdult" | "requestsAllowed">, parentApp: boolean): "book" | "ask" | "none" {
+export function bookingMode(
+  account: Pick<PlayerAccountFlags, "isAdult" | "requestsAllowed">,
+  parentApp: boolean,
+  self?: { allowed: boolean; reason?: string } | null,
+): BookingMode {
   if (account.isAdult && parentApp) return "book";
-  return account.requestsAllowed ? "ask" : "none";
+  if (!account.requestsAllowed) return "none";
+  // 109910: a guardian's "off" outranks the age on file (DOB edits): ask.
+  if (self && !self.allowed && self.reason === "guardian_off") return "ask";
+  // Self-booking (109900): 18+ and minors with permission book in the app ("Book", QA F).
+  return self?.allowed || account.isAdult ? "self" : "ask";
+}
+
+/** book: adult flow of the parent app; self: book + pay in the player app; ask: ask my parent. */
+export type BookingMode = "book" | "self" | "ask" | "none";
+
+/**
+ * Message after a camp / 1-on-1 request (pure, unit tested): booked at once,
+ * or sent to the parents and why (above the monthly limit, a form only a
+ * parent can fill in, self-booking switched off).
+ */
+export function requestOutcome(data: unknown): { booked: boolean; hint: "askedLimit" | "askedConsents" | "askedOff" | "askedNoGuardian" | null } {
+  const d = (data ?? {}) as { selfBooked?: unknown; reason?: unknown };
+  if (d.selfBooked === true) return { booked: true, hint: null };
+  const hint = d.reason === "limit" ? "askedLimit" : d.reason === "consents" ? "askedConsents"
+    : d.reason === "guardian_off" || d.reason === "club_off" ? "askedOff" : d.reason === "no_guardian" ? "askedNoGuardian" : null;
+  return { booked: false, hint };
 }
 
 /** Client-side check of a pairing code before it is sent: 8 chars of A-Z / 2-9. */

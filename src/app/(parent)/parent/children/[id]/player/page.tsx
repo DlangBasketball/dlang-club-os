@@ -5,7 +5,8 @@ import { Badge, Button, EmptyState, ErrorState } from "@/components/ui";
 import { SectionCard } from "@/components/athletic/section-card";
 import { AllowsList } from "@/components/player-access/allows-list";
 import { ApproveAccountButton, InviteByEmailForm, RevokeAccountForm, SignOutDevicesButton } from "@/components/player-access/account-actions";
-import { loadDevices, loadGuardianAccounts, playerPortalOn } from "@/components/player-access/load";
+import { loadDevices, loadGuardianAccounts, loadSelfBooking, playerPortalOn } from "@/components/player-access/load";
+import { SelfBookingCard } from "@/components/player-access/self-booking-card";
 import { accountActions, deviceLabel } from "@/components/player-access/rules";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -33,7 +34,10 @@ export default async function ChildPlayerPage({ params }: { params: Promise<{ id
   if (!a) notFound();
   const child = a.firstName;
   const can = accountActions(a);
-  const devices = can.devices ? await loadDevices(a.athleteId) : null;
+  const [devices, selfBooking] = await Promise.all([
+    can.devices ? loadDevices(a.athleteId) : Promise.resolve(null),
+    a.status === "active" ? loadSelfBooking(a.athleteId) : Promise.resolve(null),
+  ]);
 
   return (
     <div className="animate-fade-up mx-auto max-w-2xl space-y-4" data-testid="child-player-page">
@@ -88,6 +92,8 @@ export default async function ChildPlayerPage({ params }: { params: Promise<{ id
           </div>
         </SectionCard>
       )}
+
+      {selfBooking?.ok && selfBooking.data && <SelfBookingCard view={selfBooking.data} child={child} />}
 
       {can.devices && (
         <SectionCard title={t("playerAccess.devices.title")} icon={<Smartphone />}>

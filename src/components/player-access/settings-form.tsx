@@ -65,6 +65,18 @@ export function PlayerAppSettingsForm({ initial, floor, canEdit, featureEnabled 
         {issues.includes("aboveCeiling") && <FieldHint error>{t("playerAccess.settings.aboveCeiling")}</FieldHint>}
       </SectionCard>
 
+      <SectionCard title={t("playerAccess.settings.selfBookingTitle")}>
+        <Toggle id={`${id}-sb`} label={t("playerAccess.settings.selfBooking")} hint={t("playerAccess.settings.selfBookingHint")}
+          checked={d.selfBookingEnabled} onChange={(v) => set("selfBookingEnabled", v)} disabled={!canEdit} />
+        <Label htmlFor={`${id}-sbage`}>{t("playerAccess.settings.selfBookingAge")}</Label>
+        <Input id={`${id}-sbage`} type="number" inputMode="numeric" min={Math.max(0, floor)} max={18} className="w-28" disabled={!canEdit || !d.selfBookingEnabled}
+          value={Number.isFinite(d.selfBookingMinAge) ? d.selfBookingMinAge : ""} aria-invalid={issues.includes("selfAgeBelowFloor") || issues.includes("selfAgeAboveCeiling")}
+          aria-describedby={`${id}-sbage-hint`} onChange={(e) => set("selfBookingMinAge", e.target.valueAsNumber)} data-testid="self-booking-age" />
+        <FieldHint id={`${id}-sbage-hint`}>{t("playerAccess.settings.selfBookingAgeHint", { floor: Math.max(0, floor) })}</FieldHint>
+        {issues.includes("selfAgeBelowFloor") && <FieldHint error>{t("playerAccess.settings.belowFloor", { floor: Math.max(0, floor) })}</FieldHint>}
+        {issues.includes("selfAgeAboveCeiling") && <FieldHint error>{t("playerAccess.settings.aboveCeiling")}</FieldHint>}
+      </SectionCard>
+
       <SectionCard title={t("playerAccess.settings.featuresTitle")} bodyClassName="divide-y divide-border-soft">
         <Toggle id={`${id}-req`} label={t("playerAccess.settings.requests")} hint={t("playerAccess.settings.requestsHint")} checked={d.requestsEnabled} onChange={(v) => set("requestsEnabled", v)} disabled={!canEdit} />
         <Toggle id={`${id}-msg`} label={t("playerAccess.settings.messaging")} hint={t("playerAccess.settings.messagingHint")} checked={d.messagingEnabled} onChange={(v) => set("messagingEnabled", v)} disabled={!canEdit} />

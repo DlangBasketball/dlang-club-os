@@ -40,6 +40,8 @@ export default async function ParentRequestsPage() {
       total: total ? f.money(total.amount, total.currency) : null,
       forms: r.consentForms.map((x) => ({ key: x.key, title: x.title, version: x.version, required: x.required })),
       payPath: requestPayPath(r),
+      selfBooked: Boolean(r.selfBookedAt),
+      athleteId: r.athleteId,
     };
   };
 

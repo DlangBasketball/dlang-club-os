@@ -6,6 +6,7 @@ import type { Translator } from "@/lib/i18n/translator";
 import type * as C from "@/lib/player/contract";
 import { adminPanelActions, type AdminPlayerAccountView } from "@/lib/player/admin";
 import { AdminInviteForm, AssistedApprovalForm } from "./admin-forms";
+import { AdminSelfBookingForm } from "./admin-self-booking";
 import { RevokeAccountForm, SignOutDevicesButton } from "./account-actions";
 import { PairingPanel } from "./pairing-panel";
 
@@ -37,8 +38,10 @@ function Section({ title, children, open, testId }: { title: string; children: R
   );
 }
 
-export function AdminPlayerAppPanel({ view: v, devices, today, t, f }: {
+export function AdminPlayerAppPanel({ view: v, devices, today, t, f, selfBooking }: {
   view: AdminPlayerAccountView; devices: C.PlayerDevice[]; today: string; t: Translator; f: Formatter;
+  /** "Book and pay in the app" (109900), for an active minor's account. */
+  selfBooking?: C.GuardianSelfBookingView | null;
 }) {
   const child = v.firstName;
   const can = adminPanelActions(v);
@@ -150,6 +153,24 @@ export function AdminPlayerAppPanel({ view: v, devices, today, t, f }: {
                                 allows={<p>{t("playerAccess.admin.setup.pairHint", { age: v.approvalAge })}</p>} />
                 </Section>
               </div>
+            )}
+
+            {selfBooking && !selfBooking.adult && v.status === "active" && (
+              <Section title={t("playerAccess.selfBooking.title")} testId="admin-player-self-booking">
+                <p className="text-sm text-text" data-testid="admin-self-booking-state">
+                  {selfBooking.allowed ? t("playerAccess.selfBooking.admin.stateOn", { child })
+                    : selfBooking.offLinked ? t("playerAccess.selfBooking.admin.statePausedLinked", { child })
+                    : t("playerAccess.selfBooking.admin.stateOff", { child })}
+                  {selfBooking.monthlyLimit !== null && <> {t("playerAccess.selfBooking.admin.limit", { amount: f.money(selfBooking.monthlyLimit, selfBooking.currency || f.currency) })}</>}
+                </p>
+                {!selfBooking.clubEnabled ? (
+                  <p className="text-sm text-text-muted">{t("playerAccess.selfBooking.note.clubOff")}</p>
+                ) : selfBooking.reason === "below_floor" ? (
+                  <p className="text-sm text-text-muted">{t("playerAccess.selfBooking.note.belowFloor", { child, floor: selfBooking.legalFloor })}</p>
+                ) : (
+                  <AdminSelfBookingForm view={selfBooking} guardians={v.guardians} child={child} today={today} />
+                )}
+              </Section>
             )}
 
             {v.hasLogin && v.status !== "none" && (

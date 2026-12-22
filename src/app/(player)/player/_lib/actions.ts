@@ -17,6 +17,10 @@ export async function requestCamp(input: C.RequestCampInput) {
 export async function requestTraining(input: C.RequestTrainingInput) {
   return real.requestTraining(input);
 }
+/** "Pay now" for the player's own self-booked item (the database decides). */
+export async function payMyInvoice(invoiceId: string) {
+  return real.payMyInvoice(invoiceId);
+}
 export async function cancelPlayerRequest(consentRequestId: string) {
   return real.cancelPlayerRequest(consentRequestId);
 }

@@ -10,8 +10,13 @@ import { newConsentToken } from "@/lib/public-entry/token";
 import { INVITE_PATH_PREFIX } from "@/lib/auth/auth-paths";
 import { allowAuthAttempt } from "@/lib/auth/throttle";
 import { dispatchNotification } from "@/lib/notifications/dispatch";
+import { getStripeForOrg } from "@/lib/stripe";
+import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
+import { methodsForInvoice } from "@/lib/payments/settings";
+import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import type * as C from "./contract";
 import { playerAdminDb, playerDb } from "./db";
+import { deliverSelfBookedCopies } from "./jobs";
 import {
   createManagedLogin,
   currentDeviceHash,
@@ -35,7 +40,12 @@ import {
   declineNoteSchema,
   hashPairingCode,
   invitePlayerSchema,
+  adminSelfBookingSchema,
+  mapGuardianSelfBooking,
+  mapRequestOutcome,
   mapSettings,
+  selfBookingLimitSchema,
+  selfBookingSetSchema,
   newPairingCode,
   normalizePairingCode,
   reportSchema,
@@ -91,12 +101,23 @@ export async function setPlayerRsvp(input: { eventId: string; status: C.PlayerRs
   return ok(undefined);
 }
 
-type RequestOut = { consentRequestId: string; itemId: string; expiresAt: string | null };
+type RequestOut = C.PlayerRequestOutcome & { expiresAt: string | null };
 
-/** New request -> every guardian (the request's consent link to the address it was sent to). */
+/**
+ * New request -> every guardian (the request's consent link to the address it
+ * was sent to). Self-booked (109900) -> the booking copy (first name, item,
+ * amount, pay link / paid, how to switch it off) is queued by the database
+ * (109910 outbox) and sent here right away; the 5-minute cron retries it until
+ * every guardian has it. 18+: no copy.
+ */
 async function afterRequest(orgId: string, r: J, token: string): Promise<void> {
   if (r.replayed === true || typeof r.consent_request_id !== "string") return;
-  await noticeRequestCreated(orgId, r.consent_request_id, token);
+  if (r.self_booked === true) await deliverSelfBookedCopies(20);
+  else await noticeRequestCreated(orgId, r.consent_request_id, token);
+}
+
+function requestOut(r: J): RequestOut {
+  return { ...mapRequestOutcome(r), expiresAt: (r.expires_at as string) ?? null };
 }
 
 export async function requestCamp(input: C.RequestCampInput): Promise<C.PlayerResult<RequestOut>> {
@@ -121,7 +142,7 @@ export async function requestCamp(input: C.RequestCampInput): Promise<C.PlayerRe
   const r = (data ?? {}) as J;
   after(() => afterRequest(me.orgId, r, token));
   revalidatePlayer();
-  return ok({ consentRequestId: String(r.consent_request_id), itemId: String(r.item_id), expiresAt: (r.expires_at as string) ?? null });
+  return ok(requestOut(r));
 }
 
 export async function requestTraining(input: C.RequestTrainingInput): Promise<C.PlayerResult<RequestOut>> {
@@ -146,7 +167,52 @@ export async function requestTraining(input: C.RequestTrainingInput): Promise<C.
   const r = (data ?? {}) as J;
   after(() => afterRequest(me.orgId, r, token));
   revalidatePlayer();
-  return ok({ consentRequestId: String(r.consent_request_id), itemId: String(r.item_id), expiresAt: (r.expires_at as string) ?? null });
+  return ok(requestOut(r));
+}
+
+/**
+ * "Pay now" for the player's OWN self-booked item (109900). The database
+ * decides (player_invoice_payable): active player, the invoice's every item
+ * is one of the player's self-booked requests, open, balance due. Checkout
+ * is the club's usual Stripe session (card / TWINT, issuing entity routing),
+ * mode "payment": nothing is saved for later, nothing is charged without the
+ * player confirming in Checkout. The receipt goes to the family's billing
+ * address, never to the child.
+ */
+export async function payMyInvoice(invoiceId: string): Promise<C.PlayerResult<{ url: string }>> {
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  if (!uuid.safeParse(invoiceId).success) return failWith(t, "INVALID_INPUT");
+  const { data, error } = await (await playerDb()).rpc("player_invoice_payable", { p_invoice: invoiceId });
+  if (error) return failRpc(t, error);
+  const inv = (data ?? {}) as J;
+  const orgId = typeof inv.org_id === "string" ? inv.org_id : null;
+  const currency = typeof inv.currency === "string" ? inv.currency : null;
+  const balance = typeof inv.balance === "number" ? inv.balance : Number(inv.balance);
+  // Defence in depth: the invoice must be in the caller's own club.
+  if (!orgId || orgId !== me.orgId || !currency || !(balance > 0)) return failWith(t, "NOT_PAYABLE");
+  if (!(await getStripeForOrg(orgId))) return failWith(t, "PAYMENT_UNAVAILABLE");
+  const profile = await getInvoicePaymentProfile(orgId, invoiceId);
+  if (profile.offlineReason || !profile.stripeReady) return failWith(t, "PAYMENT_UNAVAILABLE");
+  const methods = methodsForInvoice(profile, currency).filter((m) => m.via === "stripe");
+  if (!methods.length) return failWith(t, "PAYMENT_UNAVAILABLE");
+  try {
+    const url = await createInvoiceCheckout({
+      profile,
+      invoiceId,
+      invoiceNumber: String(inv.number ?? ""),
+      currency,
+      amount: balance,
+      methods,
+      customerEmail: typeof inv.receipt_email === "string" ? inv.receipt_email : null,
+      returnPath: "/player/book",
+    });
+    return ok({ url });
+  } catch (err) {
+    if (err instanceof CheckoutRefused) return failWith(t, err.code === "NOTHING_DUE" ? "NOTHING_DUE" : "NOT_PAYABLE", err.code);
+    logError("player.payMyInvoice", err);
+    return failWith(t, "PAYMENT_UNAVAILABLE");
+  }
 }
 
 export async function cancelPlayerRequest(consentRequestId: string): Promise<C.PlayerResult> {
@@ -427,6 +493,58 @@ export async function declineRequest(consentRequestId: string, note?: string | n
 }
 
 // ---------------------------------------------------------------------------
+// Self-booking switch and monthly limit (guardian), assisted form (admin)
+// ---------------------------------------------------------------------------
+function revalidateSelfBooking(athleteId: string): void {
+  revalidatePath(`/parent/children/${athleteId}/player`);
+  revalidatePath(`/admin/athletes/${athleteId}`);
+  revalidatePlayer();
+}
+
+/** "Allow <first name> to book and pay in the app" (any guardian; "most protective wins" in SQL). */
+export async function setSelfBooking(input: { athleteId: string; allowed: boolean }): Promise<C.PlayerResult<C.GuardianSelfBookingView>> {
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = selfBookingSetSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const { data, error } = await (await playerDb()).rpc("guardian_self_booking_set", { p_athlete: p.data.athleteId, p_allowed: p.data.allowed });
+  if (error) return failRpc(t, error);
+  revalidateSelfBooking(p.data.athleteId);
+  return ok(mapGuardianSelfBooking((data ?? {}) as J));
+}
+
+/** Optional monthly limit (record currency); null removes it. Another guardian's limit can only be lowered. */
+export async function setSelfBookingLimit(input: { athleteId: string; limit: number | null }): Promise<C.PlayerResult<C.GuardianSelfBookingView>> {
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = selfBookingLimitSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const { data, error } = await (await playerDb()).rpc("guardian_self_booking_limit", { p_athlete: p.data.athleteId, p_limit: p.data.limit });
+  if (error) return failRpc(t, error);
+  revalidateSelfBooking(p.data.athleteId);
+  return ok(mapGuardianSelfBooking((data ?? {}) as J));
+}
+
+/** Admin, on a guardian's confirmation (assisted form): who, how, when, ticked. */
+export async function adminSetSelfBooking(input: {
+  athleteId: string; guardianProfileId: string; allowed: boolean;
+  channel: "in_person" | "phone" | "email" | "paper_form"; confirmedOn: string; confirmed: boolean;
+}): Promise<C.PlayerResult<C.GuardianSelfBookingView>> {
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  if (input?.confirmed !== true) return failWith(t, "CONSENT_REQUIRED");
+  const p = adminSelfBookingSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const { data, error } = await (await playerDb()).rpc("player_self_booking_admin_set", {
+    p_athlete: p.data.athleteId, p_guardian: p.data.guardianProfileId, p_allowed: p.data.allowed,
+    p_channel: p.data.channel, p_confirmed_on: p.data.confirmedOn, p_confirmed: true,
+  });
+  if (error) return failRpc(t, error);
+  revalidateSelfBooking(p.data.athleteId);
+  return ok(mapGuardianSelfBooking((data ?? {}) as J));
+}
+
+// ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
 export async function updatePlayerPortalSettings(input: C.PlayerPortalSettingsInput): Promise<C.PlayerResult<C.PlayerPortalSettings>> {
@@ -435,7 +553,7 @@ export async function updatePlayerPortalSettings(input: C.PlayerPortalSettingsIn
   const p = settingsSchema.safeParse(input);
   if (!p.success) {
     const field = p.error.issues[0]?.path[0];
-    return failWith(t, field === "quietStart" || field === "quietEnd" ? "INVALID_QUIET_HOURS" : field === "retentionMonths" ? "RETENTION_TOO_SHORT" : "INVALID_INPUT");
+    return failWith(t, field === "quietStart" || field === "quietEnd" ? "INVALID_QUIET_HOURS" : field === "retentionMonths" ? "RETENTION_TOO_SHORT" : field === "selfBookingMinAge" ? "SELF_BOOKING_AGE_BELOW_FLOOR" : "INVALID_INPUT");
   }
   const s = p.data;
   const { data, error } = await (await playerDb()).rpc("player_portal_settings_save", {
@@ -448,6 +566,8 @@ export async function updatePlayerPortalSettings(input: C.PlayerPortalSettingsIn
       quiet_start: s.quietStart,
       quiet_end: s.quietEnd,
       retention_months: s.retentionMonths,
+      self_booking_enabled: s.selfBookingEnabled,
+      self_booking_min_age: s.selfBookingMinAge,
     },
   });
   if (error) return failRpc(t, error);
