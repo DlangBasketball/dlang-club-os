@@ -16666,5 +16666,18 @@
       "export": "Esporta: {what} (CSV)"
     },
     "readOnlyError": "Il club è in sola lettura: nuove fatture, eventi e iscrizioni sono sospesi finché l'abbonamento non torna attivo."
+  },
+  "coachOffline": {
+    "banner": "Offline, le modifiche verranno sincronizzate",
+    "bannerHint": "Puoi continuare a fare l'appello. Le presenze restano su questo dispositivo finché non vengono inviate.",
+    "waiting": "{count, plural, one {# presenza in attesa di sincronizzazione} other {# presenze in attesa di sincronizzazione}}",
+    "review": "{count, plural, one {# presenza da verificare} other {# presenze da verificare}}",
+    "rejectedChip": "{count, plural, one {# presenza rifiutata} other {# presenze rifiutate}}",
+    "rejected": "{count, plural, one {# presenza è stata rifiutata} other {# presenze sono state rifiutate}}: {reason}",
+    "synced": "Sincronizzato",
+    "syncing": "{count, plural, one {Sincronizzazione di # presenza…} other {Sincronizzazione di # presenze…}}",
+    "allSynced": "Tutte le presenze sono sincronizzate",
+    "copyFrom": "copia salvata il {time}",
+    "rejectedHint": "Non hai più accesso a questa sessione. Queste presenze non sono state salvate."
   }
 }

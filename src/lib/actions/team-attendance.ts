@@ -100,11 +100,21 @@ export async function saveAttendance(input: SaveInput): Promise<TaResult<SaveRes
   if (!p.success) return invalid(t);
   const v = p.data;
   const db = await createClient();
-  const { data, error } = await db.rpc("attendance_save", {
+  const args = {
     p_event: v.eventId, p_expected_version: v.expectedVersion, p_request_id: v.requestId, p_ack_reported: v.ackReported,
     p_marks: v.marks.map((m) => ({ athlete_id: m.athleteId, status: m.status, ...(m.baseRev === undefined ? {} : { base_rev: m.baseRev }),
-                                   ...(m.note === undefined ? {} : { note: m.note }) })) as Json,
-  });
+                                   ...(m.note === undefined ? {} : { note: m.note }),
+                                   ...(m.key === undefined ? {} : { key: m.key }),
+                                   ...(m.clientAt === undefined ? {} : { client_at: m.clientAt }) })) as Json,
+  };
+  let { data, error } = await db.rpc("attendance_save", args);
+  // A sheet taken offline from the read-only preview may not exist yet: open
+  // it (same checks, idempotent) and save once more with the same request id.
+  if (error && attendanceErrorCode(error.message) === "SHEET_NOT_FOUND") {
+    const opened = await db.rpc("attendance_open", { p_event: v.eventId });
+    if (opened.error) return fail(t, opened.error);
+    ({ data, error } = await db.rpc("attendance_save", args));
+  }
   if (error) return fail(t, error);
   revalidateSession(v.eventId);
   return { ok: true, data: data as unknown as SaveResult };

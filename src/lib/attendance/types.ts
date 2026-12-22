@@ -121,6 +121,10 @@ export const markInputSchema = z.object({
   /** The mark's `rev` the client loaded (per-mark merge); omit to overwrite. */
   baseRev: z.number().int().min(0).optional(),
   note: z.string().trim().max(500).nullable().optional(),
+  /** Offline queue: idempotency key of this tap (never applied twice). */
+  key: uuidSchema.optional(),
+  /** Offline queue: when the coach tapped (device clock, ISO); last writer wins on a stale baseRev. */
+  clientAt: z.string().datetime({ offset: true }).optional(),
 });
 export const saveSchema = z.object({
   eventId: uuidSchema,

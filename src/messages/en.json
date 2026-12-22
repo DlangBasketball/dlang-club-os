@@ -16666,5 +16666,18 @@
       "export": "Export {what} (CSV)"
     },
     "readOnlyError": "The club is read-only: new invoices, events and registrations are paused until the subscription is active again."
+  },
+  "coachOffline": {
+    "banner": "Offline, changes will sync",
+    "bannerHint": "You can keep taking attendance. Marks stay on this device until they are sent.",
+    "waiting": "{count, plural, one {# mark waiting to sync} other {# marks waiting to sync}}",
+    "review": "{count, plural, one {# mark needs review} other {# marks need review}}",
+    "rejectedChip": "{count, plural, one {# mark rejected} other {# marks rejected}}",
+    "rejected": "{count, plural, one {# mark was rejected} other {# marks were rejected}}: {reason}",
+    "synced": "Synced",
+    "syncing": "{count, plural, one {Syncing # mark…} other {Syncing # marks…}}",
+    "allSynced": "All marks synced",
+    "copyFrom": "saved copy from {time}",
+    "rejectedHint": "You no longer have access to that session. Nothing was saved for these marks."
   }
 }

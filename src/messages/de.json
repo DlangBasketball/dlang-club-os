@@ -16666,5 +16666,18 @@
       "export": "Exportieren: {what} (CSV)"
     },
     "readOnlyError": "Der Verein ist schreibgeschützt: Neue Rechnungen, Termine und Anmeldungen sind pausiert, bis das Abo wieder aktiv ist."
+  },
+  "coachOffline": {
+    "banner": "Offline, Änderungen werden synchronisiert",
+    "bannerHint": "Du kannst die Anwesenheit weiter erfassen. Die Einträge bleiben auf diesem Gerät, bis sie gesendet sind.",
+    "waiting": "{count, plural, one {# Eintrag wartet auf Synchronisierung} other {# Einträge warten auf Synchronisierung}}",
+    "review": "{count, plural, one {# Eintrag prüfen} other {# Einträge prüfen}}",
+    "rejectedChip": "{count, plural, one {# Eintrag abgelehnt} other {# Einträge abgelehnt}}",
+    "rejected": "{count, plural, one {# Eintrag wurde abgelehnt} other {# Einträge wurden abgelehnt}}: {reason}",
+    "synced": "Synchronisiert",
+    "syncing": "{count, plural, one {# Eintrag wird synchronisiert…} other {# Einträge werden synchronisiert…}}",
+    "allSynced": "Alle Einträge synchronisiert",
+    "copyFrom": "gespeicherte Kopie vom {time}",
+    "rejectedHint": "Du hast keinen Zugriff mehr auf diese Einheit. Diese Einträge wurden nicht gespeichert."
   }
 }

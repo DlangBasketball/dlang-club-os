@@ -19,6 +19,10 @@ import { Suspense } from "react";
 import { NeedsYouCard } from "@/components/teams/needs-you-card";
 import { HomeHeader, dayLabel } from "@/components/athletic/home-header";
 import { getReplyCounts } from "@/lib/sportsops/reply-counts";
+import { OfflinePrecache } from "@/components/attendance/offline/offline-precache";
+import { SyncChip } from "@/components/attendance/offline/sync-chip";
+import { isOfflineSnapshotRequest } from "@/lib/attendance/offline/snapshot-server";
+import { OFFLINE_SNAPSHOT_MARKER } from "@/lib/attendance/offline/snapshot";
 
 /**
  * Employee dashboard (coach app home): clock-in, today's classes with the
@@ -40,11 +44,13 @@ export default async function CoachHomePage() {
   const today = zonedDayKey(new Date(), tz);
   const db = await staffDb();
   const scope = await resolveScope(db, me.orgId, me.id, "coach");
+  // Offline copy (N20): no notifications, no "needs you" list.
+  const snapshot = await isOfflineSnapshotRequest();
   const [items, clock, sessions, notifs] = await Promise.all([
     loadCalendarItems(db, scope, { from: today, to: addDayKey(today, 6), timeZone: tz }, t).catch(() => [] as CalendarItem[]),
     getMyClockState(me.orgId, me.id, tz),
     listCoachSessions({ todayOnly: true }),
-    getNavNotifications(),
+    snapshot ? Promise.resolve({ items: [], unread: 0 }) : getNavNotifications(),
   ]);
   const days = groupByDay(items, today, addDayKey(today, 6), tz);
   const todays = (days.get(today) ?? []).filter((i) => i.kind !== "shift");
@@ -68,6 +74,14 @@ export default async function CoachHomePage() {
   const hero = [...todays, ...upcoming].find((i) => i.status !== "cancelled" && (i.kind === "session" || i.kind === "team_event")) ?? null;
   const heroIsToday = !!hero && todays.includes(hero);
   const counts = hero && hero.kind === "team_event" && !hero.bookedSessionId ? await getReplyCounts(hero.sourceId, hero.teamId) : null;
+  /** Team sheets of today and tomorrow, kept on the device for offline roll calls. */
+  const sheetEventId = (i: CalendarItem) => {
+    const href = i.status !== "cancelled" ? rollCallHref(i) : null;
+    return href && href.startsWith("/coach/trainings/") ? i.sourceId : null;
+  };
+  const offlineSheets = [...(days.get(today) ?? []), ...(days.get(addDayKey(today, 1)) ?? [])]
+    .map(sheetEventId).filter((id): id is string => !!id);
+  const offlinePaths = ["/coach", ...Array.from(new Set(offlineSheets)).slice(0, 12).map((id) => `/coach/trainings/${id}/attendance`)];
   const heroHref = hero ? rollCallHref(hero) ?? (hero.kind === "team_event" ? `/coach/team/events/${hero.sourceId}` : hero.href) ?? "/coach/calendar" : null;
 
   const links = [
@@ -79,7 +93,8 @@ export default async function CoachHomePage() {
   ];
 
   return (
-    <div className="animate-fade-up space-y-5">
+    <div className="animate-fade-up space-y-5" {...(snapshot ? { [OFFLINE_SNAPSHOT_MARKER]: "home", "data-snapshot-at": new Date().toISOString() } : {})}>
+      {!snapshot && <OfflinePrecache userId={me.id} paths={offlinePaths} />}
       <HomeHeader eyebrow={dayLabel(new Date(), ctx.intlLocale, tz)} title={first ? t("staff.dashboard.greeting", { name: first }) : t("staff.dashboard.greetingAnon")} />
 
       {hero && heroHref && (
@@ -105,6 +120,7 @@ export default async function CoachHomePage() {
               <div><dt className="sr-only">{t("coachHome.noReply")}</dt><dd className="athletic-num text-[36px] text-text-muted">{counts.noReply + counts.maybe}</dd><p className="text-xs text-text-secondary">{t("coachHome.noReply")}</p></div>
             </dl>
           )}
+          {sheetEventId(hero) && <SyncChip userId={me.id} eventId={hero.sourceId} />}
           <Link href={heroHref} className={heroIsToday ? "btn-pill btn-pill-brand min-h-[3.75rem] w-full text-lg" : "btn-pill btn-pill-solid w-full"}>
             <CheckSquare className="h-5 w-5" aria-hidden /> {heroIsToday && rollCallHref(hero) ? t("coachHome.takeAttendance") : t("coachHome.open")}
           </Link>
@@ -118,7 +134,7 @@ export default async function CoachHomePage() {
           <Link href="/coach/messages" className="btn-pill btn-pill-outline"><MessageSquare className="h-4 w-4" aria-hidden /> {t("coachHome.messageTeam")}</Link>
         </div>
       </div>
-      <Suspense fallback={null}><NeedsYouCard href="/coach/approvals#needs-you" /></Suspense>
+      {!snapshot && <Suspense fallback={null}><NeedsYouCard href="/coach/approvals#needs-you" /></Suspense>}
 
       <SectionCard title={t("staff.dashboard.clockCard")} icon={<Timer />} link={{ href: "/coach/clock", label: t("staff.dashboard.openClock") }}>
         {(clock.data?.missed.length ?? 0) > 0 && (
@@ -153,7 +169,8 @@ export default async function CoachHomePage() {
                       {i.location ? ` · ${i.location}` : ""}
                       {` · ${booked ? t("bookingPortal.bookedSession") : t.dynamic(`staff.calendar.kinds.${i.kind}`)}`}
                     </>}
-                    action={status ? <Badge tone={statusTone(status === "not_started" ? "open" : status)}>{t.dynamic(`staff.dashboard.attendance.${status}`)}</Badge> : undefined}
+                    action={status ? <Badge tone={statusTone(status === "not_started" ? "open" : status)}>{t.dynamic(`staff.dashboard.attendance.${status}`)}</Badge>
+                      : sheetEventId(i) ? <SyncChip userId={me.id} eventId={i.sourceId} /> : undefined}
                   >
                     {!cancelled && (rollCall || planKind) && (
                       <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
@@ -215,7 +232,7 @@ export default async function CoachHomePage() {
         ))}
       </div>
 
-      <SectionCard title={t("staff.dashboard.notifications")} icon={<Bell />}>
+      {!snapshot && <SectionCard title={t("staff.dashboard.notifications")} icon={<Bell />}>
         {notifs.items.length === 0 ? (
           <p className="text-sm text-text-muted">{t("staff.dashboard.noNotifications")}</p>
         ) : (
@@ -232,7 +249,7 @@ export default async function CoachHomePage() {
             })}
           </ul>
         )}
-      </SectionCard>
+      </SectionCard>}
     </div>
   );
 }

@@ -22,11 +22,32 @@ import {
  *   is not sent again until the coach keeps it or takes the other value.
  */
 export type ServerMark = { status: MarkStatus; rev: number; updatedByName: string | null; updatedAt: string | null };
-export type PendingMark = { status: MarkStatus; baseRev: number };
+/**
+ * A local change. `key` is its idempotency key (one per tap, the server never
+ * applies a key twice) and `at` the tap time on the device (ms): the server
+ * uses it for last-writer-wins when another user changed the mark meanwhile.
+ */
+export type PendingMark = { status: MarkStatus; baseRev: number; key?: string; at?: number };
 export type MarkConflict = {
   yourStatus: MarkStatus; theirStatus: MarkStatus; theirRev: number; byName: string | null; at: string | null;
 };
-export type BatchMark = { athleteId: string; status: MarkStatus; baseRev: number };
+export type BatchMark = { athleteId: string; status: MarkStatus; baseRev: number; key?: string; at?: number };
+/** Key + time of one tap. */
+export type TapMeta = { key: string; at: number };
+
+/** A fresh idempotency key for one tap (uuid v4). */
+export function newMarkKey(): string {
+  const c = (globalThis as { crypto?: Crypto }).crypto;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === "function") c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+const tap = (): TapMeta => ({ key: newMarkKey(), at: Date.now() });
 export type SaveBatch = { requestId: string; expectedVersion: number; ackReported: boolean; marks: BatchMark[] };
 
 export type SheetState = {
@@ -84,24 +105,24 @@ function inInflight(s: SheetState, athleteId: string): boolean {
  * The coach taps a status. A tap on a conflicted mark resolves the conflict
  * in favour of the tapped value (based on the other user's revision).
  */
-export function setStatus(s: SheetState, athleteId: string, status: MarkStatus): SheetState {
+export function setStatus(s: SheetState, athleteId: string, status: MarkStatus, meta: TapMeta = tap()): SheetState {
   const srv = s.server[athleteId];
   if (!srv) return s;
   const pending = { ...s.pending };
   const conflicts = { ...s.conflicts };
   delete conflicts[athleteId];
   if (status === srv.status && !inInflight(s, athleteId)) delete pending[athleteId];
-  else pending[athleteId] = { status, baseRev: srv.rev };
+  else pending[athleteId] = { status, baseRev: srv.rev, key: meta.key, at: meta.at };
   return { ...s, pending, conflicts };
 }
 
 /** Every player still unmarked becomes present; marked players keep their value. */
-export function markAllPresent(s: SheetState): { state: SheetState; changed: number } {
+export function markAllPresent(s: SheetState, now = Date.now()): { state: SheetState; changed: number } {
   let next = s;
   let changed = 0;
   for (const id of s.order) {
     if (effectiveStatus(next, id) === "unmarked") {
-      next = setStatus(next, id, "present");
+      next = setStatus(next, id, "present", { key: newMarkKey(), at: now });
       changed++;
     }
   }
@@ -131,7 +152,10 @@ export function nextBatch(s: SheetState, makeId: () => string): { state: SheetSt
   if (s.inflight) return { state: s, batch: s.inflight };
   const marks: BatchMark[] = s.order
     .filter((id) => s.pending[id] && !s.conflicts[id])
-    .map((id) => ({ athleteId: id, status: s.pending[id].status, baseRev: s.pending[id].baseRev }));
+    .map((id) => {
+      const p = s.pending[id];
+      return { athleteId: id, status: p.status, baseRev: p.baseRev, ...(p.key ? { key: p.key } : {}), ...(p.at ? { at: p.at } : {}) };
+    });
   if (!marks.length) return { state: s, batch: null };
   const batch: SaveBatch = {
     requestId: makeId(),
@@ -155,7 +179,9 @@ export function applySaveSuccess(s: SheetState, batch: SaveBatch, result: SaveRe
     if (!cur) continue;
     const a = applied.get(m.athleteId);
     const c = conflicted.get(m.athleteId);
-    const stillSame = pending[m.athleteId]?.status === m.status;
+    const p = pending[m.athleteId];
+    // The batch's own tap (same key, or same status for key-less marks) is done.
+    const stillSame = Boolean(p) && (p.key && m.key ? p.key === m.key : p.status === m.status);
     if (a) {
       server[m.athleteId] = { ...cur, status: a.status, rev: a.rev, updatedByName: null, updatedAt: null };
       if (stillSame) delete pending[m.athleteId];
@@ -193,7 +219,7 @@ export function resolveConflict(s: SheetState, athleteId: string, keep: "mine" |
   const conflicts = { ...s.conflicts };
   delete conflicts[athleteId];
   const pending = { ...s.pending };
-  if (keep === "mine") pending[athleteId] = { status: c.yourStatus, baseRev: c.theirRev };
+  if (keep === "mine") pending[athleteId] = { status: c.yourStatus, baseRev: c.theirRev, ...tap() };
   else delete pending[athleteId];
   return { ...s, conflicts, pending };
 }
@@ -230,27 +256,38 @@ export function cycleStatus(current: MarkStatus, dir: 1 | -1): FinalStatus {
 // ---------------------------------------------------------------------------
 // Local draft (survives a reload / a dead battery: ids and statuses only)
 // ---------------------------------------------------------------------------
+/**
+ * v1: localStorage (before N20). v2: the IndexedDB offline queue record
+ * (src/lib/attendance/offline/queue.ts adds the record id, user and event).
+ */
 export type StoredDraft = {
-  v: 1; pending: Record<string, PendingMark>; acks: Record<string, true>; inflight: SaveBatch | null; savedAt: number;
+  v: 1 | 2; pending: Record<string, PendingMark>; acks: Record<string, true>; inflight: SaveBatch | null; savedAt: number;
+  version?: number; conflicts?: Record<string, MarkConflict>;
 };
 
 export function toStoredDraft(s: SheetState, now = Date.now()): StoredDraft | null {
   if (!hasUnsaved(s)) return null;
-  return { v: 1, pending: s.pending, acks: s.acks, inflight: s.inflight, savedAt: now };
+  return { v: 2, pending: s.pending, acks: s.acks, inflight: s.inflight, savedAt: now, version: s.version, conflicts: s.conflicts };
 }
 
 const STATUS_SET = new Set<string>(["unmarked", ...FINAL_STATUSES]);
 
 /** Restore a stored draft onto a freshly loaded sheet (invalid entries ignored). */
 export function restoreDraft(s: SheetState, raw: unknown): SheetState {
-  if (!raw || typeof raw !== "object" || (raw as StoredDraft).v !== 1) return s;
+  if (!raw || typeof raw !== "object" || ((raw as StoredDraft).v !== 1 && (raw as StoredDraft).v !== 2)) return s;
   const d = raw as StoredDraft;
   const pending = { ...s.pending };
   for (const [id, p] of Object.entries(d.pending ?? {})) {
     const srv = s.server[id];
     if (!srv || !p || !STATUS_SET.has(p.status) || typeof p.baseRev !== "number") continue;
     if (srv.status === p.status) continue;
-    pending[id] = { status: p.status, baseRev: p.baseRev };
+    if (pending[id]) continue; // tapped since the page opened: the newer tap wins
+    pending[id] = { status: p.status, baseRev: p.baseRev,
+                    ...(typeof p.key === "string" ? { key: p.key } : {}), ...(typeof p.at === "number" ? { at: p.at } : {}) };
+  }
+  const conflicts = { ...s.conflicts };
+  for (const [id, c] of Object.entries(d.conflicts ?? {})) {
+    if (pending[id] && c && STATUS_SET.has(c.yourStatus) && STATUS_SET.has(c.theirStatus)) conflicts[id] = c;
   }
   const acks = { ...s.acks };
   for (const id of Object.keys(d.acks ?? {})) if (s.server[id]) acks[id] = true;
@@ -259,7 +296,11 @@ export function restoreDraft(s: SheetState, raw: unknown): SheetState {
   if (!inflight && b && typeof b.requestId === "string" && Array.isArray(b.marks)
       && b.marks.every((m) => s.server[m.athleteId] && STATUS_SET.has(m.status))) {
     inflight = { requestId: b.requestId, expectedVersion: Number(b.expectedVersion) || s.version, ackReported: Boolean(b.ackReported), marks: b.marks };
-    for (const m of b.marks) if (!pending[m.athleteId] && s.server[m.athleteId].status !== m.status) pending[m.athleteId] = { status: m.status, baseRev: m.baseRev };
+    for (const m of b.marks) {
+      if (!pending[m.athleteId] && s.server[m.athleteId].status !== m.status) {
+        pending[m.athleteId] = { status: m.status, baseRev: m.baseRev, ...(m.key ? { key: m.key } : {}), ...(m.at ? { at: m.at } : {}) };
+      }
+    }
   }
-  return { ...s, pending, acks, inflight };
+  return { ...s, pending, acks, inflight, conflicts };
 }

@@ -16666,5 +16666,18 @@
       "export": "Exporter : {what} (CSV)"
     },
     "readOnlyError": "Le club est en lecture seule : les nouvelles factures, les nouveaux événements et les nouvelles inscriptions sont suspendus jusqu'à ce que l'abonnement soit de nouveau actif."
+  },
+  "coachOffline": {
+    "banner": "Hors ligne, les modifications seront synchronisées",
+    "bannerHint": "Vous pouvez continuer à faire l'appel. Les présences restent sur cet appareil jusqu'à leur envoi.",
+    "waiting": "{count, plural, one {# présence en attente de synchronisation} other {# présences en attente de synchronisation}}",
+    "review": "{count, plural, one {# présence à vérifier} other {# présences à vérifier}}",
+    "rejectedChip": "{count, plural, one {# présence refusée} other {# présences refusées}}",
+    "rejected": "{count, plural, one {# présence a été refusée} other {# présences ont été refusées}} : {reason}",
+    "synced": "Synchronisé",
+    "syncing": "{count, plural, one {Synchronisation de # présence…} other {Synchronisation de # présences…}}",
+    "allSynced": "Toutes les présences sont synchronisées",
+    "copyFrom": "copie enregistrée le {time}",
+    "rejectedHint": "Vous n'avez plus accès à cette séance. Ces présences n'ont pas été enregistrées."
   }
 }

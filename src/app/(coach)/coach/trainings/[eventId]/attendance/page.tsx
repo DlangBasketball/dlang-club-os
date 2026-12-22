@@ -15,6 +15,8 @@ import { getI18n } from "@/lib/i18n/server";
 import { hasFeature } from "@/lib/upgrades/server";
 import { getCardCheckInEnabled } from "@/lib/member-cards/check-in-setting";
 import { CardCheckIn } from "@/components/member-card/card-check-in";
+import { isOfflineSnapshotRequest } from "@/lib/attendance/offline/snapshot-server";
+import { OFFLINE_SNAPSHOT_MARKER, sanitizeSheetForSnapshot } from "@/lib/attendance/offline/snapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,15 @@ export default async function TakeAttendancePage({ params }: { params: Promise<{
   if (!uuidSchema.safeParse(eventId).success) notFound();
   const [{ t, f }, me] = await Promise.all([getI18n(), getSessionUser()]);
   if (!me?.orgId) return null;
+
+  // Offline copy (N20): read-only (no sheet is created ahead of time), reduced data, open sheets only.
+  const snapshot = await isOfflineSnapshotRequest();
+  if (snapshot) {
+    const read = await getAttendanceSheet(eventId);
+    const s = read.data;
+    if (!s || s.event.status === "cancelled" || s.sheet?.status === "final" || !s.access.can_edit) return null;
+    return <TakeAttendanceView eventId={eventId} sheet={sanitizeSheetForSnapshot(s)} userId={me.id} snapshot />;
+  }
 
   const opened = await openAttendance(eventId);
   let sheet: AttendanceSheet | null = opened.ok && opened.data ? (opened.data as unknown as AttendanceSheet) : null;
@@ -63,18 +74,31 @@ export default async function TakeAttendancePage({ params }: { params: Promise<{
     );
   }
 
+  if (sheet.event.status === "cancelled" || sheet.sheet?.status === "final") {
+    return <ClosedSheetView eventId={eventId} sheet={sheet} userId={me.id} />;
+  }
+  return <TakeAttendanceView eventId={eventId} sheet={sheet} userId={me.id} snapshot={false} />;
+}
+
+async function Header({ eventId, sheet, userId }: { eventId: string; sheet: AttendanceSheet; userId: string }) {
+  const { t, f } = await getI18n();
   const ev = sheet.event;
-  const myRole = me ? await getMySessionRole(eventId, me.id) : null;
+  const myRole = await getMySessionRole(eventId, userId);
   const cancelled = ev.status === "cancelled";
-  const final = sheet.sheet?.status === "final";
-  const header = (
+  return (
     <SessionHeader t={t} f={f} teamName={ev.team_name} title={ev.title} type={ev.type} startsAt={ev.starts_at} endsAt={ev.ends_at}
                    location={ev.location_name} cancelled={cancelled} sheetStatus={sheet.sheet?.status ?? null}
                    substitute={sheet.access.is_substitute && !ev.training_session_id} role={ev.training_session_id ? null : myRole} booked={!!ev.training_session_id}
                    links={<Link href={`/coach/trainings/${eventId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>{t("coachTrainings.sheet.details")}</Link>} />
   );
+}
 
-  if (cancelled) {
+/** Cancelled session (no sheet) or final sheet (read-only with corrections). */
+async function ClosedSheetView({ eventId, sheet, userId }: { eventId: string; sheet: AttendanceSheet; userId: string }) {
+  const { t, f } = await getI18n();
+  const ev = sheet.event;
+  const header = <Header eventId={eventId} sheet={sheet} userId={userId} />;
+  if (ev.status === "cancelled") {
     return (
       <div className="mx-auto max-w-3xl">
         {header}
@@ -84,33 +108,38 @@ export default async function TakeAttendancePage({ params }: { params: Promise<{
     );
   }
 
-  if (final) {
-    const s = sheet.sheet!;
-    return (
-      <div className="mx-auto max-w-3xl">
-        {header}
-        <p className="mb-3 text-sm text-text-secondary">
-          {s.finalized_at && t("coachTrainings.final.finalizedAt", { when: f.dateTime(s.finalized_at, "short") })}
-          {s.led_by_name && <> · {t("coachTrainings.final.ledBy", { name: s.led_by_name })}</>}
-        </p>
-        <FinalAttendanceSheet eventId={eventId} sheet={sheet} userId={me.id} />
-      </div>
-    );
-  }
-
-  const [{ coaches, myCoachId }, cardFeature, checkInOn, defaultLeadId] = await Promise.all([getCoachOptions(me.id), hasFeature(me.orgId, "member_cards"), getCardCheckInEnabled(), getDefaultLeadId(eventId)]);
-  // Card check-in needs the feature AND the club's separate decision to use it.
-  const cardScan = cardFeature && checkInOn;
+  const s = sheet.sheet!;
   return (
     <div className="mx-auto max-w-3xl">
       {header}
+      <p className="mb-3 text-sm text-text-secondary">
+        {s.finalized_at && t("coachTrainings.final.finalizedAt", { when: f.dateTime(s.finalized_at, "short") })}
+        {s.led_by_name && <> · {t("coachTrainings.final.ledBy", { name: s.led_by_name })}</>}
+      </p>
+      <FinalAttendanceSheet eventId={eventId} sheet={sheet} userId={userId} />
+    </div>
+  );
+}
+
+/** The open sheet (draft / reopened). `snapshot`: the offline copy (no card scan, marked for the device cache). */
+async function TakeAttendanceView({ eventId, sheet, userId, snapshot }: { eventId: string; sheet: AttendanceSheet; userId: string; snapshot: boolean }) {
+  const [{ t }, me] = await Promise.all([getI18n(), getSessionUser()]);
+  if (!me?.orgId) return null;
+  const ev = sheet.event;
+  const [{ coaches, myCoachId }, cardFeature, checkInOn, defaultLeadId] = await Promise.all([getCoachOptions(userId),
+    snapshot ? Promise.resolve(false) : hasFeature(me.orgId, "member_cards"), snapshot ? Promise.resolve(false) : getCardCheckInEnabled(), getDefaultLeadId(eventId)]);
+  // Card check-in needs the feature AND the club's separate decision to use it.
+  const cardScan = cardFeature && checkInOn;
+  return (
+    <div className="mx-auto max-w-3xl" {...(snapshot ? { [OFFLINE_SNAPSHOT_MARKER]: "sheet", "data-snapshot-at": new Date().toISOString() } : {})}>
+      <Header eventId={eventId} sheet={sheet} userId={userId} />
       {sheet.sheet?.status === "reopened" && (
         <p className="mb-3 rounded-md border border-info/30 bg-info-soft p-3 text-sm text-text">{t("coachTrainings.sheet.reopened")}</p>
       )}
       {!ev.ended && <p className="mb-3 text-xs text-text-muted">{t("coachTrainings.sheet.notEnded")}</p>}
       {/* Member card check-in saves on this sheet; the key remounts the sheet with the saved marks (local drafts are restored). */}
       {cardScan && <CardCheckIn eventId={eventId} />}
-      <CoachAttendanceSheet key={sheet.sheet?.version ?? 0} eventId={eventId} initialSheet={sheet} coaches={coaches} myCoachId={myCoachId} defaultLeadId={defaultLeadId} userId={me.id} />
+      <CoachAttendanceSheet key={sheet.sheet?.version ?? 0} eventId={eventId} initialSheet={sheet} coaches={coaches} myCoachId={myCoachId} defaultLeadId={defaultLeadId} userId={userId} />
     </div>
   );
 }

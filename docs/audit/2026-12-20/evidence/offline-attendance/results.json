@@ -1,0 +1,134 @@
+{
+  "at": "2026-12-22T09:32:12.644Z",
+  "viewport": "390x844",
+  "cpuThrottle": 4,
+  "timings": {
+    "online": {
+      "openSheetMs": 2428,
+      "totalMs": 5599,
+      "taps": [
+        34,
+        29,
+        33,
+        30,
+        40,
+        45,
+        47,
+        31,
+        26,
+        29,
+        28,
+        30
+      ]
+    },
+    "offline": {
+      "openSheetMs": 1715,
+      "totalMs": 3454,
+      "taps": [
+        19,
+        49,
+        28,
+        26,
+        46,
+        34,
+        33,
+        39,
+        39,
+        40,
+        44,
+        28
+      ]
+    },
+    "syncAfterReconnectMs": 790
+  },
+  "results": [
+    {
+      "ok": true,
+      "msg": "service worker controls the coach app"
+    },
+    {
+      "ok": true,
+      "msg": "home + today's and tomorrow's sheets cached per user: [\"/coach\",\"/coach/trainings/00000000-0000-0000-0000-00000000e2e1/attendance\",\"/coach/trainings/00000000-0000-0000-0000-00000000e2e3/attendance\",\"/coach/trainings/00000000-0000-0000-0000-00000000e2e2/attendance\"]"
+    },
+    {
+      "ok": true,
+      "msg": "cached sheet is the reduced snapshot (no absence text, no health category)"
+    },
+    {
+      "ok": true,
+      "msg": "pre-caching created no sheet (read-only preview)"
+    },
+    {
+      "ok": true,
+      "msg": "online: every tap shows at once (optimistic)"
+    },
+    {
+      "ok": true,
+      "msg": "online: 12 present rows in the DB"
+    },
+    {
+      "ok": true,
+      "msg": "offline: home opens from the device with the offline banner"
+    },
+    {
+      "ok": true,
+      "msg": "offline: every tap shows at once"
+    },
+    {
+      "ok": true,
+      "msg": "offline: 12 marks in the IndexedDB queue, each with a key and a tap time"
+    },
+    {
+      "ok": true,
+      "msg": "offline: nothing reached the DB yet"
+    },
+    {
+      "ok": true,
+      "msg": "after reconnect: 12 marked rows in the DB"
+    },
+    {
+      "ok": true,
+      "msg": "statuses as tapped"
+    },
+    {
+      "ok": true,
+      "msg": "one history row per mark key (12/12)"
+    },
+    {
+      "ok": true,
+      "msg": "re-sync twice: no duplicate, no extra change (12/12)"
+    },
+    {
+      "ok": true,
+      "msg": "still exactly one row per player"
+    },
+    {
+      "ok": true,
+      "msg": "conflict: the newer change by the other coach stands (A = unexcused)"
+    },
+    {
+      "ok": true,
+      "msg": "last writer wins: the later offline tap is applied (B = late)"
+    },
+    {
+      "ok": true,
+      "msg": "conflict shown on the player for the coach to keep or take"
+    },
+    {
+      "ok": true,
+      "msg": "access removed: the 3 queued marks are shown as rejected"
+    },
+    {
+      "ok": true,
+      "msg": "access removed: nothing written"
+    },
+    {
+      "ok": true,
+      "msg": "logout: per-user cache removed ([\"club-app-offline-v1\",\"club-app-static-v1\"])"
+    },
+    {
+      "ok": true,
+      "msg": "logout: offline, the sheet is not served any more"
+    }
+  ]
+}
