@@ -1,4 +1,14 @@
 import { featureLayout } from "@/components/upgrades/feature-gate";
+import { ScopedI18nProvider } from "@/lib/i18n/scoped-provider";
 
 /** Locked module -> upsell screen (src/lib/upgrades/catalog.ts). */
-export default featureLayout("carpooling", "parent");
+const Gate = featureLayout("carpooling", "parent");
+
+/** Section client catalog (PERF-wave1): only this section's translations on top of the parent shell's. */
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <ScopedI18nProvider scope="parent" section="carpool">
+      <Gate>{children}</Gate>
+    </ScopedI18nProvider>
+  );
+}

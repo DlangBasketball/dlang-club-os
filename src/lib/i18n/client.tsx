@@ -9,7 +9,21 @@ type I18nValue = {
   ctx: LocaleContext;
   t: Translator;
   f: Formatter;
+  /** The catalog this provider translates with (after any `inherit` merge). */
+  messages: Messages;
 };
+
+type Tree = { [key: string]: string | Tree };
+
+/** Deep merge, `extra` wins; shares untouched subtrees, never mutates its inputs. */
+function overlay(base: Tree, extra: Tree): Tree {
+  const out: Tree = { ...base };
+  for (const [k, v] of Object.entries(extra)) {
+    const cur = out[k];
+    out[k] = typeof v === "object" && v && typeof cur === "object" && cur ? overlay(cur, v) : v;
+  }
+  return out;
+}
 
 const I18nContext = React.createContext<I18nValue | null>(null);
 
@@ -20,8 +34,9 @@ const I18nContext = React.createContext<I18nValue | null>(null);
  */
 export function I18nProvider({
   ctx,
-  messages,
+  messages: own,
   devFallback,
+  inherit = false,
   children,
 }: {
   ctx: LocaleContext;
@@ -29,13 +44,25 @@ export function I18nProvider({
   messages: Messages;
   /** Development only: the full catalog, used (and logged) for keys missing from the allow-list. */
   devFallback?: Messages;
+  /**
+   * Section providers (PERF-wave1): `messages` holds only the keys the
+   * enclosing provider lacks; merge them over its catalog (same locale only).
+   */
+  inherit?: boolean;
   children: React.ReactNode;
 }) {
+  const outer = React.useContext(I18nContext);
+  const base = inherit && outer && outer.ctx.catalogLocale === ctx.catalogLocale ? outer.messages : null;
+  const messages = React.useMemo<Messages>(
+    () => (base ? (overlay(base as unknown as Tree, own as unknown as Tree) as unknown as Messages) : own),
+    [base, own],
+  );
   const value = React.useMemo<I18nValue>(
     () => ({
       ctx,
       t: devFallback ? withAllowListFallback(ctx, messages, devFallback) : createTranslator(ctx.locale, messages, undefined, ctx.intlLocale),
       f: createFormatter({ locale: ctx.intlLocale, currency: ctx.currency, timeZone: ctx.timeZone }),
+      messages,
     }),
     [ctx, messages, devFallback],
   );

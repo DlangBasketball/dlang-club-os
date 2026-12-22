@@ -12,7 +12,7 @@ import { CLIENT_KEYS, type ClientKeyScope } from "./client-keys.generated";
  * the signed-in route groups (admin, coach, parent, player) and the public
  * booking/registration "flows". See ScopedI18nProvider.
  */
-export type { ClientKeyScope } from "./client-keys.generated";
+export type { ClientKeyGroup, ClientKeyScope } from "./client-keys.generated";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -59,7 +59,14 @@ export function getClientMessages(scope: ClientKeyScope, catalogLocale: string):
   const id = `${scope}|${catalogLocale}`;
   let m = cache.get(id);
   if (!m) {
-    m = pruneCatalog(getMessages(catalogLocale), CLIENT_KEYS[scope]);
+    const allow = CLIENT_KEYS[scope];
+    // A section missing from the generated list (stale allow-list): fail loudly
+    // in development, keep the page usable in production (full catalog).
+    if (!allow) {
+      if (process.env.NODE_ENV !== "production") throw new Error(`i18n client scope "${scope}" is not generated: run \`npm run i18n:client-keys\`.`);
+      return getMessages(catalogLocale);
+    }
+    m = pruneCatalog(getMessages(catalogLocale), allow);
     cache.set(id, m);
   }
   return m;

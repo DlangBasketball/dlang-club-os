@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { Button, Input, Label } from "@/components/ui";
 import { SITE_URL } from "@/lib/constants";
@@ -50,6 +49,9 @@ function LoginInner() {
     e.preventDefault();
     setStatus("loading");
     setError(null);
+    // Loaded on submit, not with the page (PERF-09): keeps the Supabase
+    // browser client out of the first-load bundle of this public page.
+    const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     if (usePassword) {
       const { error: pwError } = await supabase.auth.signInWithPassword({

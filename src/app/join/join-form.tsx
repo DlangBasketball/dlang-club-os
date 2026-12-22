@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { MailCheck } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { Button, Card, CardBody, Input, Label } from "@/components/ui";
 import { SITE_URL } from "@/lib/constants";
 import { useLocale, useT } from "@/lib/i18n/client";
@@ -42,6 +41,9 @@ export function JoinForm({ intent, next, club }: { intent: EntryIntent; next: st
       return;
     }
     setStatus("loading");
+    // Loaded on submit, not with the page (PERF-09): keeps the Supabase
+    // browser client out of the first-load bundle of this public page.
+    const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     if (PASSWORD_LOGIN && password.trim()) {
       const { error: pwError } = await supabase.auth.signInWithPassword({ email: email.trim(), password: password.trim() });
