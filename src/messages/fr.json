@@ -16565,7 +16565,16 @@
       "errors": {
         "factorFirst": "Activez d'abord la validation en deux étapes sur votre propre compte.",
         "notSelf": "Retirez votre propre application dans Connexion et sécurité.",
-        "notMember": "Cette personne n'est pas membre de votre club."
+        "notMember": "Cette personne n'est pas membre de votre club.",
+        "otherClub": "Cette personne a aussi un rôle dans un autre club. Demandez-lui de faire la réinitialisation elle-même, ou contactez le support.",
+        "needsMfa": "Confirmez d'abord votre propre code de connexion en deux étapes, puis réessayez."
+      },
+      "resetEmail": {
+        "subject": "{club} : votre connexion en deux étapes a été réinitialisée",
+        "intro": "{name} a retiré l'application d'authentification de votre compte {club}.",
+        "note": "À votre prochaine connexion, vous configurerez de nouveau la connexion en deux étapes. Si vous n'avez rien demandé, contactez votre club immédiatement.",
+        "cta": "Ouvrir connexion et sécurité",
+        "footer": "Vous recevez cet e-mail car il concerne la sécurité de votre compte."
       }
     },
     "signOutAll": {

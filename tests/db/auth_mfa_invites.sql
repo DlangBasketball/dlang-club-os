@@ -221,7 +221,7 @@ do $$
 declare n int; st text; c int;
 begin
   -- The account is created (invite e-mail, magic link or OAuth): nothing is granted yet.
-  insert into auth.users (id, email) values ('d0000000-0000-0000-0000-00000000a0c1', 'new.coach@w2a.test');
+  insert into auth.users (id, email, email_confirmed_at) values ('d0000000-0000-0000-0000-00000000a0c1', 'new.coach@w2a.test', now());
   select count(*) into n from public.staff_roles where profile_id = 'd0000000-0000-0000-0000-00000000a0c1';
   select status::text into st from public.invitations where token_hash = w2a.h('tok-coach-1');
   perform w2a.ok(n = 0 and st = 'pending', 'creating the account does not consume a token invite');
@@ -306,7 +306,7 @@ end $$;
 do $$
 declare ok1 boolean := false; ok2 boolean := false; v jsonb; r jsonb; ok3 boolean := false; vold jsonb; vnew jsonb;
 begin
-  insert into auth.users (id, email) values ('d0000000-0000-0000-0000-00000000a0c2', 'late.coach@w2a.test');
+  insert into auth.users (id, email, email_confirmed_at) values ('d0000000-0000-0000-0000-00000000a0c2', 'late.coach@w2a.test', now());
   insert into public.invitations (org_id, email, role, invited_by, token_hash, expires_at, last_sent_at)
   values ('00000000-0000-0000-0000-000000000001', 'late.coach@w2a.test', 'coach', '00000000-0000-0000-0000-0000000000f1',
           w2a.h('tok-late'), now() - interval '1 minute', now() - interval '8 days');

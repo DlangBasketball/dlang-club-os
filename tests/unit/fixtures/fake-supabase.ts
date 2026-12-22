@@ -34,6 +34,7 @@ function builder(db: FakeDb, table: string) {
   let payload: Row | Row[] | null = null;
   let single: "maybe" | "one" | null = null;
   let lim: number | null = null;
+  let upsertOpts: { onConflict?: string; ignoreDuplicates?: boolean } = {};
   const rows = () => (db.tables[table] ??= []);
 
   const run = () => {
@@ -44,6 +45,17 @@ function builder(db: FakeDb, table: string) {
       for (const p of list) {
         const unique = ["stripe_subscription_item_id", "id"].find((k) => p[k] && rows().some((r) => r[k] === p[k]));
         if (unique && op === "insert") return { data: null, error: { code: "23505", message: `duplicate ${unique}` } };
+        // upsert(..., { onConflict, ignoreDuplicates: true }) = INSERT ... ON CONFLICT DO NOTHING RETURNING.
+        if (op === "upsert" && upsertOpts.onConflict && !upsertOpts.onConflict.includes(",") && p[upsertOpts.onConflict] !== undefined) {
+          const key = upsertOpts.onConflict;
+          const hit = rows().find((r) => r[key] === p[key]);
+          if (hit && upsertOpts.ignoreDuplicates) continue;
+          if (hit) {
+            Object.assign(hit, p);
+            out.push(hit);
+            continue;
+          }
+        }
         if (op === "upsert" && p.org_id && rows().some((r) => r.org_id === p.org_id)) {
           const r = rows().find((x) => x.org_id === p.org_id)!;
           Object.assign(r, p);
@@ -73,7 +85,7 @@ function builder(db: FakeDb, table: string) {
   const b: Record<string, unknown> = {
     select: () => b,
     insert: (p: Row | Row[]) => ((op = "insert"), (payload = p), b),
-    upsert: (p: Row | Row[]) => ((op = "upsert"), (payload = p), b),
+    upsert: (p: Row | Row[], o?: { onConflict?: string; ignoreDuplicates?: boolean }) => ((op = "upsert"), (payload = p), (upsertOpts = o ?? {}), b),
     update: (p: Row) => ((op = "update"), (payload = p), b),
     delete: () => ((op = "delete"), b),
     eq: (k: string, v: unknown) => (filters.push([k, v]), preds.push((r) => r[k] === v), b),

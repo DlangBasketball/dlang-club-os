@@ -108,13 +108,32 @@ describe("state transitions with a fake Stripe", () => {
     expect(row()).toMatchObject({ status: "active", plan_code: "club", stripe_subscription_id: "sub_n22", past_due_since: null, billing_interval: "month" });
   });
 
-  it("invoice.payment_failed -> past_due and the dunning clock starts", async () => {
+  it("invoice.payment_failed -> past_due (as Stripe says) and the dunning clock starts", async () => {
     state.db = fakeSupabase(seed({ status: "active", stripe_subscription_id: "sub_n22", plan_code: "club" }));
-    const stripe = fakeStripe(() => sub({ status: "active" })); // Stripe has not flipped yet
+    const stripe = fakeStripe(() => sub({ status: "past_due" }));
     const inv = { object: "invoice", status: "open", subscription: "sub_n22", customer: "cus_n22" };
     await applyBillingEvent(stripe.client, event("invoice.payment_failed", inv, T0 + 100));
+    expect(stripe.calls).toEqual(["sub_n22"]);
     expect(row().status).toBe("past_due");
     expect(row().past_due_since).toEqual(expect.any(String));
+  });
+
+  it("SF6: a payment_failed for a subscription Stripe says is active changes nothing", async () => {
+    state.db = fakeSupabase(seed({ status: "active", stripe_subscription_id: "sub_n22", plan_code: "club" }));
+    const before = { ...row() };
+    const res = await applyBillingEvent(fakeStripe(() => sub({ status: "active" })).client,
+      event("invoice.payment_failed", { status: "open", subscription: "sub_n22" }, T0 + 100));
+    expect(res.note).toMatch(/active/);
+    expect(row()).toEqual(before);
+  });
+
+  it("SF6: a payment_failed older than the last applied event is ignored", async () => {
+    state.db = fakeSupabase(seed({ status: "active", stripe_subscription_id: "sub_n22", plan_code: "club", last_stripe_event_at: new Date((T0 + 1000) * 1000).toISOString() }));
+    const res = await applyBillingEvent(fakeStripe(() => sub({ status: "past_due" })).client,
+      event("invoice.payment_failed", { status: "open", subscription: "sub_n22" }, T0 + 500));
+    expect(res.note).toBe("stale event");
+    expect(row().status).toBe("active");
+    expect(row().past_due_since ?? null).toBeNull();
   });
 
   it("a second failure keeps the original dunning date; past_due -> unpaid too", async () => {
@@ -277,5 +296,37 @@ describe("POST /api/billing/webhook", () => {
     expect((await POST(request(body))).status).toBe(200);
     expect(row().status).toBe("past_due");
     expect(state.db.tables.billing_events[0]).toMatchObject({ attempts: 2, processed_at: expect.any(String) });
+  });
+
+  it("SF6: claims the event atomically; a delivery that finds a live claim does not apply it", async () => {
+    state.db = fakeSupabase(seed({ status: "active", stripe_subscription_id: "sub_n22", plan_code: "club" }));
+    // Another delivery of the same event is in flight (claimed just now, not processed).
+    state.db.tables.billing_events.push({ id: "evt_race", type: "customer.subscription.updated", attempts: 1, claimed_at: new Date().toISOString() });
+    const res = await POST(request(updated("evt_race")));
+    expect(res.status).toBe(409);
+    expect(row().status).toBe("active"); // not applied twice
+    expect(state.db.tables.billing_events).toHaveLength(1);
+    expect(state.db.tables.billing_events[0].attempts).toBe(1);
+  });
+
+  it("SF6: a claim left by a crashed delivery is taken over after the lease", async () => {
+    state.db = fakeSupabase(seed({ status: "active", stripe_subscription_id: "sub_n22", plan_code: "club" }));
+    state.db.tables.billing_events.push({ id: "evt_crash", type: "customer.subscription.updated", attempts: 1, claimed_at: new Date(Date.now() - 10 * 60 * 1000).toISOString() });
+    const res = await POST(request(updated("evt_crash")));
+    expect(res.status).toBe(200);
+    expect(row().status).toBe("past_due");
+    expect(state.db.tables.billing_events[0]).toMatchObject({ attempts: 2, processed_at: expect.any(String) });
+  });
+
+  it("SF6: the ledger insert uses ON CONFLICT DO NOTHING (no second row, first claim wins)", async () => {
+    state.db = fakeSupabase(seed({ status: "active", stripe_subscription_id: "sub_n22", plan_code: "club" }));
+    const body = updated("evt_claim");
+    const [a, b] = await Promise.all([POST(request(body)), POST(request(body))]);
+    const codes = [a.status, b.status].sort();
+    expect(state.db.tables.billing_events).toHaveLength(1);
+    expect(state.db.tables.billing_events[0]).toMatchObject({ processed_at: expect.any(String) });
+    // One applied it; the other saw a live claim (409) or the finished event (200 duplicate).
+    expect(codes[0]).toBe(200);
+    expect([200, 409]).toContain(codes[1]);
   });
 });

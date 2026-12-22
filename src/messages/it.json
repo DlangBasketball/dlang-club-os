@@ -16565,7 +16565,16 @@
       "errors": {
         "factorFirst": "Attiva prima la verifica in due passaggi sul tuo account.",
         "notSelf": "Rimuovi la tua app in Accesso e sicurezza.",
-        "notMember": "Questa persona non è membro del tuo club."
+        "notMember": "Questa persona non è membro del tuo club.",
+        "otherClub": "Questa persona ha un ruolo anche in un altro club. Chiedile di eseguire lei stessa il ripristino o contatta il supporto.",
+        "needsMfa": "Conferma prima il tuo codice di accesso in due passaggi, poi riprova."
+      },
+      "resetEmail": {
+        "subject": "{club}: il tuo accesso in due passaggi è stato reimpostato",
+        "intro": "{name} ha rimosso l'app di autenticazione dal tuo account {club}.",
+        "note": "Al prossimo accesso configurerai di nuovo l'accesso in due passaggi. Se non l'hai richiesto, contatta subito il tuo club.",
+        "cta": "Apri accesso e sicurezza",
+        "footer": "Ricevi questa e-mail perché riguarda la sicurezza del tuo account."
       }
     },
     "signOutAll": {

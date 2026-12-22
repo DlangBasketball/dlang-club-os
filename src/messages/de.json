@@ -16565,7 +16565,16 @@
       "errors": {
         "factorFirst": "Aktivieren Sie zuerst die Zwei-Schritt-Anmeldung für Ihr eigenes Konto.",
         "notSelf": "Entfernen Sie Ihre eigene App unter Anmeldung & Sicherheit.",
-        "notMember": "Diese Person ist kein Mitglied Ihres Clubs."
+        "notMember": "Diese Person ist kein Mitglied Ihres Clubs.",
+        "otherClub": "Diese Person hat auch eine Rolle in einem anderen Club. Bitten Sie sie, das Zurücksetzen selbst vorzunehmen, oder kontaktieren Sie den Support.",
+        "needsMfa": "Bestätigen Sie zuerst Ihren eigenen Zwei-Schritt-Code und versuchen Sie es dann erneut."
+      },
+      "resetEmail": {
+        "subject": "{club}: Ihre Zwei-Schritt-Anmeldung wurde zurückgesetzt",
+        "intro": "{name} hat die Authentifizierungs-App aus Ihrem {club}-Konto entfernt.",
+        "note": "Bei Ihrer nächsten Anmeldung richten Sie die Zwei-Schritt-Anmeldung neu ein. Wenn Sie dies nicht angefragt haben, kontaktieren Sie sofort Ihren Club.",
+        "cta": "Anmeldung & Sicherheit öffnen",
+        "footer": "Sie erhalten diese E-Mail, weil sie die Sicherheit Ihres Kontos betrifft."
       }
     },
     "signOutAll": {

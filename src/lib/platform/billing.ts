@@ -470,10 +470,19 @@ export async function applyBillingEvent(
       const subId = subscriptionIdOfInvoice(inv);
       if (!subId) return { orgId: null, note: "invoice without subscription" };
       const sub = await stripe.subscriptions.retrieve(subId);
-      // A failed renewal puts the club in dunning even if Stripe has not
-      // flipped the subscription yet (it does so on its own schedule).
-      const failed = event.type === "invoice.payment_failed" && inv.status === "open" && sub.status === "active";
-      const res = await syncSubscription(sub, { forceStatus: failed ? "past_due" : undefined });
+      if (event.type === "invoice.payment_failed") {
+        // SF6: a failure never overrides the live state. Stripe itself moves
+        // the subscription to past_due; while it says active/trialing (a
+        // retry succeeded, or a late / replayed event) nothing changes, and an
+        // event older than the last applied one is ignored.
+        if (sub.status === "active" || sub.status === "trialing") {
+          return { orgId: null, note: "payment_failed ignored: subscription is active" };
+        }
+        const res = await syncSubscription(sub, { eventCreated: event.created });
+        return { orgId: res.orgId, note: res.skipped };
+      }
+      // The live object is authoritative for paid / action-required invoices.
+      const res = await syncSubscription(sub);
       return { orgId: res.orgId, note: res.skipped };
     }
     default:
