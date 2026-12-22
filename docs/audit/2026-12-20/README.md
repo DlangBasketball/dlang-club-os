@@ -122,6 +122,15 @@ See `fixes/` for files, tests and rollback of each item.
   - Exploit re-test on production, rolled back: refused, claimed 0. Health ok, smoke test passed.
   - Rollback: `fixes/rollback/20250420109700_rollback.sql` (reopens B1).
 
+- **2026-12-22 21:53 UTC (wave 2 + player portal + self-booking; founder: "release the round to the live site and also the player portal switched on. And self booking"):**
+  - Pre-check: none of 109300-109920 present, 109700 hotfix present, 1 org, 4 athletes, 1 family, 0 linked players, 0 invitations, no long transactions.
+  - Dry run of all 17 files (109300-109920, 109700 re-run, idempotent) in one transaction ending in a raised exception: no club requires MFA, 0 demo orgs, billing enforcement off, DLang access internal/full, 0 tables without RLS, hotfix intact, data counts unchanged (4/1/6 invoices). Nothing persisted (re-checked).
+  - Applied in one transaction (lock_timeout 5s) at 21:53 UTC; verify identical to the dry run; public policies 1179 -> 1226.
+  - App deployed `dpl_3N7HMiceUzpKr5TDdMUG9Vb2u8Yo`, version 54ad713. Health ok, smoke passed, `/player/pair` 200, protected pages 307. Rollback point: `dpl_mrtmr6Zn1GQs4Ch49y8WGTYouG9c` (de37cc7).
+  - Player portal switched on for DLang (`app_settings.player_portal_enabled = true`; feature already available to DLang), audit-logged. Self-booking on, min age 13 (defaults). No notifications triggered (0 linked players).
+  - Fastest safe stop: set `player_portal_enabled` to false in Admin > Settings > Player app (no rollback needed). Full rollback files: `fixes/rollback/` (109300-109920), apply in reverse order.
+  - Not yet proven on production: real e-mail delivery of player notices, Stripe card/TWINT checkout from the player app, device pairing on hosted Supabase Auth, push after quiet hours. Staff TOTP enrolment depends on TOTP being enabled in Supabase Auth (not readable from here).
+
 ## 5. Released 2026-12-21 (was: waiting for approval)
 : production release package
 1. Deploy the code (this branch) to app.dlangbasketball.ch.
