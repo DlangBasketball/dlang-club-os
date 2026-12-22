@@ -17038,6 +17038,7 @@
       "introAdult": "Camps ouverts pour ton âge. Réserve-les dans le parcours de réservation adulte.",
       "introOff": "Ton club a désactivé les demandes depuis l'app joueur. Demande à ton parent de réserver.",
       "option": "Formule",
+      "pickDays": "Choisis {count} jours ({chosen}/{count})",
       "ask": "Demander à mon parent",
       "askHint": "Ton parent reçoit un message et approuve. Ta place est gardée 48 heures.",
       "askHintApproval": "Ton parent approuve d'abord, puis le club confirme ta place.",
@@ -17069,7 +17070,8 @@
       "holdUntil": "Place gardée jusqu'au {date}",
       "cancel": "Retirer",
       "cancelFor": "Retirer la demande pour {title}",
-      "cancelled": "Demande retirée."
+      "cancelled": "Demande retirée.",
+      "parentNote": "Mot de ton parent : {note}"
     },
     "status": {
       "awaiting_guardian": "En attente de ton parent",

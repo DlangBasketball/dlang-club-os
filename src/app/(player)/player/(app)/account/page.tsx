@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Eye, LogOut, ShieldCheck, UserCircle } from "lucide-react";
 import { SectionCard } from "@/components/athletic/section-card";
 import { getI18n } from "@/lib/i18n/server";
-import { activePortalAccount } from "../../_lib/load";
+import { activePortalAccount, hasParentApp } from "../../_lib/load";
 import { ADULT_TRAINING_HREF } from "@/components/player/home-sections";
 
 export async function generateMetadata() {
@@ -17,7 +17,7 @@ export async function generateMetadata() {
  * personal data is displayed (a paired phone has no real e-mail anyway).
  */
 export default async function PlayerAccountPage() {
-  const [{ t }, account] = await Promise.all([getI18n(), activePortalAccount()]);
+  const [{ t }, account, parentApp] = await Promise.all([getI18n(), activePortalAccount(), hasParentApp()]);
   if (!account) notFound();
   const method = t.dynamic(`playerPortal.account.method.${account.method}`, undefined, account.method);
   return (
@@ -45,7 +45,7 @@ export default async function PlayerAccountPage() {
             </>
           )}
         </ul>
-        {account.isAdult && (
+        {account.isAdult && parentApp && (
           <Link href={ADULT_TRAINING_HREF as never} className="btn-pill btn-pill-sm btn-pill-outline mt-3">{t("playerPortal.account.adultBook")}</Link>
         )}
       </SectionCard>

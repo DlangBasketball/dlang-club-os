@@ -14,7 +14,14 @@
  *   npx next dev -p 3110
  *   E2E_PHASE=flagoff E2E_BASE_URL=http://localhost:3110 node e2e/player-portal-parent.mjs
  *
- * Screenshots: docs/audit/2026-12-20/evidence/player-portal/ (parent-*.png).
+ *   # Real backend (no mocks; migrations 109800-109830 on the local stack), self-sufficient:
+ *   # reseeds synthetic data (scripts/e2e/seed-player-portal.mjs) and signs in as
+ *   # qa.pp.guardian1@example.test; e-mail link tokens are minted with the same
+ *   # service-role RPC the notice e-mail uses (no mail server locally).
+ *   E2E_PHASE=real E2E_BASE_URL=http://localhost:3111 node e2e/player-portal-parent.mjs
+ *
+ * Screenshots: docs/audit/2026-12-20/evidence/player-portal/ (parent-*.png;
+ * real phase: E2E_EVIDENCE=docs/audit/2026-12-20/evidence/player-portal/real).
  * NEVER point this at production.
  */
 import { execFileSync } from "node:child_process";
@@ -27,6 +34,10 @@ const { chromium } = require(execFileSync("npm", ["root", "-g"]).toString().trim
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3110";
 const PHASE = process.env.E2E_PHASE ?? "mock";
+const REAL = PHASE === "real";
+const pp = REAL ? await import("./lib/pp.mjs") : null;
+const GUARDIAN = REAL ? "qa.pp.guardian1@example.test" : "parent1@dlang.test";
+const consentCookie = encodeURIComponent(JSON.stringify({ v: 1, necessary: true, functional: false, analytics: false, marketing: false, ts: new Date().toISOString(), gpc: false }));
 const OUT = path.resolve(process.env.E2E_EVIDENCE ?? "docs/audit/2026-12-20/evidence/player-portal");
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -36,7 +47,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, `parent-${na
 
 async function context(browser, lang) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: lang === "fr" ? "fr-CH" : "en-GB" });
-  await ctx.addCookies([{ name: "locale", value: lang, url: BASE }]);
+  await ctx.addCookies([{ name: "locale", value: lang, url: BASE }, { name: "cos_cookie_consent", value: consentCookie, url: BASE }]);
   return ctx;
 }
 
@@ -52,7 +63,7 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
 async function flagOff(browser) {
   const ctx = await context(browser, "en");
   const page = await ctx.newPage();
-  await signIn(page, "parent1@dlang.test");
+  await signIn(page, GUARDIAN);
   await page.goto(`${BASE}/parent/home`, { waitUntil: "load", timeout: 90000 });
   check((await page.locator('[data-testid="player-access-home"]').count()) === 0, "flag off: no player-access card on the parent home");
   // notFound(): a streamed page (loading.tsx) keeps HTTP 200, so check the content.
@@ -75,7 +86,8 @@ async function guardianFlows(browser, lang) {
   page.on("console", (m) => { if (m.type() === "error") console.log(`  console error: ${m.text().slice(0, 200)}`); });
   page.on("pageerror", (e) => console.log(`  page error: ${e.message.slice(0, 200)}`));
   await page.clock.install();
-  await signIn(page, "parent1@dlang.test");
+  if (REAL) pp.seed("both");
+  await signIn(page, GUARDIAN);
 
   // Parent home: approval card (under the approval age) + requests count.
   await page.goto(`${BASE}/parent/home`, { waitUntil: "load", timeout: 90000 });
@@ -143,7 +155,12 @@ async function guardianFlows(browser, lang) {
   }
 
   // E-mail link (sign-in required): approve a pending account, revoke a notice.
-  await page.goto(`${BASE}/consent/player/mock-approve-${lang}-AAAAAAAAAAAA`, { waitUntil: "load", timeout: 90000 });
+  let approveToken = `mock-approve-${lang}-AAAAAAAAAAAA`;
+  if (REAL) {
+    pp.seed("both"); // the child is pending again, the camp + PT request is open
+    approveToken = pp.mintAccountToken(pp.ATH.kid, "approve", GUARDIAN);
+  }
+  await page.goto(`${BASE}/consent/player/${approveToken}`, { waitUntil: "load", timeout: 90000 });
   check(await page.locator('[data-testid="token-approve"]').isDisabled(), `[${lang}] e-mail approval needs the tick`);
   await shot(page, `${lang}-consent-approve`);
   await page.locator('[data-testid="token-consent"]').check();
@@ -154,6 +171,7 @@ async function guardianFlows(browser, lang) {
   await page.locator('[data-testid="token-revoke"]').click();
   await page.waitForTimeout(1500);
   await shot(page, `${lang}-consent-revoked`);
+  if (REAL) check(pp.sql(`select status from public.player_accounts where athlete_id = '${pp.ATH.kid}'`) === "revoked", `[${lang}] e-mail link: approve then revoke reach the database`);
   await page.goto(`${BASE}/consent/player/not-a-valid-token-xyz123`, { waitUntil: "load", timeout: 90000 });
   check((await page.locator('[role="alert"]').count()) > 0, `[${lang}] unknown token: neutral "not valid" message, no data`);
 
@@ -161,7 +179,8 @@ async function guardianFlows(browser, lang) {
   await page.goto(`${BASE}/parent/requests`, { waitUntil: "load", timeout: 90000 });
   check(await noOverflow(page), `[${lang}] requests inbox fits 390px`);
   await shot(page, `${lang}-requests`);
-  const camp = page.locator('[data-testid="request-mock-req-camp"]');
+  const camp = REAL ? page.locator('[data-testid^="request-"]').filter({ has: page.locator('[data-testid="approve-request"]') }).first()
+    : page.locator('[data-testid="request-mock-req-camp"]');
   if (await camp.locator('[data-testid="approve-request"]').count()) {
     check(await camp.locator('[data-testid="approve-request"]').isDisabled(), `[${lang}] required consent blocks approval`);
     await camp.locator('input[type="checkbox"]').first().check();
@@ -169,22 +188,33 @@ async function guardianFlows(browser, lang) {
     await camp.locator('[data-testid="pay-invoice"]').waitFor({ timeout: 15000 });
     check(await camp.locator('[data-testid="pay-invoice"]').isVisible(), `[${lang}] approved: "Pay the invoice" (card / TWINT / QR-bill)`);
     await shot(page, `${lang}-request-approved`);
+  } else if (REAL) check(false, `[${lang}] a pending request to approve`);
+  if (REAL) {
+    // The DB groups a player's open requests under one guardian request: ask for PT now, then decline it.
+    const sess = pp.sql(`select id from public.training_sessions where service_id = '${pp.PT_SERVICE}' order by starts_at desc limit 1`);
+    const teenId = pp.sql(`select id from auth.users where email = '${pp.U.teen}'`);
+    pp.sql(`begin; set local role authenticated; select set_config('request.jwt.claims', '{"sub":"${teenId}","role":"authenticated"}', true);
+            select public.player_request_training(jsonb_build_object('service_id','${pp.PT_SERVICE}','session_id','${sess}','token_hash',encode(sha256(('pt-${lang}-' || now())::bytea),'hex')), gen_random_uuid()); commit;`);
+    await page.reload({ waitUntil: "networkidle" });
   }
-  const pt = page.locator('[data-testid="request-mock-req-pt"]');
+  const pt = REAL ? page.locator('[data-testid^="request-"]').filter({ has: page.locator('[data-testid="decline-open"]') }).first()
+    : page.locator('[data-testid="request-mock-req-pt"]');
   if (await pt.locator('[data-testid="decline-open"]').count()) {
     await pt.locator('[data-testid="decline-open"]').click();
     await pt.locator("textarea").fill("Not this week");
     await shot(page, `${lang}-request-decline-note`);
     await pt.locator('[data-testid="decline-confirm"]').click();
     await page.waitForTimeout(1500);
-    check(true, `[${lang}] declined with a note`);
-  }
+    check(!REAL || pp.sql(`select count(*) from public.guardian_consent_requests where athlete_id = '${pp.ATH.teen}' and status = 'declined' and decline_note = 'Not this week'`) === "1",
+      `[${lang}] declined with a note`);
+  } else if (REAL) check(false, `[${lang}] a pending PT request to decline`);
   await ctx.close();
 
   // Signed out: the e-mail link shows only the club + what the account allows + sign-in.
   const anon = await context(browser, lang);
   const ap = await anon.newPage();
-  await ap.goto(`${BASE}/consent/player/mock-approve-${lang}-AAAAAAAAAAAA`, { waitUntil: "load", timeout: 90000 });
+  const anonToken = REAL ? (pp.seed("none"), pp.mintAccountToken(pp.ATH.kid, "approve", GUARDIAN)) : `mock-approve-${lang}-AAAAAAAAAAAA`;
+  await ap.goto(`${BASE}/consent/player/${anonToken}`, { waitUntil: "load", timeout: 90000 });
   check(await ap.locator('[data-testid="token-signin"]').isVisible(), `[${lang}] signed out: sign-in to approve, no child data`);
   await shot(ap, `${lang}-consent-signed-out`);
   await anon.close();
@@ -207,6 +237,8 @@ async function adminSettings(browser, lang) {
 }
 
 const browser = await chromium.launch();
+// The admin-settings step saves the approval age: restore the club's player settings afterwards.
+const settingsBackup = REAL ? pp.sql(`select coalesce(jsonb_object_agg(k, v), '{}'::jsonb)::text from app_settings s, jsonb_each(s.settings) e(k, v) where s.org_id = '${pp.ORG}' and k like 'player%'`) : null;
 try {
   if (PHASE === "flagoff") {
     await flagOff(browser);
@@ -220,6 +252,10 @@ try {
   check(false, `unexpected error: ${e instanceof Error ? e.message : e}`);
 } finally {
   await browser.close();
+  if (REAL) {
+    pp.sql(`update app_settings set settings = (select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from jsonb_each(settings) e(k, v) where k not like 'player%') || '${settingsBackup.replace(/'/g, "''")}'::jsonb where org_id = '${pp.ORG}'`);
+    pp.seed("none");
+  }
 }
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed`);

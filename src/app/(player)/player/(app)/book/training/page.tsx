@@ -8,7 +8,7 @@ import { bookingMode, slotKey } from "@/components/player/view";
 import { getI18n } from "@/lib/i18n/server";
 import { requestTraining } from "../../../_lib/actions";
 import { playerData } from "../../../_lib/data";
-import { activePortalAccount, safe } from "../../../_lib/load";
+import { activePortalAccount, hasParentApp, safe } from "../../../_lib/load";
 
 export async function generateMetadata() {
   const { t } = await getI18n();
@@ -21,10 +21,10 @@ export async function generateMetadata() {
  * approval). 18+: "Book" in the adult flow. Never a price.
  */
 export default async function PlayerTrainingPage() {
-  const [{ t }, account] = await Promise.all([getI18n(), activePortalAccount()]);
+  const [{ t }, account, parentApp] = await Promise.all([getI18n(), activePortalAccount(), hasParentApp()]);
   if (!account) notFound();
   const read = await safe(() => playerData.getPlayerTrainingCatalog(), "training");
-  const mode = bookingMode(account);
+  const mode = bookingMode(account, parentApp);
   const catalog = read.data;
   const tz = catalog?.timezone || account.timezone;
   const byCoach = new Map<string, { name: string; slots: NonNullable<typeof catalog>["slots"] }>();

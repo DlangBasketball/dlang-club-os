@@ -6,7 +6,7 @@ import { SectionCard } from "@/components/athletic/section-card";
 import { AllowsList } from "@/components/player-access/allows-list";
 import { ApproveAccountButton, InviteByEmailForm, RevokeAccountForm, SignOutDevicesButton } from "@/components/player-access/account-actions";
 import { loadDevices, loadGuardianAccounts, playerPortalOn } from "@/components/player-access/load";
-import { accountActions } from "@/components/player-access/rules";
+import { accountActions, deviceLabel } from "@/components/player-access/rules";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -102,7 +102,7 @@ export default async function ChildPlayerPage({ params }: { params: Promise<{ id
                   <li key={d.id} className="flex min-h-11 items-center gap-3 py-2 text-sm">
                     <Smartphone className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-text">{d.userAgent || t("playerAccess.devices.device")}</span>
+                      <span className="block truncate text-text">{deviceLabel(d.userAgent) ?? t("playerAccess.devices.device")}</span>
                       <span className="block text-xs text-text-muted">{t("playerAccess.devices.lastSeen", { when: f.relative(d.lastSeenAt ?? d.createdAt) })}</span>
                     </span>
                   </li>

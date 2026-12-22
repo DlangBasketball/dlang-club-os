@@ -1,0 +1,78 @@
+{
+  "base": "http://localhost:3111",
+  "at": "2026-12-22T11:45:05.740Z",
+  "results": [
+    {
+      "ok": true,
+      "msg": "[en] camp: day-pick option shows the 5 camp weekdays"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: Ask is disabled until 2 days are picked"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: Ask my parent (2 picked days) -> sent"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: hold stored with the 2 picked days (2|awaiting)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] camp: no currency string on the player screen"
+    },
+    {
+      "ok": true,
+      "msg": "[en] book: no currency string on the player screen"
+    },
+    {
+      "ok": true,
+      "msg": "[en] guardian sees the price (Intl, record currency)"
+    },
+    {
+      "ok": false,
+      "msg": "[en] approve -> \"Pay the invoice\""
+    },
+    {
+      "ok": true,
+      "msg": "[en] invoice issued to the family (QA family)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] invoice payer is never the minor (payer family)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] invoice routed to a billing entity that takes card/TWINT (DLang Basketball)"
+    },
+    {
+      "ok": true,
+      "msg": "[en] invoice amount = day-pick option, record currency (110.00 CHF)"
+    },
+    {
+      "ok": false,
+      "msg": "[en] requests: unexpected error locator.click: Timeout 30000ms exceeded."
+    },
+    {
+      "ok": true,
+      "msg": "[en] 18+: no \"Ask my parent\""
+    },
+    {
+      "ok": false,
+      "msg": "[en] 18+: camp has a direct \"Book\""
+    },
+    {
+      "ok": true,
+      "msg": "[en] 18+: PT slot has a direct \"Book\""
+    },
+    {
+      "ok": true,
+      "msg": "[en] 18+: \"Book\" opens a working booking flow (/parent/bookings/new -> /player/book/training)"
+    },
+    {
+      "ok": false,
+      "msg": "[en] 18+: the minor-request path is refused for an adult (OK:{\"ends_at\": \"2026-12-28T12:00:00+00:00\", \"item_)"
+    }
+  ]
+}

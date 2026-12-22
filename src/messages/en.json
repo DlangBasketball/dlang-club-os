@@ -17038,6 +17038,7 @@
       "introAdult": "Camps open for your age. Book them in the adult booking flow.",
       "introOff": "Requests from the player app are turned off by your club. Ask your parent to book.",
       "option": "Option",
+      "pickDays": "Pick {count} days ({chosen}/{count})",
       "ask": "Ask my parent",
       "askHint": "Your parent gets a message and approves. Your place is kept for 48 hours.",
       "askHintApproval": "Your parent approves first, then the club confirms your place.",
@@ -17069,7 +17070,8 @@
       "holdUntil": "Place kept until {date}",
       "cancel": "Withdraw",
       "cancelFor": "Withdraw the request for {title}",
-      "cancelled": "Request withdrawn."
+      "cancelled": "Request withdrawn.",
+      "parentNote": "Note from your parent: {note}"
     },
     "status": {
       "awaiting_guardian": "Waiting for your parent",

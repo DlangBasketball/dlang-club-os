@@ -67,9 +67,12 @@ describe("player portal view helpers", () => {
   });
 
   it("booking mode: 18+ books, minors ask, requests off = nothing", () => {
-    expect(bookingMode({ isAdult: true, requestsAllowed: false })).toBe("book");
-    expect(bookingMode({ isAdult: false, requestsAllowed: true })).toBe("ask");
-    expect(bookingMode({ isAdult: false, requestsAllowed: false })).toBe("none");
+    expect(bookingMode({ isAdult: true, requestsAllowed: false }, true)).toBe("book");
+    // 18+ player login without the parent app: no dead "Book" link, the family is asked instead.
+    expect(bookingMode({ isAdult: true, requestsAllowed: true }, false)).toBe("ask");
+    expect(bookingMode({ isAdult: true, requestsAllowed: false }, false)).toBe("none");
+    expect(bookingMode({ isAdult: false, requestsAllowed: true }, true)).toBe("ask");
+    expect(bookingMode({ isAdult: false, requestsAllowed: false }, false)).toBe("none");
   });
 
   it("pairing code input is normalised to 8 upper-case characters", () => {

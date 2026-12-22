@@ -17038,6 +17038,7 @@
       "introAdult": "Offene Camps für dein Alter. Buche sie im Buchungsablauf für Erwachsene.",
       "introOff": "Dein Verein hat Anfragen aus der Spieler-App ausgeschaltet. Bitte deine Eltern, zu buchen.",
       "option": "Variante",
+      "pickDays": "Wähle {count} Tage ({chosen}/{count})",
       "ask": "Eltern fragen",
       "askHint": "Deine Eltern bekommen eine Nachricht und geben frei. Dein Platz wird 48 Stunden reserviert.",
       "askHintApproval": "Zuerst geben deine Eltern frei, dann bestätigt der Verein deinen Platz.",
@@ -17069,7 +17070,8 @@
       "holdUntil": "Platz reserviert bis {date}",
       "cancel": "Zurückziehen",
       "cancelFor": "Anfrage für {title} zurückziehen",
-      "cancelled": "Anfrage zurückgezogen."
+      "cancelled": "Anfrage zurückgezogen.",
+      "parentNote": "Nachricht von deinen Eltern: {note}"
     },
     "status": {
       "awaiting_guardian": "Wartet auf deine Eltern",

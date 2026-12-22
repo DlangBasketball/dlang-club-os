@@ -28,6 +28,25 @@ export function dayKeyDate(key: string): Date {
   return new Date(`${key}T12:00:00Z`);
 }
 
+/**
+ * Camp days a player can pick (YYYY-MM-DD): the weekdays (Mon-Fri) from
+ * `startsOn` to `endsOn`, the same rule as the database (isodow < 6).
+ */
+export function campWeekdays(startsOn: string, endsOn: string): string[] {
+  const out: string[] = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn)) return out;
+  for (let k = startsOn, i = 0; k <= endsOn && i < 70; k = addDayKey(k, 1), i++) {
+    const wd = dayKeyDate(k).getUTCDay();
+    if (wd !== 0 && wd !== 6) out.push(k);
+  }
+  return out;
+}
+
+/** A day-pick option (fewer days than the camp's weekdays): the player must choose `daysCount` days. */
+export function needsDayPick(daysCount: number | null | undefined, weekdays: number): boolean {
+  return typeof daysCount === "number" && daysCount > 0 && daysCount < weekdays;
+}
+
 export type ChipTone = "success" | "warning" | "danger" | "neutral" | "accent";
 
 /** i18n key (under playerPortal.status.*) and badge tone for a request status. */
@@ -96,9 +115,14 @@ export function playerHiddenHrefs(portalOn: boolean, account: Pick<PlayerAccount
   return hidden;
 }
 
-/** What the camp / PT buttons do for this player. */
-export function bookingMode(account: Pick<PlayerAccountFlags, "isAdult" | "requestsAllowed">): "book" | "ask" | "none" {
-  if (account.isAdult) return "book";
+/**
+ * What the camp / PT buttons do for this player. 18+ books in the parent
+ * app's "Myself" flow, which only a login with the parent app (a family
+ * member) can open; an 18+ player login without it asks the family instead
+ * (billing stays with the family, spec Q5), never a dead link.
+ */
+export function bookingMode(account: Pick<PlayerAccountFlags, "isAdult" | "requestsAllowed">, parentApp: boolean): "book" | "ask" | "none" {
+  if (account.isAdult && parentApp) return "book";
   return account.requestsAllowed ? "ask" : "none";
 }
 
