@@ -77,7 +77,7 @@ const managed = sql(`select distinct u.id from auth.users u
       or u.raw_user_meta_data->>'full_name' in ('Zoe Q', 'Lina Q', 'Tom Q', 'Max Q'))`).split("\n").filter(Boolean);
 
 if (MODE === "seed") for (const e of QA_USERS) await ensureUser(e);
-process.stdout.write(psql(["-v", `mode=${MODE}`, "-v", `requests=${process.env.SEED_REQUESTS ?? "both"}`, "-f", path.join(ROOT, "scripts/e2e/seed-player-portal.sql")]));
+process.stdout.write(psql(["-v", "local_ok=1", "-v", `mode=${MODE}`, "-v", `requests=${process.env.SEED_REQUESTS ?? "both"}`, "-f", path.join(ROOT, "scripts/e2e/seed-player-portal.sql")]));
 for (const id of managed) await deleteUser(id);
 if (MODE === "undo") {
   for (const e of QA_USERS) {

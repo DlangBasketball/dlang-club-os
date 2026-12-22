@@ -80,7 +80,10 @@ export async function adminInvitePlayer(input: { athleteId: string; email: strin
  * Confirm approval on behalf of a NAMED guardian (pending account, unconfirmed
  * window, or a restore after a revoke). Recorded as an assisted consent in the
  * guardian's name (recorded_by = this admin). Every guardian is then told,
- * with a one-click pause link (outbox; the messaging cron retries).
+ * with a one-click pause link. The notice is sent right after this response
+ * (deliverAssistedNotices); the database outbox keeps the row unsent until
+ * every guardian got it, and the 5-minute messaging cron retries it when its
+ * lease lapses (see src/lib/player/notice.ts).
  */
 export async function adminAssistedApprove(input: unknown): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus; kind: "approve" | "restore" | null }>> {
   const { me, t, denied } = await adminSession();

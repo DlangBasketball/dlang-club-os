@@ -17070,7 +17070,9 @@
         "empty": "Ningún acceso de jugador coincide.",
         "error": "No se pudo cargar la lista.",
         "open": "Abrir"
-      }
+      },
+      "restoreRevokerLeft": "El tutor que desactivó esta cuenta ya no está vinculado a esta familia. La cuenta sigue desactivada: no se puede reactivar desde la aplicación. Contacta con el equipo de la plataforma si hay que resolverlo.",
+      "guardianTooNew": "Un tutor añadido en las últimas 24 horas todavía no puede ser indicado."
     }
   },
   "playerPortal": {
@@ -17321,7 +17323,8 @@
       "RESTORE_GUARDIAN_ONLY": "Solo el tutor que desactivó esta cuenta puede indicarse para reactivarla.",
       "RESTORE_REQUIRED": "Esta cuenta está desactivada. Reactívala primero con la confirmación de un tutor.",
       "DATE_IN_FUTURE": "La fecha no puede ser futura.",
-      "NO_LOGIN": "Este jugador aún no tiene acceso. Crea uno primero."
+      "NO_LOGIN": "Este jugador aún no tiene acceso. Crea uno primero.",
+      "GUARDIAN_TOO_NEW": "Este tutor se unió a la familia hace menos de 24 horas. Inténtalo de nuevo cuando hayan pasado 24 horas."
     }
   }
 }

@@ -43,6 +43,8 @@ export type PlayerRpc =
   | "player_account_admin_view"
   | "player_accounts_admin_list"
   | "player_assisted_notices_due"
+  // revoke protection, notice lease (109870)
+  | "player_assisted_notice_settle"
   // requests (109810)
   | "player_request_camp"
   | "player_request_training"

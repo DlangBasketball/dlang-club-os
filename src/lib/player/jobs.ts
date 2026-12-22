@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ATTACHMENT_BUCKET } from "@/lib/messaging/validation";
 import { playerAdminDb } from "./db";
 import { deleteManagedLogin, noticeAccountAssisted, noticeAccountCreated } from "./server";
+import { deliverClaimedNotices, parseClaimedNotices } from "./notice";
 
 /**
  * Player portal daily job (service role; /api/player/cron). Each RPC is
@@ -37,27 +38,35 @@ export async function notifyNewAccounts(limit = 200): Promise<number> {
   return n;
 }
 
-const CHANNELS = ["in_person", "phone", "email", "paper_form"] as const;
-type Channel = (typeof CHANNELS)[number];
-
 /**
  * Admin-assisted approvals -> every guardian (safeguard notice with a pause
- * link). The database outbox (player_account_assisted_consents.notice_sent_at)
- * is claimed once per row; run right after the approval and by the 5-minute
- * messaging cron, so a failed send in the request is picked up later.
+ * link). Outbox: player_account_assisted_consents. A row is claimed with a
+ * lease (notice_claimed_at) and marked sent (player_assisted_notice_settle)
+ * only when every guardian got the notice with their own pause link;
+ * otherwise the lease lapses and the row is retried with back-off (15 min,
+ * then as long as it has waited; up to 14 days). Run right after the approval
+ * and by the 5-minute messaging cron. Returns the number of rows marked sent.
  */
 export async function deliverAssistedNotices(limit = 100): Promise<number> {
-  const { data, error } = await playerAdminDb().rpc("player_assisted_notices_due", { p_limit: limit });
+  const db = playerAdminDb();
+  const { data, error } = await db.rpc("player_assisted_notices_due", { p_limit: limit });
   if (error) {
     logError("player.jobs.assisted", error);
     return 0;
   }
-  let n = 0;
-  for (const r of (data ?? []) as J[]) {
-    const channel: Channel = CHANNELS.includes(r.channel as Channel) ? (r.channel as Channel) : "in_person";
-    n += await noticeAccountAssisted(String(r.org_id), String(r.athlete_id), String(r.guardian_name ?? ""), channel);
-  }
-  return n;
+  return deliverClaimedNotices(
+    parseClaimedNotices(data),
+    (r) => noticeAccountAssisted(r.orgId, r.athleteId, r.guardianName, r.channel),
+    async (r, sent) => {
+      if (!sent) {
+        logError("player.jobs.assisted.retry", `notice ${r.id} incomplete; retried when the lease lapses`);
+        return false;
+      }
+      const { data: ok, error: sErr } = await db.rpc("player_assisted_notice_settle", { p_id: r.id, p_claimed_at: r.claimedAt, p_sent: true });
+      if (sErr) logError("player.jobs.assisted.settle", sErr);
+      return ok === true;
+    },
+  );
 }
 
 export async function runPlayerPortalJobs(): Promise<PlayerJobResult> {

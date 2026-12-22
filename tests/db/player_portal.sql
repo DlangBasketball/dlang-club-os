@@ -134,6 +134,9 @@ insert into public.families (id, org_id, name, contact_email) values
   ('10000000-0000-0000-0000-00000000aa61', '10000000-0000-0000-0000-000000000002', 'Synthetic B Family', 'pp-guardian-b@example.test');
 insert into public.family_members (family_id, profile_id, relation, is_primary) values
   ('10000000-0000-0000-0000-00000000aa61', '10000000-0000-0000-0000-00000000aa92', 'guardian', true);
+-- 20250420109870 (N1): an assisted approval names only a guardian of 24 h+;
+-- the fixture guardians are established ones.
+update public.family_members set created_at = now() - interval '3 days';
 insert into public.athletes (id, org_id, family_id, first_name, last_name, dob, gender, status) values
   ('00000000-0000-0000-0000-00000000aa51', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000061', 'Noa', 'Synthetic', current_date - interval '14 years 2 months', 'female', 'active'),
   ('00000000-0000-0000-0000-00000000aa52', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000061', 'Lea', 'Synthetic', current_date - interval '9 years 2 months', 'female', 'active'),

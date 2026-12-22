@@ -62,6 +62,8 @@ export const PLAYER_PORTAL_ERROR_CODES = [
   "GUARDIAN_REQUIRED",
   /** The named person is not a guardian of this athlete. */
   "GUARDIAN_MISMATCH",
+  /** The named guardian joined the family less than 24 hours ago (migration 20250420109870). */
+  "GUARDIAN_TOO_NEW",
   /** Restore after a guardian's revoke: only that guardian can be named. */
   "RESTORE_GUARDIAN_ONLY",
   /** The account is turned off: restore it (assisted form) before a new set-up. */

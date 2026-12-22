@@ -25,6 +25,8 @@ export type AdminGuardianOption = {
   /** Restore rule: may this guardian be named (only the revoking one after a guardian's revoke)? */
   canConfirm: boolean;
   isRevoker: boolean;
+  /** Joined the family less than 24 hours ago: cannot be named yet (migration 20250420109870). */
+  tooNew: boolean;
 };
 
 export type AdminPlayerAccountView = {
@@ -49,6 +51,8 @@ export type AdminPlayerAccountView = {
   /** Who turned it off: a guardian, staff, the family-contact e-mail link, or the system (unlink / expiry). */
   revokedBy: "guardian" | "staff" | "family_contact" | "system" | null;
   revokedByName: string | null;
+  /** False when the guardian (or contact address) that paused the account is no longer in the family: nobody can be named. */
+  revokerInFamily: boolean;
   restoreNeedsForm: boolean;
   guardians: AdminGuardianOption[];
   lastAssisted: {
@@ -151,12 +155,14 @@ export function mapAdminView(j: J): AdminPlayerAccountView {
     revokedAt: str(j.revoked_at),
     revokedBy: rb === "guardian" || rb === "staff" || rb === "family_contact" || rb === "system" ? rb : null,
     revokedByName: str(j.revoked_by_name),
+    revokerInFamily: j.revoker_in_family === undefined || j.revoker_in_family === null ? true : bool(j.revoker_in_family),
     restoreNeedsForm: bool(j.restore_needs_form),
     guardians: (Array.isArray(j.guardians) ? (j.guardians as J[]) : []).map((g) => ({
       profileId: String(g.profile_id ?? ""),
       name: str(g.name) ?? "",
       canConfirm: bool(g.can_confirm),
       isRevoker: bool(g.is_revoker),
+      tooNew: bool(g.too_new),
     })).filter((g) => g.profileId),
     lastAssisted: last ? {
       kind: last.kind === "restore" ? "restore" : "approve",

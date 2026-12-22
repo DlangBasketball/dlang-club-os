@@ -116,10 +116,14 @@ export function AdminPlayerAppPanel({ view: v, devices, today, t, f }: {
             )}
             {v.status === "revoked" && v.restoreNeedsForm && !v.guardianOnly && (
               <p className="text-sm text-text-secondary" data-testid="admin-player-restore-rule">
-                {!v.hasLogin ? t("playerAccess.admin.restoreNoLogin")
+                {!v.revokerInFamily && (v.revokedBy === "guardian" || v.revokedBy === "family_contact") ? t("playerAccess.admin.restoreRevokerLeft")
+                  : !v.hasLogin ? t("playerAccess.admin.restoreNoLogin")
                   : v.revokedBy === "guardian" ? t("playerAccess.admin.restoreRule", { name: revoker?.name ?? v.revokedByName ?? "" })
                   : v.revokedBy === "family_contact" ? t("playerAccess.admin.restoreRuleContact") : null}
               </p>
+            )}
+            {(v.status === "pending" || v.unconfirmed || v.status === "revoked") && v.hasLogin && v.guardians.some((g) => g.tooNew) && (
+              <p className="text-sm text-text-secondary" data-testid="admin-player-guardian-too-new">{t("playerAccess.admin.guardianTooNew")}</p>
             )}
             {(v.status === "pending" || v.unconfirmed || v.status === "revoked") && v.hasLogin && v.guardians.length === 0 && (
               <p className="text-sm text-warning">{t("playerAccess.admin.noGuardians")}</p>

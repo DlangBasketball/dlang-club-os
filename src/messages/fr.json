@@ -17070,7 +17070,9 @@
         "empty": "Aucun accès joueur ne correspond.",
         "error": "Impossible de charger la liste.",
         "open": "Ouvrir"
-      }
+      },
+      "restoreRevokerLeft": "Le responsable qui a désactivé ce compte n'est plus lié à cette famille. Le compte reste désactivé : il ne peut pas être réactivé depuis l'application. Contactez l'équipe de la plateforme s'il faut résoudre la situation.",
+      "guardianTooNew": "Un responsable ajouté depuis moins de 24 heures ne peut pas encore être désigné."
     }
   },
   "playerPortal": {
@@ -17321,7 +17323,8 @@
       "RESTORE_GUARDIAN_ONLY": "Seul le responsable qui a désactivé ce compte peut être indiqué pour le réactiver.",
       "RESTORE_REQUIRED": "Ce compte est désactivé. Réactivez-le d'abord avec la confirmation d'un responsable.",
       "DATE_IN_FUTURE": "La date ne peut pas être dans le futur.",
-      "NO_LOGIN": "Ce joueur n'a pas encore d'accès. Créez-en un d'abord."
+      "NO_LOGIN": "Ce joueur n'a pas encore d'accès. Créez-en un d'abord.",
+      "GUARDIAN_TOO_NEW": "Ce responsable a rejoint la famille il y a moins de 24 heures. Réessayez une fois ce délai passé."
     }
   }
 }

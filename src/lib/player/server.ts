@@ -23,6 +23,7 @@ import { intlLocaleFor } from "@/lib/i18n/config";
 import { clientIpFrom } from "@/lib/messaging/rate-limit";
 import { playerAdminDb, type RpcError } from "./db";
 import { playerErrorCode, type PlayerPortalErrorCode, type PlayerResult } from "./contract";
+import { assistedNoticeComplete } from "./notice";
 import { deviceHash, isManagedEmail, managedEmail } from "./validation";
 
 /**
@@ -145,8 +146,13 @@ async function guardianRows(orgId: string, athleteId: string): Promise<Recipient
     logError("playerPortal.recipients", error);
     return [];
   }
+  return dedupeRecipients((data ?? []) as RecipientRow[]);
+}
+
+/** One row per guardian (profile or address); undeliverable `.invalid` addresses dropped. */
+function dedupeRecipients(rows: RecipientRow[]): RecipientRow[] {
   const seen = new Set<string>();
-  return ((data ?? []) as RecipientRow[]).filter((r) => {
+  return rows.filter((r) => {
     const email = r.email && !r.email.toLowerCase().endsWith(".invalid") ? r.email.toLowerCase() : null;
     const key = r.profile_id ?? email ?? "";
     if (!key || seen.has(key) || (email && seen.has(email))) return false;
@@ -213,16 +219,43 @@ export async function noticeAccountApproved(orgId: string, athleteId: string, ap
 /**
  * After an admin-assisted approval: EVERY guardian (the confirming one too)
  * gets the safeguard notice with their own one-click pause (revoke) link.
+ *
+ * All or nothing (security review round 2, S1): the recipients are read and
+ * every pause token is issued BEFORE anything is sent; a failure there sends
+ * nothing (the notice is never sent without its pause link). Returns true only
+ * when every recipient got it: an e-mail that went out, or the in-app notice
+ * for a guardian without a deliverable address. The caller marks the outbox
+ * row sent only then; otherwise the row is retried.
  */
 export async function noticeAccountAssisted(
   orgId: string, athleteId: string, confirmedBy: string, channel: "in_person" | "phone" | "email" | "paper_form",
-): Promise<number> {
+): Promise<boolean> {
   try {
-    const a = await accountRecipients(orgId, athleteId, "revoke");
-    return (await notifyPlayerAccountAssisted({ orgId, athleteId, childFirstName: a.childFirstName, confirmedBy, channel, recipients: a.recipients })).length;
+    const { data, error } = await playerAdminDb().rpc("player_guardian_recipients", { p_org: orgId, p_athlete: athleteId });
+    if (error) {
+      logError("playerPortal.notice.assisted.recipients", error);
+      return false;
+    }
+    const rows = dedupeRecipients((data ?? []) as RecipientRow[]);
+    // Nobody to tell (no guardian with a login or address): nothing to retry.
+    if (rows.length === 0) return true;
+    const recipients: GuardianRecipient[] = [];
+    for (const r of rows) {
+      const t = newConsentToken();
+      const { error: tErr } = await playerAdminDb().rpc("player_account_issue_token", {
+        p_athlete: athleteId, p_org: orgId, p_kind: "revoke", p_token_hash: t.hash, p_recipient: r.profile_id,
+      });
+      if (tErr) {
+        logError("playerPortal.notice.assisted.token", tErr);
+        return false;
+      }
+      recipients.push({ profileId: r.profile_id, email: r.email, token: t.token, hasAccount: Boolean(r.profile_id) });
+    }
+    const results = await notifyPlayerAccountAssisted({ orgId, athleteId, childFirstName: rows[0]?.first_name ?? "", confirmedBy, channel, recipients });
+    return assistedNoticeComplete(recipients, results);
   } catch (e) {
     logError("playerPortal.notice.assisted", e);
-    return 0;
+    return false;
   }
 }
 

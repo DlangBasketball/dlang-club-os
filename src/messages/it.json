@@ -17070,7 +17070,9 @@
         "empty": "Nessun accesso giocatore corrisponde.",
         "error": "Impossibile caricare l'elenco.",
         "open": "Apri"
-      }
+      },
+      "restoreRevokerLeft": "Il genitore che ha disattivato questo account non è più collegato a questa famiglia. L'account resta disattivato: non può essere riattivato dall'app. Contatta il team della piattaforma se la situazione va risolta.",
+      "guardianTooNew": "Un genitore aggiunto nelle ultime 24 ore non può ancora essere indicato."
     }
   },
   "playerPortal": {
@@ -17321,7 +17323,8 @@
       "RESTORE_GUARDIAN_ONLY": "Solo il genitore o tutore che ha disattivato questo account può essere indicato per riattivarlo.",
       "RESTORE_REQUIRED": "Questo account è disattivato. Riattivalo prima con la conferma di un genitore o tutore.",
       "DATE_IN_FUTURE": "La data non può essere nel futuro.",
-      "NO_LOGIN": "Questo giocatore non ha ancora un accesso. Creane prima uno."
+      "NO_LOGIN": "Questo giocatore non ha ancora un accesso. Creane prima uno.",
+      "GUARDIAN_TOO_NEW": "Questo genitore si è unito alla famiglia meno di 24 ore fa. Riprova quando saranno trascorse 24 ore."
     }
   }
 }

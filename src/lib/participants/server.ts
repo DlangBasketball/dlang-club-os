@@ -13,6 +13,11 @@ export function splitFullName(full: string | null | undefined): { firstName: str
   return { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1] };
 }
 
+/** A player account waiting for a guardian (pending) or paused (revoked) is not a bookable "Myself". */
+export function selfAccountBlocked(status: string | null | undefined): boolean {
+  return status === "pending" || status === "revoked";
+}
+
 export type ParticipantChoices = { participants: ParticipantOption[]; self: SelfState };
 
 /**
@@ -39,8 +44,19 @@ export async function getParticipantChoices(me: { id: string; orgId: string; ful
       .eq("org_id", me.orgId).eq("player_profile_id", me.id).not("status", "in", HIDDEN_ATHLETE_STATUS_FILTER).maybeSingle();
     selfRow = (data as typeof selfRow) ?? null;
   }
+  // A player login that is pending a guardian's approval or paused (revoked)
+  // does not book for its own record (player portal; review round 2, N2).
+  let blockedSelfId: string | null = null;
+  if (selfRow) {
+    const { data: acct } = await createAdminClient().from("player_accounts" as never).select("status")
+      .eq("org_id", me.orgId).eq("athlete_id", selfRow.id).eq("profile_id", me.id).maybeSingle();
+    if (selfAccountBlocked((acct as { status?: string } | null)?.status)) {
+      blockedSelfId = selfRow.id;
+      selfRow = null;
+    }
+  }
   const participants: ParticipantOption[] = rows
-    .filter((k) => k.id !== selfRow?.id)
+    .filter((k) => k.id !== selfRow?.id && k.id !== blockedSelfId)
     .map((k) => ({ id: k.id, name: `${k.first_name} ${k.last_name}`, dob: k.dob, kind: "child" as const }));
   if (selfRow) participants.unshift({ id: selfRow.id, name: `${selfRow.first_name} ${selfRow.last_name}`, dob: selfRow.dob, kind: "self" });
   // "Someone else" participants this adult booked before (Workstream B): only
@@ -55,14 +71,14 @@ export async function getParticipantChoices(me: { id: string; orgId: string; ful
     const { data: linked } = await supabase.from("athletes").select("id,first_name,last_name,dob")
       .eq("org_id", me.orgId).in("id", linkRows.map((l) => l.athlete_id)).not("status", "in", HIDDEN_ATHLETE_STATUS_FILTER).order("first_name");
     for (const k of (linked ?? []) as { id: string; first_name: string; last_name: string; dob: string | null }[]) {
-      if (participants.some((p) => p.id === k.id)) continue;
+      if (k.id === blockedSelfId || participants.some((p) => p.id === k.id)) continue;
       participants.push({ id: k.id, name: `${k.first_name} ${k.last_name}`, dob: k.dob, kind: "linked",
         relation: linkRows.find((l) => l.athlete_id === k.id)?.relation ?? null });
     }
   }
   const { data: others } = await supabase.rpc("booker_participants" as never);
   for (const o of ((others ?? []) as { athlete_id: string; name: string; dob: string | null }[])) {
-    if (!participants.some((p) => p.id === o.athlete_id)) participants.push({ id: o.athlete_id, name: o.name, dob: o.dob, kind: "other" });
+    if (o.athlete_id !== blockedSelfId && !participants.some((p) => p.id === o.athlete_id)) participants.push({ id: o.athlete_id, name: o.name, dob: o.dob, kind: "other" });
   }
   const split = splitFullName(me.fullName);
   return {

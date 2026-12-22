@@ -17070,7 +17070,9 @@
         "empty": "No player logins match.",
         "error": "The list could not be loaded.",
         "open": "Open"
-      }
+      },
+      "restoreRevokerLeft": "The guardian who turned this account off is no longer linked to this family. The account stays off: it cannot be turned back on from the app. Contact the platform team if this must be resolved.",
+      "guardianTooNew": "A guardian added in the last 24 hours cannot be named yet."
     }
   },
   "playerPortal": {
@@ -17321,7 +17323,8 @@
       "RESTORE_GUARDIAN_ONLY": "Only the guardian who turned this account off can be named to restore it.",
       "RESTORE_REQUIRED": "This account is turned off. Restore it with a guardian's confirmation first.",
       "DATE_IN_FUTURE": "The date cannot be in the future.",
-      "NO_LOGIN": "This player has no login yet. Set one up first."
+      "NO_LOGIN": "This player has no login yet. Set one up first.",
+      "GUARDIAN_TOO_NEW": "This guardian joined the family less than 24 hours ago. Try again once 24 hours have passed."
     }
   }
 }

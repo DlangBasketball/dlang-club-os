@@ -124,6 +124,9 @@ insert into public.families (id, org_id, name, contact_email) values
   ('10000000-0000-0000-0000-00000000aa61', '10000000-0000-0000-0000-000000000002', 'Synthetic B Family', 'pp-guardian-b@example.test');
 insert into public.family_members (family_id, profile_id, relation, is_primary) values
   ('10000000-0000-0000-0000-00000000aa61', '10000000-0000-0000-0000-00000000aa92', 'guardian', true);
+-- 20250420109870 (N1): an assisted approval names only a guardian of 24 h+;
+-- the fixture guardians are established ones.
+update public.family_members set created_at = now() - interval '3 days';
 insert into public.athletes (id, org_id, family_id, first_name, last_name, dob, gender, status) values
   ('00000000-0000-0000-0000-00000000aa51', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000061', 'Noa', 'Synthetic', current_date - interval '14 years 2 months', 'female', 'active'),
   ('00000000-0000-0000-0000-00000000aa52', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000061', 'Lea', 'Synthetic', current_date - interval '9 years 2 months', 'female', 'active'),
@@ -313,8 +316,16 @@ begin
   perform pp.ok(pp.run(null, format('select public.ta_link_player(%L, %L, %L)::text', pp.get('A9'), pp.get('P3'), pp.get('ORGA')), 'svc') like 'ERR:%REVOKED_BY_OTHER%',
                 'B1: a re-link through any other path keeps the revoke');
   perform pp.ok(pp.status(pp.get('A9')) = 'revoked', 'B1: still revoked');
+  -- 20250420109870: an admin re-link carries the guardian's revoke forward;
+  -- only the assisted form naming guardian 2 restores it.
   r := pp.run(pp.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', pp.get('A9'), pp.get('P3')));
-  perform pp.ok(r like 'OK:%' and pp.status(pp.get('A9')) = 'pending', 'B1: an admin may restore (re-link -> pending, needs a guardian)');
+  perform pp.ok(r like 'OK:%' and (select status = 'revoked' and revoked_by = pp.get('G2') and revoked_by_guardian and profile_id = pp.get('P3')
+                                     from public.player_accounts where athlete_id = pp.get('A9')),
+                'B1: an admin re-link keeps guardian 2''s revoke (new login attached, still revoked)');
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('A9'), pp.get('CARLA'))) like 'ERR:%RESTORE_GUARDIAN_ONLY%',
+                'B1: after the re-link, naming Carla is still refused');
+  perform pp.ok(pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('A9'), pp.get('G2'))))->>'status' = 'active',
+                'B1: the assisted form naming guardian 2 restores it');
 end $$;
 rollback;
 
@@ -373,6 +384,8 @@ begin;
 do $$
 declare r text;
 begin
+  -- 20250420109870: the contact address that got the link is stored at revoke time.
+  update public.families set contact_email = 'carla.lopes@gmail.com' where id = '00000000-0000-0000-0000-000000000061';
   perform pp.run(pp.get('CARLA'), format('select public.player_account_approve(%L)::text', pp.get('MATEO')));
   perform pp.run(null, format('select public.player_account_issue_token(%L,%L,''revoke'',%L,null)::text', pp.get('MATEO'), pp.get('ORGA'), pp.hash('s1-contact')), 'svc');
   r := pp.run(null, format('select public.player_account_revoke_view(%L)::text', pp.hash('s1-contact')));
@@ -398,7 +411,6 @@ begin
   perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))) like 'ERR:%ASSISTED_FORM_REQUIRED%'
                 and pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('MATEO'), pp.get('G2'))) like 'ERR:%RESTORE_GUARDIAN_ONLY%',
                 'S1: an admin cannot restore without naming the contact guardian');
-  update public.families set contact_email = 'carla.lopes@gmail.com' where id = '00000000-0000-0000-0000-000000000061';
   perform pp.ok(pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('MATEO'), pp.get('CARLA'))))->>'status' = 'active',
                 'S1: an admin can restore with the assisted form naming the contact guardian');
   -- A typed reason can never take a reserved (non-protective) value.

@@ -109,7 +109,15 @@ const baseView: AdminPlayerAccountView = mapAdminView({
 describe("admin panel view", () => {
   it("whitelists fields (no contact data passes through)", () => {
     expect(JSON.stringify(baseView)).not.toContain("leak@example.test");
-    expect(baseView.guardians).toEqual([{ profileId: GUARDIAN, name: "Synthetic Guardian", canConfirm: true, isRevoker: false }]);
+    expect(baseView.guardians).toEqual([{ profileId: GUARDIAN, name: "Synthetic Guardian", canConfirm: true, isRevoker: false, tooNew: false }]);
+  });
+  it("maps the revoker-left flag and too-new guardians (109870)", () => {
+    expect(baseView.revokerInFamily).toBe(true);
+    const v = mapAdminView({ feature_on: true, athlete_id: ATHLETE, status: "revoked", has_login: true, revoked_by: "guardian", revoker_in_family: false,
+      guardians: [{ profile_id: GUARDIAN, name: "G", can_confirm: false, is_revoker: false, too_new: true }] });
+    expect(v.revokerInFamily).toBe(false);
+    expect(v.guardians[0].tooNew).toBe(true);
+    expect(adminPanelActions(v).assist).toBe(false);
   });
   it("offers the assisted form for a pending account with a guardian", () => {
     expect(adminPanelActions(baseView)).toEqual({ setup: false, assist: true, assistKind: "approve" });

@@ -22,6 +22,37 @@
 -- and player_portal_enabled (kept "true" as the brief requires).
 
 \set ON_ERROR_STOP on
+-- ---------------------------------------------------------------------------
+-- Production guard (security review round 2, S2): this file writes to the
+-- DLang org id, so it refuses to run unless
+--   1. psql was given -v local_ok=1 (the .mjs driver passes it), AND
+--   2. the server is local: inet_server_addr() is null (unix socket) or
+--      loopback, or the docker bridge of the local Supabase stack (server in
+--      172.16.0.0/12 reached from its x.x.0.1 gateway) AND the database holds
+--      the synthetic local-stack marker user admin@dlang.test.
+-- A hosted database fails 2 even with local_ok set.
+-- ---------------------------------------------------------------------------
+\if :{?local_ok}
+\else
+  \set local_ok 0
+\endif
+select set_config('seed.local_ok', :'local_ok', false);
+do $guard$
+declare s inet := inet_server_addr(); c inet := inet_client_addr();
+begin
+  if current_setting('seed.local_ok', true) is distinct from '1' then
+    raise exception 'seed-player-portal.sql refused: pass -v local_ok=1 (local stack only)';
+  end if;
+  if s is null or host(s)::inet <<= '127.0.0.0/8'::inet or host(s)::inet = '::1'::inet then return; end if;
+  if host(s)::inet <<= '172.16.0.0/12'::inet and c is not null
+     and host(c)::inet = (host(set_masklen(s, 16)::cidr)::inet + 1)
+     and to_regclass('auth.users') is not null
+     and exists (select 1 from auth.users where email = 'admin@dlang.test') then
+    return;
+  end if;
+  raise exception 'seed-player-portal.sql refused: % is not a local server', host(s);
+end $guard$;
+
 \if :{?mode}
 \else
   \set mode seed
