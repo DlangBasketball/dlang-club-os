@@ -1,6 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { hasFeature } from "@/lib/upgrades/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import * as data from "@/lib/player/data";
 import type * as C from "@/lib/player/contract";
 import { PLAYER_PORTAL_DEFAULTS } from "@/lib/player/contract";
@@ -22,17 +24,26 @@ async function safe<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
   }
 }
 
-/** The `player_portal` flag for the signed-in user's club. Off: the parent app is unchanged. */
-export async function playerPortalOn(): Promise<boolean> {
+/**
+ * Portal live for the signed-in user's club: the `player_portal` feature AND
+ * the club switch `player_portal_enabled` (same rule as public.player_portal_on).
+ * Off: the parent app is unchanged. Cached per request by React.
+ */
+export const playerPortalOn = cache(async (): Promise<boolean> => {
   if (isPlayerAccessMock()) return true;
   const me = await getSessionUser();
   if (!me?.orgId) return false;
   try {
-    return await hasFeature(me.orgId, "player_portal");
+    if (!(await hasFeature(me.orgId, "player_portal"))) return false;
+    // Second key (stream A, public.player_portal_on): the club's own switch,
+    // default off. Service read filtered by the session's org only.
+    const { data } = await createAdminClient().from("app_settings").select("settings").eq("org_id", me.orgId).maybeSingle();
+    const settings = (data as { settings?: Record<string, unknown> | null } | null)?.settings ?? null;
+    return String(settings?.player_portal_enabled ?? "").toLowerCase() === "true";
   } catch {
     return false;
   }
-}
+});
 
 /** One row per child of the signed-in guardian (empty when the flag is off). */
 export async function loadGuardianAccounts(): Promise<Loaded<C.GuardianPlayerAccount[]>> {

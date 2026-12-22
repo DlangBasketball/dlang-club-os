@@ -16877,7 +16877,10 @@
       "belowFloor": "The approval age cannot be lower than {floor} in your region.",
       "aboveCeiling": "The approval age cannot be higher than 18.",
       "quietInvalid": "Enter two different times (HH:MM).",
-      "retentionInvalid": "Enter a number of months between 12 and 120."
+      "retentionInvalid": "Enter a number of months between 12 and 120.",
+      "switchTitle": "Player app switch",
+      "portalEnabled": "Turn on the player app for this club",
+      "portalEnabledHint": "Nothing changes for families until this is on. Then guardians can set up phones and approve accounts."
     },
     "email": {
       "allows": "The player account shows the schedule and RSVPs, lets your child ask for camps and training (you approve and pay) and talk with coaches. It shows no prices, payments, medical or contact data.",

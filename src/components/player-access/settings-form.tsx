@@ -27,7 +27,7 @@ function Toggle({ id, label, hint, checked, onChange, disabled }: { id: string; 
  * channels, quiet hours for minors and message retention. Finance can read
  * but not save (`canEdit`); the server checks the admin role again.
  */
-export function PlayerAppSettingsForm({ initial, floor, canEdit }: { initial: SettingsDraft; floor: number; canEdit: boolean }) {
+export function PlayerAppSettingsForm({ initial, floor, canEdit, featureEnabled }: { initial: SettingsDraft; floor: number; canEdit: boolean; featureEnabled: boolean }) {
   const t = useT();
   const router = useRouter();
   const [d, setD] = React.useState<SettingsDraft>(initial);
@@ -49,6 +49,11 @@ export function PlayerAppSettingsForm({ initial, floor, canEdit }: { initial: Se
 
   return (
     <form onSubmit={(e) => void save(e)} className="max-w-2xl space-y-4" noValidate data-testid="player-app-settings">
+      <SectionCard title={t("playerAccess.settings.switchTitle")}>
+        <Toggle id={`${id}-on`} label={t("playerAccess.settings.portalEnabled")} hint={featureEnabled ? t("playerAccess.settings.portalEnabledHint") : t("playerAccess.settings.featureOff")}
+          checked={d.portalEnabled} onChange={(v) => set("portalEnabled", v)} disabled={!canEdit} />
+      </SectionCard>
+
       <SectionCard title={t("playerAccess.settings.accountsTitle")}>
         <Label htmlFor={`${id}-age`}>{t("playerAccess.settings.approvalAge")}</Label>
         <Input id={`${id}-age`} type="number" inputMode="numeric" min={Math.max(0, floor)} max={18} className="w-28" disabled={!canEdit}

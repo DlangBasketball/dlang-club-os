@@ -16877,7 +16877,10 @@
       "belowFloor": "Das Freigabealter darf in Ihrer Region nicht unter {floor} liegen.",
       "aboveCeiling": "Das Freigabealter darf nicht über 18 liegen.",
       "quietInvalid": "Geben Sie zwei verschiedene Uhrzeiten ein (HH:MM).",
-      "retentionInvalid": "Geben Sie eine Anzahl Monate zwischen 12 und 120 ein."
+      "retentionInvalid": "Geben Sie eine Anzahl Monate zwischen 12 und 120 ein.",
+      "switchTitle": "Spieler-App einschalten",
+      "portalEnabled": "Spieler-App für diesen Verein einschalten",
+      "portalEnabledHint": "Für die Familien ändert sich nichts, bis dies eingeschaltet ist. Danach können Eltern Handys einrichten und Konten freigeben."
     },
     "email": {
       "allows": "Das Spielerkonto zeigt Termine und Zu- oder Absagen, lässt Ihr Kind Camps und Trainings anfragen (Sie geben frei und bezahlen) und mit den Trainern schreiben. Es zeigt keine Preise, Zahlungen, medizinischen Daten oder Kontaktdaten.",

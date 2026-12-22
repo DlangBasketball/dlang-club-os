@@ -35,7 +35,9 @@ export default async function PlayerAppSettingsPage() {
       <PlayerAppSettingsForm
         floor={floor}
         canEdit={me.roles.includes("admin")}
+        featureEnabled={s?.featureEnabled ?? false}
         initial={{
+          portalEnabled: s?.portalEnabled ?? PLAYER_PORTAL_DEFAULTS.portalEnabled,
           approvalAge: s?.approvalAge ?? PLAYER_PORTAL_DEFAULTS.approvalAge,
           requestsEnabled: s?.requestsEnabled ?? PLAYER_PORTAL_DEFAULTS.requestsEnabled,
           messagingEnabled: s?.messagingEnabled ?? PLAYER_PORTAL_DEFAULTS.messagingEnabled,

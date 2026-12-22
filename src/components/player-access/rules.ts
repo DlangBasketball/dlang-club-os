@@ -46,6 +46,7 @@ export function requestTotal(r: GuardianRequest): { amount: number; currency: st
 }
 
 export type SettingsDraft = {
+  portalEnabled: boolean;
   approvalAge: number;
   requestsEnabled: boolean;
   messagingEnabled: boolean;

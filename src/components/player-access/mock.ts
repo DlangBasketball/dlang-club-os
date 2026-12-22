@@ -99,7 +99,7 @@ export async function mockTokenView(token: string): Promise<C.PlayerAccountToken
 }
 
 export async function mockSettings(): Promise<C.PlayerPortalSettings> {
-  return (await mockStore()).settings ?? { featureEnabled: true, approvalAgeFloor: 0, ...PLAYER_PORTAL_DEFAULTS };
+  return (await mockStore()).settings ?? { featureEnabled: true, approvalAgeFloor: 0, ...PLAYER_PORTAL_DEFAULTS, portalEnabled: true };
 }
 
 export function mockPairCode(): C.PairingCode {

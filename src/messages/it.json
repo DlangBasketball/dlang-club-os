@@ -16877,7 +16877,10 @@
       "belowFloor": "Nella tua regione l'età di approvazione non può essere inferiore a {floor}.",
       "aboveCeiling": "L'età di approvazione non può superare 18 anni.",
       "quietInvalid": "Inserisci due orari diversi (HH:MM).",
-      "retentionInvalid": "Inserisci un numero di mesi tra 12 e 120."
+      "retentionInvalid": "Inserisci un numero di mesi tra 12 e 120.",
+      "switchTitle": "Attivazione dell'app giocatore",
+      "portalEnabled": "Attiva l'app giocatore per questo club",
+      "portalEnabledHint": "Per le famiglie non cambia nulla finché non è attiva. Poi i genitori possono configurare i telefoni e approvare gli account."
     },
     "email": {
       "allows": "L'account giocatore mostra orari e presenze, permette a tuo figlio di chiedere camp e allenamenti (tu approvi e paghi) e di scrivere agli allenatori. Non mostra prezzi, pagamenti, dati medici o di contatto.",

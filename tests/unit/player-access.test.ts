@@ -94,7 +94,7 @@ describe("requests inbox rules", () => {
 });
 
 describe("admin settings validation", () => {
-  const ok = { approvalAge: 12, requestsEnabled: true, messagingEnabled: true, repliesInChannels: true, quietStart: "21:00", quietEnd: "07:00", retentionMonths: 24 };
+  const ok = { portalEnabled: true, approvalAge: 12, requestsEnabled: true, messagingEnabled: true, repliesInChannels: true, quietStart: "21:00", quietEnd: "07:00", retentionMonths: 24 };
   it("accepts the founder defaults", () => expect(settingsIssues(ok, 0)).toEqual([]));
   it("enforces the US / EU floor and the 18 ceiling", () => {
     expect(settingsIssues(ok, 13)).toEqual(["belowFloor"]);
