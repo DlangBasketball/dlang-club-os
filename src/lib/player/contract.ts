@@ -160,8 +160,8 @@ export type PlayerCampOffer = {
   /** Age group matching the player (null: the camp has no age groups). */
   ageGroupId: string | null;
   ageGroupLabel: string | null;
-  /** Bookable options (labels only). */
-  options: { id: string; label: string }[];
+  /** Bookable options (labels only). `daysCount` < camp length: the player picks `days` (YYYY-MM-DD). */
+  options: { id: string; label: string; daysCount: number }[];
   /** "ok" | "approval" (admins decide after the guardian) | "full". */
   availability: "ok" | "approval" | "full";
   /** An open request / registration exists for this edition. */
@@ -372,7 +372,14 @@ export type PlayerDevice = {
 // Admin settings (S8)
 // ---------------------------------------------------------------------------
 export type PlayerPortalSettings = {
+  /** The `player_portal` feature is in the club's plan / grants (read-only). */
   featureEnabled: boolean;
+  /**
+   * The club's own switch (default OFF). The portal is live only when the
+   * feature AND this switch are on: a club with every feature granted still
+   * behaves exactly as before until an admin turns this on.
+   */
+  portalEnabled: boolean;
   /** Effective age (after floor clamp). */
   approvalAge: number;
   /** Lowest value the club may set (US 13, EU member-state age, else 0). */
@@ -388,8 +395,15 @@ export type PlayerPortalSettings = {
 };
 export type PlayerPortalSettingsInput = Omit<PlayerPortalSettings, "featureEnabled" | "approvalAgeFloor">;
 
+/** Player app message routes (the player side of the board). */
+export const PLAYER_MESSAGES_BASE = "/player/messages";
+export function playerThreadPath(conversationId: string): string {
+  return `${PLAYER_MESSAGES_BASE}/${conversationId}`;
+}
+
 /** Founder defaults (spec §14). */
 export const PLAYER_PORTAL_DEFAULTS = {
+  portalEnabled: false,
   approvalAge: 12,
   requestsEnabled: true,
   messagingEnabled: true,
