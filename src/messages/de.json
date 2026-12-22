@@ -572,8 +572,11 @@
     "checkoutErrors": {
       "NOTHING_DUE": "Auf dieser Rechnung ist nichts mehr offen.",
       "PAYMENT_IN_PROGRESS": "Eine Zahlung für diese Rechnung wurde soeben abgeschlossen und wird verbucht. Bitte warten Sie einige Minuten, bevor Sie erneut bezahlen.",
-      "CONNECT_REQUIRED": "Online-Zahlungen sind für diesen Verein noch nicht eingerichtet. Bitte nutzen Sie die Bankverbindung oder kontaktieren Sie den Verein."
-    }
+      "CONNECT_REQUIRED": "Online-Zahlungen sind für diesen Verein noch nicht eingerichtet. Bitte nutzen Sie die Bankverbindung oder kontaktieren Sie den Verein.",
+      "ENTITY_OFFLINE_ONLY": "Diese Rechnung kann nur per Banküberweisung oder QR-Rechnung bezahlt werden. Karte und TWINT sind dafür nicht verfügbar."
+    },
+    "bankOnly": "Bitte bezahlen Sie diese Rechnung per Banküberweisung an {creditor} mit der untenstehenden Referenz. Karte und TWINT sind dafür nicht verfügbar.",
+    "bankOnlyQr": "Bitte bezahlen Sie diese Rechnung per Banküberweisung oder mit der QR-Rechnung an {creditor}: Scannen Sie den QR-Code in Ihrer Banking-App oder verwenden Sie Konto und Referenz unten. Karte und TWINT sind dafür nicht verfügbar."
   },
   "booking": {
     "title": "Buchungen",
@@ -2971,7 +2974,8 @@
       "payouts": "Trainerlohn",
       "reports": "Finanzberichte",
       "lists": "Kategorien & Lieferanten",
-      "toInvoice": "Zu fakturieren"
+      "toInvoice": "Zu fakturieren",
+      "entities": "Nach Stelle"
     },
     "filters": {
       "from": "Von",
@@ -3252,6 +3256,25 @@
       "player": "Spieler",
       "entries": "Buchungen",
       "amount": "Gesponsert"
+    },
+    "entities": {
+      "title": "Finanzen nach Rechtsträger",
+      "description": "Fakturiert, eingenommen und noch offen pro ausstellender Stelle im gewählten Zeitraum.",
+      "tableTitle": "Pro Stelle und Währung",
+      "tableSubtitle": "Im Zeitraum ausgestellte Rechnungen; im Zeitraum datierte Zahlungen und Rückerstattungen.",
+      "empty": "Nichts in diesem Zeitraum.",
+      "entity": "Stelle",
+      "online": "Karte & TWINT",
+      "bankOnly": "Überweisung / QR-Rechnung",
+      "onlineColumn": "Karte & TWINT",
+      "invoices": "Rechnungen",
+      "invoiced": "Fakturiert",
+      "adjusted": "Gut- / Lastschriften",
+      "collected": "Eingenommen",
+      "refunded": "Erstattet",
+      "open": "Offen",
+      "totalsTitle": "Total Club",
+      "footnote": "Offen = heute noch geschuldet auf den im Zeitraum ausgestellten Rechnungen. Das Club-Total ist die Summe aller Stellen."
     }
   },
   "development": {
@@ -7901,7 +7924,11 @@
         "subject": "Letzte Mahnung: Rechnung {invoice}",
         "intro": "Trotz unserer Mahnungen ist die Rechnung {invoice} (fällig am {date}) noch unbezahlt. Bitte bezahlen Sie {amount} innert 10 Tagen.",
         "warning": "Erhalten wir die Zahlung nicht, übergibt der Verein die Forderung dem Inkasso. Bitte melden Sie sich, wenn Sie einen Ratenplan benötigen."
-      }
+      },
+      "howToPay": "So bezahlen Sie",
+      "payOnline": "Mit Karte oder TWINT über den Button unten oder per Banküberweisung.",
+      "payBank": "Per Banküberweisung oder QR-Rechnung an {creditor}, IBAN {iban}, Referenz {reference}.",
+      "payContact": "Bitte kontaktieren Sie den Club für die Zahlungsangaben."
     },
     "errors": {
       "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
@@ -11144,6 +11171,14 @@
         "phone": "Telefon",
         "isDefault": "Standardeinheit",
         "isActive": "Aktiv"
+      },
+      "online": {
+        "on": "Karte & TWINT",
+        "off": "Nur Überweisung / QR-Rechnung",
+        "turnOn": "Karte & TWINT annehmen",
+        "turnOff": "Nur Überweisung / QR-Rechnung",
+        "hint": "Karte und TWINT landen auf dem einzigen Stripe-Konto des Clubs, daher darf nur die Stelle, der dieses Konto gehört, sie annehmen. Rechnungen aller anderen Stellen werden per Überweisung oder QR-Rechnung auf deren eigene IBAN bezahlt.",
+        "notConnected": "Es ist noch kein Stripe-Konto verbunden: Alle Rechnungen werden per Überweisung oder QR-Rechnung bezahlt."
       }
     },
     "seasons": {
@@ -11244,7 +11279,8 @@
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
       "invalid": "Bitte prüfe die eingegebenen Werte.",
       "QR_IBAN_NOT_QR": "Das ist eine normale IBAN, keine QR-IBAN (eine QR-IBAN hat eine Institutskennung von 30000 bis 31999). Tragen Sie sie im Feld IBAN ein und lassen Sie QR-IBAN leer.",
-      "PLACEHOLDER_PAYMENT_DATA": "Beispiel- oder Platzhalterangaben (Beispiel-IBAN, +41 00 000 00 00, Namen mit „Demo“) können nicht gespeichert werden. Geben Sie die echten Angaben des Vereins ein oder lassen Sie das Feld leer."
+      "PLACEHOLDER_PAYMENT_DATA": "Beispiel- oder Platzhalterangaben (Beispiel-IBAN, +41 00 000 00 00, Namen mit „Demo“) können nicht gespeichert werden. Geben Sie die echten Angaben des Vereins ein oder lassen Sie das Feld leer.",
+      "ONLINE_ENTITY_EXISTS": "Eine andere Rechnungsstelle nimmt bereits Karte und TWINT an. Schalten Sie diese zuerst aus: Das Stripe-Konto des Clubs gehört nur einer Stelle."
     },
     "invoiceForm": {
       "title": "Neue Rechnung",
@@ -12615,7 +12651,8 @@
         "POSSIBLE_DUPLICATE": "Mögliches Doppelprofil",
         "POSSIBLE_SELF_LINK": "Mögliches eigenes Konto",
         "NO_GUARDIAN_LOGIN": "Noch kein Eltern-Login",
-        "MEDICAL_UPDATE_SUBMITTED": "Neue medizinische Angaben eingereicht"
+        "MEDICAL_UPDATE_SUBMITTED": "Neue medizinische Angaben eingereicht",
+        "PAYMENT_ENTITY_MISMATCH": "Kartenzahlung auf einer Rechnung nur für Überweisung"
       },
       "hints": {
         "ATHLETE_WITHOUT_GUARDIAN": "Absenzmeldungen zu diesem Spieler erreichen niemanden. Ergänzen Sie die Familie um eine erziehungsberechtigte Person mit aktivem Login.",
@@ -12639,7 +12676,8 @@
         "POSSIBLE_DUPLICATE": "Eine Familie hat ein Profil mit gleichem Namen und Geburtsdatum wie ein bestehendes angelegt. Zusammenführen oder beide behalten.",
         "POSSIBLE_SELF_LINK": "Ein erwachsener Spieler, dessen Familien-E-Mail und Name zu einem Konto passen. Verknüpfung bestätigen oder verwerfen.",
         "NO_GUARDIAN_LOGIN": "Vom Verein ohne Eltern-Login erfasst. Das ist in Ordnung; laden Sie einen Elternteil ein, damit die Familie Buchungen und Rechnungen sieht.",
-        "MEDICAL_UPDATE_SUBMITTED": "Ein Elternteil hat in einem öffentlichen Formular für ein bestehendes Kind Allergien, Erkrankungen, medizinische Hinweise oder einen Notfallkontakt angegeben. Die gespeicherten medizinischen Daten wurden nicht geändert. Öffnen Sie die medizinischen Daten, übernehmen Sie das Zutreffende und erledigen Sie den Eintrag."
+        "MEDICAL_UPDATE_SUBMITTED": "Ein Elternteil hat in einem öffentlichen Formular für ein bestehendes Kind Allergien, Erkrankungen, medizinische Hinweise oder einen Notfallkontakt angegeben. Die gespeicherten medizinischen Daten wurden nicht geändert. Öffnen Sie die medizinischen Daten, übernehmen Sie das Zutreffende und erledigen Sie den Eintrag.",
+        "PAYMENT_ENTITY_MISMATCH": "Eine Karten- oder TWINT-Zahlung ist für eine Rechnung einer Stelle ohne Onlinezahlung auf dem Stripe-Konto des Clubs eingegangen. Der Betrag ist verbucht; gleichen Sie ihn zwischen den Stellen aus (interne Überweisung) oder erstatten Sie ihn."
       },
       "informational": "Vorschlag",
       "invite": {

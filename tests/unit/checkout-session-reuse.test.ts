@@ -15,7 +15,8 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "club.
 vi.mock("@/lib/tenant/return-origin", () => ({ orgReturnOrigin: async () => "https://club.example.test" }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    rpc: async () => ({ data: 0, error: null }),
+    // Entity routing (20250420108500): the invoice is routed to the club's own account.
+    rpc: async (fn: string) => ({ data: fn === "invoice_online_account" ? "acct_club" : 0, error: null }),
     from: (table: string) => {
       if (table !== "invoice_checkout_sessions") throw new Error(`unexpected table ${table}`);
       const filters: [string, unknown][] = [];

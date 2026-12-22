@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getInvoiceDetail } from "@/lib/data/invoices";
 import { buildInvoicePdf, paymentFooterText, type QrBillSection } from "@/lib/invoice-pdf";
-import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
+import { methodsForInvoice } from "@/lib/payments/settings";
+import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeBranding } from "@/lib/tenant/normalize";
 import { APP_NAME } from "@/lib/constants";
@@ -42,7 +43,7 @@ export async function renderInvoicePdf(id: string, opts: { installmentId?: strin
   // already authorised above (RLS); the service-role read is scoped by id + org.
   const admin = createAdminClient();
   const [profile, { data: org }, { data: billing }] = await Promise.all([
-    getOrgPaymentProfile(data.orgId),
+    getInvoicePaymentProfile(data.orgId, data.id),
     admin.from("organizations").select("branding").eq("id", data.orgId).maybeSingle(),
     admin.from("invoices").select("billing_entity_snapshot,payer_name,payer_kind,payer_id,payer_address,activity,source_label,program_id,family_id,programs(series,name)").eq("id", id).eq("org_id", data.orgId).maybeSingle(),
   ]);

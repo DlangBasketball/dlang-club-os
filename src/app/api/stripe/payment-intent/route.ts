@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { loadPayableInvoice } from "@/lib/payments/invoice-payable";
-import { getOrgPaymentProfile } from "@/lib/payments/settings";
+import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import { CheckoutRefused, createInvoicePaymentIntent } from "@/lib/stripe-connect";
 import { getTranslations } from "@/lib/i18n/server";
 
@@ -29,7 +29,10 @@ export async function POST(req: Request) {
   if (!inv.ok) return NextResponse.json({ error: inv.error }, { status: 400 });
 
   try {
-    const profile = await getOrgPaymentProfile(inv.orgId);
+    const profile = await getInvoicePaymentProfile(inv.orgId, inv.id);
+    if (profile.offlineReason === "entity") {
+      return NextResponse.json({ error: (await getTranslations())("payments.checkoutErrors.ENTITY_OFFLINE_ONLY") }, { status: 409 });
+    }
     if (!profile.stripeReady) return NextResponse.json({ error: "Online payments aren't set up for this club yet" }, { status: 409 });
     const res = await createInvoicePaymentIntent({
       profile,

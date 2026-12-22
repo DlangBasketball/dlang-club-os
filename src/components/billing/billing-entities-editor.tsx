@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Input, Label, Select } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
 import { SELECTABLE_CATEGORIES, categoryLabelKey } from "@/lib/billing/activities";
-import { saveBillingEntity, setBillingEntityRoute, setInvoiceNumberPrefix } from "@/lib/actions/billing";
+import { saveBillingEntity, setBillingEntityOnline, setBillingEntityRoute, setInvoiceNumberPrefix } from "@/lib/actions/billing";
 import type { BillingEntitiesView, BillingEntity } from "@/lib/data/billing";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -99,6 +99,12 @@ export function BillingEntitiesEditor({ view }: { view: BillingEntitiesView }) {
     setMsg(res.ok ? { ok: true, text: res.message ?? t("billing.saved") } : { ok: false, text: res.error });
     if (res.ok) router.refresh();
   }
+  async function toggleOnline(entityId: string, accepts: boolean) {
+    setMsg(null);
+    const res = await setBillingEntityOnline({ entityId, accepts });
+    setMsg(res.ok ? { ok: true, text: res.message ?? t("billing.saved") } : { ok: false, text: res.error });
+    if (res.ok) router.refresh();
+  }
   async function savePrefix(category: string) {
     setMsg(null);
     const res = await setInvoiceNumberPrefix({ category, prefix: prefixes[category]?.trim() || null });
@@ -119,6 +125,9 @@ export function BillingEntitiesEditor({ view }: { view: BillingEntitiesView }) {
       <Card>
         <CardHeader><CardTitle>{t("billing.entities.listTitle")}</CardTitle></CardHeader>
         <CardBody className="space-y-4">
+          <p className="text-sm text-ink-3">
+            {t(view.stripeConnected ? "billing.entities.online.hint" : "billing.entities.online.notConnected")}
+          </p>
           {view.entities.map((e) => (
             <div key={e.id} className="rounded-md border border-line p-4">
               {editing === e.id ? (
@@ -130,6 +139,9 @@ export function BillingEntitiesEditor({ view }: { view: BillingEntitiesView }) {
                       <span className="font-medium text-ink">{e.name}</span>
                       {e.isDefault && <Badge tone="success">{t("billing.entities.default")}</Badge>}
                       {!e.isActive && <Badge tone="neutral">{t("billing.entities.inactive")}</Badge>}
+                      <Badge tone={e.acceptsOnline && view.stripeConnected ? "info" : "neutral"}>
+                        {t(e.acceptsOnline && view.stripeConnected ? "billing.entities.online.on" : "billing.entities.online.off")}
+                      </Badge>
                     </div>
                     {e.legalName && e.legalName !== e.name && <div className="text-ink-2">{e.legalName}</div>}
                     {address(e) && <div className="text-ink-3">{address(e)}</div>}
@@ -138,7 +150,14 @@ export function BillingEntitiesEditor({ view }: { view: BillingEntitiesView }) {
                     )}
                     {e.vatNumber && <div className="text-ink-3">{t("billing.entities.fields.vatNumber")}: {e.vatNumber}</div>}
                   </div>
-                  {view.canEdit && <Button variant="ghost" size="sm" onClick={() => setEditing(e.id)}>{t("billing.entities.edit")}</Button>}
+                  {view.canEdit && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="ghost" size="sm" onClick={() => toggleOnline(e.id, !e.acceptsOnline)}>
+                        {t(e.acceptsOnline ? "billing.entities.online.turnOff" : "billing.entities.online.turnOn")}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setEditing(e.id)}>{t("billing.entities.edit")}</Button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

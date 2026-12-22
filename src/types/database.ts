@@ -925,6 +925,7 @@ export type Database = {
           id: string; org_id: string; name: string; legal_name: string | null; street: string | null; building_number: string | null;
           address_extra: string | null; postal_code: string | null; city: string | null; country: string; vat_number: string | null;
           iban: string | null; qr_iban: string | null; email: string | null; phone: string | null; is_default: boolean; is_active: boolean;
+          accepts_online_payments: boolean;
           created_by: string | null; created_at: string; updated_at: string;
         };
         Insert: Record<string, unknown>; Update: Record<string, unknown>; Relationships: [];
@@ -1359,6 +1360,15 @@ export type Database = {
       club_season_bounds: { Args: { p_on: string; p_start_month?: number | null }; Returns: { starts_on: string; ends_on: string }[] };
       season_set_current: { Args: { p_season: string }; Returns: Json };
       billing_entity_save: { Args: { p_payload: Json }; Returns: Json };
+      billing_entity_set_online_payments: { Args: { p_entity: string; p_accepts: boolean }; Returns: Json };
+      invoice_online_account: { Args: { p_invoice: string; p_org: string }; Returns: string | null };
+      finance_entity_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          billing_entity_id: string | null; entity_name: string; accepts_online_payments: boolean; currency: string;
+          invoice_count: number; invoiced: number; adjusted: number; collected: number; refunded: number; open: number;
+        }[];
+      };
       billing_entity_route_set: { Args: { p_activity: string; p_entity: string | null }; Returns: Json };
       invoice_set_billing_entity: { Args: { p_invoice: string; p_entity: string }; Returns: Json };
       invoice_set_activity: { Args: { p_invoice: string; p_activity: string; p_reason: string }; Returns: Json };

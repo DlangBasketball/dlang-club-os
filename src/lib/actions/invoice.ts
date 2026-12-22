@@ -10,7 +10,8 @@ import { getStripe } from "@/lib/stripe";
 import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { loadPayableInvoice } from "@/lib/payments/invoice-payable";
 import { roundMoney } from "@/lib/payments/currency";
-import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
+import { methodsForInvoice } from "@/lib/payments/settings";
+import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import { sendEmail } from "@/lib/email/resend";
 import { getOrgEmailContext } from "@/lib/email/org-context";
 import { invoiceIssued, overdueReminder } from "@/lib/email/templates";
@@ -265,7 +266,9 @@ export async function createCheckoutSession(invoiceId: string): Promise<{ ok: tr
   }
 
   if (!getStripe()) return fail("paymentsNotConfigured");
-  const profile = await getOrgPaymentProfile(inv.orgId);
+  // Entity routing: card / TWINT only for an invoice whose issuing entity takes online payments.
+  const profile = await getInvoicePaymentProfile(inv.orgId, inv.id);
+  if (profile.offlineReason === "entity") return { ok: false, error: (await getTranslations())("payments.checkoutErrors.ENTITY_OFFLINE_ONLY") };
   if (!profile.stripeReady) return fail("paymentsNotSetUp");
   const methods = methodsForInvoice(profile, inv.currency).filter((m) => m.via === "stripe");
   if (!methods.length) return fail("noOnlineMethod");

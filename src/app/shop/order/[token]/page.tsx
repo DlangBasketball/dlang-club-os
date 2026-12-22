@@ -8,7 +8,8 @@ import { PayGuestButton } from "@/components/shop/pay-guest-button";
 import { getI18n } from "@/lib/i18n/server";
 import { getTenant } from "@/lib/tenant/server";
 import { getOrderByToken } from "@/lib/shop/data";
-import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
+import { methodsForInvoice } from "@/lib/payments/settings";
+import { getInvoicePaymentProfile, invoicePaymentSettings } from "@/lib/payments/invoice-settings";
 import { buildSpcPayload, formatQrReference, resolveQrBillAccount } from "@/lib/swiss-payments";
 
 export const dynamic = "force-dynamic";
@@ -32,27 +33,29 @@ export default async function GuestOrderPage({ params, searchParams }: { params:
   let online = "";
   let bank: { iban: string; reference: string | null; creditor: string; qr: string | null } | null = null;
   if (payable) {
-    const profile = await getOrgPaymentProfile(tenant.id);
-    const methods = methodsForInvoice(profile, o.currency);
+    // Entity routing: the order's invoice decides card / TWINT and the creditor account.
+    const profile = await getInvoicePaymentProfile(tenant.id, o.invoice_id!);
+    const swiss = await invoicePaymentSettings(o.invoice_id!, tenant.id, profile.swiss);
+    const methods = methodsForInvoice(profile, o.currency, swiss);
     const stripe = methods.filter((m) => m.via === "stripe");
     if (stripe.length) {
       try { online = new Intl.ListFormat(f.locale, { type: "disjunction" }).format(stripe.map((m) => m.label)); } catch { online = stripe.map((m) => m.label).join(", "); }
     }
     if (methods.some((m) => m.key === "bank_transfer" || m.key === "qr_bill")) {
-      const account = profile.region === "CH" ? resolveQrBillAccount(profile.swiss, reference, { invoiceNumber }) : null;
-      const iban = account?.iban ?? (profile.swiss.iban || profile.settings.iban || "");
+      const account = profile.region === "CH" ? resolveQrBillAccount(swiss, reference, { invoiceNumber }) : null;
+      const iban = account?.iban ?? (swiss.iban || profile.settings.iban || "");
       let qr: string | null = null;
       if (account && (o.currency === "CHF" || o.currency === "EUR")) {
         try {
           qr = await QRCode.toDataURL(buildSpcPayload({
-            settings: profile.swiss, amount: o.total, currency: o.currency as "CHF" | "EUR", reference: reference ?? "",
+            settings: swiss, amount: o.total, currency: o.currency as "CHF" | "EUR", reference: reference ?? "",
             debtorName: o.buyer_name, invoiceNumber, message: invoiceNumber,
           }), { errorCorrectionLevel: "M", margin: 1, width: 220 });
         } catch { qr = null; }
       }
       if (iban) {
         bank = {
-          iban, creditor: profile.swiss.creditorName || profile.name, qr,
+          iban, creditor: swiss.creditorName || profile.name, qr,
           reference: account?.reference ? (account.referenceType === "QRR" ? formatQrReference(account.reference) : account.reference) : invoiceNumber,
         };
       }

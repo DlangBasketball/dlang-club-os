@@ -23,6 +23,7 @@ export const ATTENDANCE_FLAG_CODES = [
 /** Billing codes (migration 20250420103500): visible to finance too. */
 export const BILLING_FLAG_CODES = [
   "CATEGORY_AMBIGUOUS",
+  "PAYMENT_ENTITY_MISMATCH",
   "CREDIT_ACTIVITY_UNRESOLVED",
   "NO_ATHLETE",
   "NO_CURRENT_SEASON",

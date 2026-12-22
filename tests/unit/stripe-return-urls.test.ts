@@ -63,7 +63,8 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    rpc: async () => ({ data: 0, error: null }),
+    // Entity routing (20250420108500): the invoice is routed to the club's own account.
+    rpc: async (fn: string) => ({ data: fn === "invoice_online_account" ? "acct_club" : 0, error: null }),
     from: (table: string) => table === "invoice_checkout_sessions" ? (() => {
       // PAY-10 session store: no open session yet; writes succeed.
       const chain: Record<string, unknown> = {};

@@ -11,6 +11,7 @@ import { logError } from "@/lib/log";
 import { getStripe } from "@/lib/stripe";
 import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
+import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import { ALLOWED_COUNTS, PRODUCT_TYPES } from "@/lib/payments/plans";
 import { plansDb } from "@/lib/plans/db";
 import { loadPlanSettings } from "@/lib/plans/settings";
@@ -240,7 +241,8 @@ export async function payInstalment(installmentId: string): Promise<{ ok: true; 
   const due = Math.min(Number(inst.amount) - Number(inst.amount_paid), balance);
   if (!(due > 0)) return fail(t, "NOTHING_OUTSTANDING");
   if (!getStripe()) return fail(t, "ONLINE_UNAVAILABLE");
-  const profile = await getOrgPaymentProfile(inv.org_id);
+  const profile = await getInvoicePaymentProfile(inv.org_id, inv.id);
+  if (profile.offlineReason === "entity") return { ok: false, error: t("payments.checkoutErrors.ENTITY_OFFLINE_ONLY") };
   const methods = methodsForInvoice(profile, inv.currency ?? profile.currency).filter((m) => m.via === "stripe");
   if (!profile.stripeReady || !methods.length) return fail(t, "ONLINE_UNAVAILABLE");
   try {
@@ -280,7 +282,8 @@ export async function payPlanBalance(planId: string): Promise<{ ok: true; url: s
   const balance = Number((outstanding as { balance?: number } | null)?.balance ?? 0);
   if (!(balance > 0)) return fail(t, "NOTHING_OUTSTANDING");
   if (!getStripe()) return fail(t, "ONLINE_UNAVAILABLE");
-  const profile = await getOrgPaymentProfile(inv.org_id);
+  const profile = await getInvoicePaymentProfile(inv.org_id, inv.id);
+  if (profile.offlineReason === "entity") return { ok: false, error: t("payments.checkoutErrors.ENTITY_OFFLINE_ONLY") };
   const methods = methodsForInvoice(profile, inv.currency ?? profile.currency).filter((m) => m.via === "stripe");
   if (!profile.stripeReady || !methods.length) return fail(t, "ONLINE_UNAVAILABLE");
   try {

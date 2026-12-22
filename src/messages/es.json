@@ -572,8 +572,11 @@
     "checkoutErrors": {
       "NOTHING_DUE": "No queda nada por pagar en esta factura.",
       "PAYMENT_IN_PROGRESS": "Se acaba de completar un pago para esta factura y se está registrando. Espera unos minutos antes de volver a pagar.",
-      "CONNECT_REQUIRED": "Los pagos en línea aún no están configurados para este club. Usa los datos bancarios o contacta con el club."
-    }
+      "CONNECT_REQUIRED": "Los pagos en línea aún no están configurados para este club. Usa los datos bancarios o contacta con el club.",
+      "ENTITY_OFFLINE_ONLY": "Esta factura solo se puede pagar por transferencia bancaria o factura QR. La tarjeta y TWINT no están disponibles para ella."
+    },
+    "bankOnly": "Pague esta factura por transferencia bancaria a {creditor}, con la referencia de abajo. La tarjeta y TWINT no están disponibles para ella.",
+    "bankOnlyQr": "Pague esta factura por transferencia bancaria o con la factura QR a {creditor}: escanee el código QR en su aplicación bancaria o use la cuenta y la referencia de abajo. La tarjeta y TWINT no están disponibles para ella."
   },
   "booking": {
     "title": "Reservas",
@@ -2971,7 +2974,8 @@
       "payouts": "Pago a entrenadores",
       "reports": "Informes financieros",
       "lists": "Categorías y proveedores",
-      "toInvoice": "Por facturar"
+      "toInvoice": "Por facturar",
+      "entities": "Por entidad"
     },
     "filters": {
       "from": "Desde",
@@ -3252,6 +3256,25 @@
       "player": "Jugador",
       "entries": "Asientos",
       "amount": "Patrocinado"
+    },
+    "entities": {
+      "title": "Finanzas por entidad jurídica",
+      "description": "Facturado, cobrado y aún pendiente por entidad emisora, en el período elegido.",
+      "tableTitle": "Por entidad y moneda",
+      "tableSubtitle": "Facturas emitidas en el período; pagos y reembolsos con fecha en el período.",
+      "empty": "Nada en este período.",
+      "entity": "Entidad",
+      "online": "Tarjeta y TWINT",
+      "bankOnly": "Transferencia / factura QR",
+      "onlineColumn": "Tarjeta y TWINT",
+      "invoices": "Facturas",
+      "invoiced": "Facturado",
+      "adjusted": "Notas de crédito / débito",
+      "collected": "Cobrado",
+      "refunded": "Reembolsado",
+      "open": "Pendiente",
+      "totalsTitle": "Total del club",
+      "footnote": "Pendiente = aún adeudado hoy en las facturas emitidas en el período. El total del club es la suma de todas las entidades."
     }
   },
   "development": {
@@ -7901,7 +7924,11 @@
         "subject": "Último aviso: factura {invoice}",
         "intro": "A pesar de nuestros avisos, la factura {invoice} (vencida el {date}) sigue sin pagar. Le rogamos que pague {amount} en un plazo de 10 días.",
         "warning": "Si no recibimos el pago, el club entregará la deuda para su cobro externo. Contacte con nosotros si necesita un plan de pago."
-      }
+      },
+      "howToPay": "Cómo pagar",
+      "payOnline": "Con tarjeta o TWINT con el botón de abajo, o por transferencia bancaria.",
+      "payBank": "Por transferencia bancaria o factura QR a {creditor}, IBAN {iban}, referencia {reference}.",
+      "payContact": "Contacte con el club para los datos de pago."
     },
     "errors": {
       "generic": "Algo ha fallado. Inténtelo de nuevo.",
@@ -11144,6 +11171,14 @@
         "phone": "Teléfono",
         "isDefault": "Entidad predeterminada",
         "isActive": "Activa"
+      },
+      "online": {
+        "on": "Tarjeta y TWINT",
+        "off": "Solo transferencia / factura QR",
+        "turnOn": "Aceptar tarjeta y TWINT",
+        "turnOff": "Solo transferencia / factura QR",
+        "hint": "La tarjeta y TWINT llegan a la única cuenta Stripe del club, así que solo la entidad titular de esa cuenta puede aceptarlos. Las facturas de las demás entidades se pagan por transferencia o factura QR al IBAN de esa entidad.",
+        "notConnected": "Aún no hay ninguna cuenta Stripe conectada: todas las facturas se pagan por transferencia o factura QR."
       }
     },
     "seasons": {
@@ -11244,7 +11279,8 @@
       "generic": "Algo salió mal. Inténtalo de nuevo.",
       "invalid": "Revisa los valores introducidos.",
       "QR_IBAN_NOT_QR": "Es un IBAN normal, no un QR-IBAN (un QR-IBAN tiene un identificador de entidad entre 30000 y 31999). Introdúcelo en el campo IBAN y deja vacío QR-IBAN.",
-      "PLACEHOLDER_PAYMENT_DATA": "No se pueden guardar datos de pago de ejemplo (IBAN de ejemplo, +41 00 000 00 00, nombres \"Demo\"). Introduce los datos reales del club o deja el campo vacío."
+      "PLACEHOLDER_PAYMENT_DATA": "No se pueden guardar datos de pago de ejemplo (IBAN de ejemplo, +41 00 000 00 00, nombres \"Demo\"). Introduce los datos reales del club o deja el campo vacío.",
+      "ONLINE_ENTITY_EXISTS": "Otra entidad de facturación ya acepta tarjeta y TWINT. Desactívela primero: la cuenta Stripe del club pertenece a una sola entidad."
     },
     "invoiceForm": {
       "title": "Nueva factura",
@@ -12615,7 +12651,8 @@
         "POSSIBLE_DUPLICATE": "Posible perfil duplicado",
         "POSSIBLE_SELF_LINK": "Posible cuenta propia",
         "NO_GUARDIAN_LOGIN": "Aún sin acceso de tutor",
-        "MEDICAL_UPDATE_SUBMITTED": "Nuevos datos médicos enviados"
+        "MEDICAL_UPDATE_SUBMITTED": "Nuevos datos médicos enviados",
+        "PAYMENT_ENTITY_MISMATCH": "Pago con tarjeta en una factura solo por transferencia"
       },
       "hints": {
         "ATHLETE_WITHOUT_GUARDIAN": "Los avisos de ausencia de este jugador no llegan a nadie. Añade a la familia un tutor con acceso activo.",
@@ -12639,7 +12676,8 @@
         "POSSIBLE_DUPLICATE": "Una familia creó un perfil con el mismo nombre y fecha de nacimiento que uno existente. Fusiona o conserva ambos.",
         "POSSIBLE_SELF_LINK": "Un jugador adulto cuyo correo de contacto familiar y nombre coinciden con una cuenta. Confirma el vínculo o descártalo.",
         "NO_GUARDIAN_LOGIN": "Registrado por el club sin acceso de tutor. Es normal; invita a un tutor para que la familia vea reservas y facturas.",
-        "MEDICAL_UPDATE_SUBMITTED": "Un padre o una madre indicó alergias, afecciones, notas médicas o un contacto de emergencia en un formulario público para un niño ya registrado. La ficha médica no se modificó. Abra la ficha médica, aplique lo que sea correcto y luego resuelva."
+        "MEDICAL_UPDATE_SUBMITTED": "Un padre o una madre indicó alergias, afecciones, notas médicas o un contacto de emergencia en un formulario público para un niño ya registrado. La ficha médica no se modificó. Abra la ficha médica, aplique lo que sea correcto y luego resuelva.",
+        "PAYMENT_ENTITY_MISMATCH": "Un pago con tarjeta o TWINT llegó a la cuenta Stripe del club para una factura de una entidad que no acepta pagos en línea. El importe está registrado; regularícelo entre las entidades (transferencia interna) o reembólselo."
       },
       "informational": "Sugerencia",
       "invite": {

@@ -3,10 +3,10 @@ import QRCode from "qrcode";
 import { CheckCircle2, Landmark, Smartphone, QrCode, Copy, FileDown } from "lucide-react";
 import { PageHeader, Card, CardHeader, CardTitle, CardBody, Badge, statusTone, ErrorState } from "@/components/ui";
 import { getInvoiceDetail } from "@/lib/data/invoices";
-import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
+import { methodsForInvoice } from "@/lib/payments/settings";
 import { buildEpcQrPayload } from "@/lib/payments/epc-qr";
 import { formatQrReference, groupBy4, hasQrCreditorAddress, resolveQrBillAccount } from "@/lib/swiss-payments";
-import { invoicePaymentSettings } from "@/lib/payments/invoice-settings";
+import { getInvoicePaymentProfile, invoicePaymentSettings } from "@/lib/payments/invoice-settings";
 import { PaymentMethods } from "@/components/invoice/payment-methods";
 import { PayButton } from "../pay-button";
 import { getI18n } from "@/lib/i18n/server";
@@ -30,7 +30,9 @@ export default async function ParentInvoiceDetailPage({
   if (error) return <ErrorState title={t("invoices.loadOneError")} message={error} />;
   if (!data) notFound();
 
-  const profile = await getOrgPaymentProfile(data.orgId);
+  // Entity routing: card / TWINT only when the invoice's issuing entity takes
+  // online payments (e.g. the academy); otherwise bank transfer / QR-bill only.
+  const profile = await getInvoicePaymentProfile(data.orgId, data.id);
   // PAY-16: the invoice's issuing entity (snapshot) applied exactly as on the
   // PDF, with sample / placeholder values removed. The invoice was authorised
   // above through the caller's own RLS-scoped read.
@@ -67,7 +69,7 @@ export default async function ParentInvoiceDetailPage({
   const twint = offline.find((m) => m.key === "twint");
   const bank = offline.find((m) => m.key === "bank_transfer" || m.key === "qr_bill");
   // Only real details are ever shown; otherwise the payer is asked to contact the club.
-  const showTwint = Boolean(twint && settings.twintNumber);
+  const showTwint = Boolean(twint && settings.twintNumber && profile.offlineReason !== "entity");
   const showBank = Boolean(bank && payIban);
   const noValidOffline = !showTwint && !showBank;
   const delayed = online.some((m) => m.delayedSettlement);
@@ -189,7 +191,7 @@ export default async function ParentInvoiceDetailPage({
               <CardBody className="space-y-2">
                 <PayButton invoiceId={data.id} label={onlineLabel} />
                 <p className="text-xs text-ink-3">
-                  {t("payments.stripeHint", { club: profile.name })}
+                  {t("payments.stripeHint", { club: creditorName })}
                   {delayed && ` ${t("payments.delayedHint")}`}
                 </p>
               </CardBody>
@@ -204,8 +206,13 @@ export default async function ParentInvoiceDetailPage({
 
           {offline.length > 0 && !noValidOffline && (
             <Card>
-              <CardHeader><CardTitle>{isSwiss && twint ? t("payments.manualTitle") : t("payments.bankTitle")}</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{isSwiss && showTwint ? t("payments.manualTitle") : t("payments.bankTitle")}</CardTitle></CardHeader>
               <CardBody className="space-y-4 text-sm text-ink-2">
+                {profile.offlineReason === "entity" && (
+                  <p className="rounded-md border border-line bg-surface-elevated px-4 py-3 text-ink">
+                    {t(qrBillAvailable ? "payments.bankOnlyQr" : "payments.bankOnly", { creditor: creditorName })}
+                  </p>
+                )}
                 {reference && (
                   <div className="rounded-md border border-maroon/30 bg-maroon-soft px-4 py-3">
                     <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-maroon"><QrCode className="h-3.5 w-3.5" /> {t("payments.reference")}</div>
@@ -241,7 +248,7 @@ export default async function ParentInvoiceDetailPage({
                     </a>
                   </div>
                 )}
-                <p className="text-xs text-ink-3">{isSwiss && twint ? t("payments.reconciledHint") : t("payments.reconciledBankHint")}</p>
+                <p className="text-xs text-ink-3">{isSwiss && showTwint ? t("payments.reconciledHint") : t("payments.reconciledBankHint")}</p>
               </CardBody>
             </Card>
           )}

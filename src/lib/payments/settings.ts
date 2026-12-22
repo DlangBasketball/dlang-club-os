@@ -50,6 +50,13 @@ export type OrgPaymentProfile = {
   taxLabel: string;
   /** Legacy Swiss QR-bill settings (creditor, IBAN/QR-IBAN, reference type). */
   swiss: SwissPaymentSettings;
+  /**
+   * Set by routeProfile() for one invoice: true when the invoice's issuing
+   * entity is paid by bank transfer / QR-bill only (no card, no TWINT).
+   */
+  offlineOnly?: boolean;
+  /** Why offlineOnly: the club has no connected account, or the invoice's entity is bank / QR-bill only. */
+  offlineReason?: "no_account" | "entity";
 };
 
 /**
@@ -110,9 +117,10 @@ export function methodsForInvoice(profile: OrgPaymentProfile, currency: string, 
     stripeReady: profile.stripeReady,
     sepaEnabled: s.sepa_enabled,
     achEnabled: s.us_ach_enabled,
-    twintOnline: Boolean(profile.stripeAccountId && s.stripe?.charges_enabled),
+    twintOnline: !profile.offlineOnly && Boolean(profile.stripeAccountId && s.stripe?.charges_enabled),
     iban: swiss.iban || s.iban,
     qrIban: swiss.qrIban || s.qr_iban,
-    twintNumber: s.twint_number || swiss.twintNumber,
+    // Entity routing: a bank-only invoice never shows a TWINT number.
+    twintNumber: profile.offlineReason === "entity" ? undefined : s.twint_number || swiss.twintNumber,
   });
 }

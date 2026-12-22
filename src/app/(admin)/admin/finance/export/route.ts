@@ -10,10 +10,12 @@ import {
 } from "@/lib/finance/data";
 import { buildFinancialReport, type LabeledProfit } from "@/lib/finance/report";
 import { isCurrency, isMonth, isUuid, rangeFrom } from "@/lib/finance/params";
+import { entityCsv } from "@/lib/finance/entity-report";
+import { loadEntityReport } from "@/lib/finance/entity-report-data";
 
 /**
  * GET /admin/finance/export?kind=…&from=YYYY-MM-DD&to=YYYY-MM-DD&currency=XXX
- * kinds: balances | ledger | expenses | payouts | report-month | report-program |
+ * kinds: balances | ledger | expenses | payouts | entities | report-month | report-program |
  *        report-camp | report-location | report-methods | report-categories | report-projection
  * Admin / finance only; data scoped to the session's org (RLS + explicit org filter).
  * Headers are translated; amounts are plain decimals (machine-readable).
@@ -40,7 +42,18 @@ export async function GET(request: Request) {
   let headers: string[] = [];
   let rows: CsvCell[][] = [];
 
-  if (kind === "payouts") {
+  if (kind === "entities") {
+    // PAY-19: totals per legal entity (finance_entity_report checks admin / finance and the org).
+    const r = await loadEntityReport(range);
+    if (r.error !== null) return fail(r.error);
+    filename = `finance-by-entity_${suffix}.csv`;
+    ({ headers, rows } = entityCsv(r.data, range, {
+      entity: t("finance.entities.entity"), online: t("finance.entities.onlineColumn"), currency: t("finance.filters.currency"),
+      invoices: t("finance.entities.invoices"), invoiced: t("finance.entities.invoiced"), adjusted: t("finance.entities.adjusted"),
+      collected: t("finance.entities.collected"), refunded: t("finance.entities.refunded"), open: t("finance.entities.open"),
+      from: t("finance.filters.from"), to: t("finance.filters.to"), yes: t("common.yes"), no: t("common.no"), unassigned: none,
+    }));
+  } else if (kind === "payouts") {
     const month = isMonth(p("month")) ? p("month")! : today.slice(0, 7);
     const r = await payoutReport(me.orgId, month);
     if (r.error !== null) return fail(r.error);

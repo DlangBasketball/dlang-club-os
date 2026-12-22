@@ -12,7 +12,8 @@ import { sniffImageType } from "@/lib/people/validation";
 import { logError } from "@/lib/log";
 import { loadPricingDiscounts } from "@/lib/camps/data";
 import { computePrice } from "@/lib/pricing/discounts";
-import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
+import { methodsForInvoice } from "@/lib/payments/settings";
+import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
 import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { getStripe } from "@/lib/stripe";
 import type { Json } from "@/types/database";
@@ -381,7 +382,7 @@ export async function payGuestOrder(token: string): Promise<ShopResult<{ url: st
     return fail("shop.errors.notPayable", tenant.id);
   }
   if (!getStripe()) return fail("shop.errors.noOnlinePayment", tenant.id);
-  const profile = await getOrgPaymentProfile(tenant.id);
+  const profile = await getInvoicePaymentProfile(tenant.id, found.order.invoice_id);
   if (!profile.stripeReady) return fail("shop.errors.noOnlinePayment", tenant.id);
   const methods = methodsForInvoice(profile, found.order.currency).filter((m) => m.via === "stripe");
   if (!methods.length) return fail("shop.errors.noOnlinePayment", tenant.id);

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export const HUB_TABS = ["balances", "transactions", "payments", "invoices", "expenses"] as const;
 export type HubTab = (typeof HUB_TABS)[number];
-export type FinanceSection = HubTab | "toInvoice" | "payouts" | "reports" | "lists";
+export type FinanceSection = HubTab | "toInvoice" | "payouts" | "reports" | "lists" | "entities";
 
 /** Tab strip shared by the finance hub and its sub-pages. */
 export function FinanceNav({ t, active }: { t: Translator; active: FinanceSection }) {
@@ -15,6 +15,7 @@ export function FinanceNav({ t, active }: { t: Translator; active: FinanceSectio
     { key: "toInvoice", href: "/admin/finance/to-invoice" },
     { key: "payouts", href: "/admin/finance/payouts" },
     { key: "reports", href: "/admin/finance/reports" },
+    { key: "entities", href: "/admin/finance/entities" },
   ];
   return (
     <nav aria-label={t("finance.nav.label")} className="-mx-1 overflow-x-auto">

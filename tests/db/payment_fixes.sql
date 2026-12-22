@@ -51,6 +51,10 @@ declare
   c_other  constant uuid := 'b0000000-0000-0000-0000-0000000000c9';
   n int; ok boolean; v_number text; v_rf text; v_found uuid;
 begin
+  -- 20250420108500: a session must name the account the invoice is routed to
+  -- (org A has one billing entity, so the org's connected account).
+  update public.organizations set payment_settings = jsonb_set(coalesce(payment_settings, '{}'::jsonb), '{stripe}',
+         jsonb_build_object('account_id', 'acct_test_pf', 'charges_enabled', true)) where id = c_org_a;
   -- Service-role style insert (superuser here) with the invoice's org.
   insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, stripe_account_id, amount_minor, currency, url, expires_at)
   values (c_org_a, c_inv, 'cs_test_pf_1', 'acct_test_pf', 149000, 'CHF', 'https://checkout.example.test/pay/cs_test_pf_1', now() + interval '1 hour');
@@ -59,8 +63,8 @@ begin
   -- Org guard: another org's id on org A's invoice is refused.
   ok := false;
   begin
-    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, amount_minor, currency, url, expires_at)
-    values (c_org_b, c_inv, 'cs_test_pf_x', 100, 'CHF', 'https://checkout.example.test/x', now() + interval '1 hour');
+    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, stripe_account_id, amount_minor, currency, url, expires_at)
+    values (c_org_b, c_inv, 'cs_test_pf_x', 'acct_test_pf', 100, 'CHF', 'https://checkout.example.test/x', now() + interval '1 hour');
   exception when others then ok := sqlerrm like '%CROSS_ORG_REFERENCE%';
   end;
   perform pf.ok(ok, 'cross-tenant: a session row cannot point at another club''s invoice');
@@ -68,8 +72,8 @@ begin
   -- Duplicate session id rejected (one row per Stripe session).
   ok := false;
   begin
-    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, amount_minor, currency, url, expires_at)
-    values (c_org_a, c_inv, 'cs_test_pf_1', 100, 'CHF', 'https://checkout.example.test/y', now() + interval '1 hour');
+    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, stripe_account_id, amount_minor, currency, url, expires_at)
+    values (c_org_a, c_inv, 'cs_test_pf_1', 'acct_test_pf', 100, 'CHF', 'https://checkout.example.test/y', now() + interval '1 hour');
   exception when unique_violation then ok := true;
   end;
   perform pf.ok(ok, 'a Stripe session id is stored once');
@@ -77,8 +81,8 @@ begin
   -- Amount / currency / status checks.
   ok := false;
   begin
-    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, amount_minor, currency, url, expires_at)
-    values (c_org_a, c_inv, 'cs_test_pf_0', 0, 'CHF', 'https://checkout.example.test/z', now() + interval '1 hour');
+    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, stripe_account_id, amount_minor, currency, url, expires_at)
+    values (c_org_a, c_inv, 'cs_test_pf_0', 'acct_test_pf', 0, 'CHF', 'https://checkout.example.test/z', now() + interval '1 hour');
   exception when check_violation then ok := true;
   end;
   perform pf.ok(ok, 'a zero-amount session is refused');
@@ -116,8 +120,8 @@ begin
   perform pf.as_user(c_fin);
   ok := false;
   begin
-    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, amount_minor, currency, url, expires_at)
-    values (c_org_a, c_inv, 'cs_test_pf_2', 100, 'CHF', 'https://checkout.example.test/2', now() + interval '1 hour');
+    insert into public.invoice_checkout_sessions (org_id, invoice_id, stripe_session_id, stripe_account_id, amount_minor, currency, url, expires_at)
+    values (c_org_a, c_inv, 'cs_test_pf_2', 'acct_test_pf', 100, 'CHF', 'https://checkout.example.test/2', now() + interval '1 hour');
   exception when insufficient_privilege then ok := true;
   end;
   perform pf.as_super();

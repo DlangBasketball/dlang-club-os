@@ -572,8 +572,11 @@
     "checkoutErrors": {
       "NOTHING_DUE": "Nothing is left to pay on this invoice.",
       "PAYMENT_IN_PROGRESS": "A payment for this invoice was just completed and is being booked. Please wait a few minutes before paying again.",
-      "CONNECT_REQUIRED": "Online payments aren't set up for this club yet. Please use the bank details or contact the club."
-    }
+      "CONNECT_REQUIRED": "Online payments aren't set up for this club yet. Please use the bank details or contact the club.",
+      "ENTITY_OFFLINE_ONLY": "This invoice can only be paid by bank transfer or QR-bill. Card and TWINT are not available for it."
+    },
+    "bankOnly": "Pay this invoice by bank transfer to {creditor}, with the reference below. Card and TWINT are not available for it.",
+    "bankOnlyQr": "Pay this invoice by bank transfer or with the QR-bill to {creditor}: scan the QR code in your banking app, or use the account and reference below. Card and TWINT are not available for it."
   },
   "booking": {
     "title": "Bookings",
@@ -2971,7 +2974,8 @@
       "payouts": "Coach pay",
       "reports": "Financial reports",
       "lists": "Categories & suppliers",
-      "toInvoice": "To invoice"
+      "toInvoice": "To invoice",
+      "entities": "By entity"
     },
     "filters": {
       "from": "From",
@@ -3252,6 +3256,25 @@
       "player": "Player",
       "entries": "Entries",
       "amount": "Sponsored"
+    },
+    "entities": {
+      "title": "Finance by legal entity",
+      "description": "Invoiced, collected and still open per issuing entity, for the chosen period.",
+      "tableTitle": "Per entity and currency",
+      "tableSubtitle": "Invoices issued in the period; payments and refunds dated in the period.",
+      "empty": "Nothing in this period.",
+      "entity": "Entity",
+      "online": "Card & TWINT",
+      "bankOnly": "Bank / QR-bill",
+      "onlineColumn": "Card & TWINT",
+      "invoices": "Invoices",
+      "invoiced": "Invoiced",
+      "adjusted": "Credit / debit notes",
+      "collected": "Collected",
+      "refunded": "Refunded",
+      "open": "Open",
+      "totalsTitle": "Club total",
+      "footnote": "Open = still due today on the invoices issued in the period. The club total is the sum of all entities."
     }
   },
   "development": {
@@ -7901,7 +7924,11 @@
         "subject": "Final notice: invoice {invoice}",
         "intro": "Despite our reminders, invoice {invoice} (due {date}) is still unpaid. Please pay {amount} within 10 days.",
         "warning": "If we do not receive the payment, the club will hand the claim over for collection. Please contact us if you need a payment plan."
-      }
+      },
+      "howToPay": "How to pay",
+      "payOnline": "By card or TWINT with the button below, or by bank transfer.",
+      "payBank": "By bank transfer or QR-bill to {creditor}, IBAN {iban}, reference {reference}.",
+      "payContact": "Please contact the club for the payment details."
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",
@@ -11144,6 +11171,14 @@
         "phone": "Phone",
         "isDefault": "Default entity",
         "isActive": "Active"
+      },
+      "online": {
+        "on": "Card & TWINT",
+        "off": "Bank / QR-bill only",
+        "turnOn": "Accept card & TWINT",
+        "turnOff": "Bank / QR-bill only",
+        "hint": "Card and TWINT go to the club's single Stripe account, so only the entity that owns that account may take them. Invoices of every other entity are paid by bank transfer or QR-bill to that entity's own IBAN.",
+        "notConnected": "No Stripe account is connected yet: every invoice is paid by bank transfer or QR-bill."
       }
     },
     "seasons": {
@@ -11244,7 +11279,8 @@
       "generic": "Something went wrong. Please try again.",
       "invalid": "Please check the values entered.",
       "QR_IBAN_NOT_QR": "This is a normal IBAN, not a QR-IBAN (a QR-IBAN has an institution ID from 30000 to 31999). Enter it in the IBAN field and leave QR-IBAN empty.",
-      "PLACEHOLDER_PAYMENT_DATA": "Sample or placeholder payment details (example IBAN, +41 00 000 00 00, \"Demo\" names) cannot be saved. Enter the club's real details or leave the field empty."
+      "PLACEHOLDER_PAYMENT_DATA": "Sample or placeholder payment details (example IBAN, +41 00 000 00 00, \"Demo\" names) cannot be saved. Enter the club's real details or leave the field empty.",
+      "ONLINE_ENTITY_EXISTS": "Another billing entity already takes card and TWINT payments. Switch it off first: the club's Stripe account belongs to one entity only."
     },
     "invoiceForm": {
       "title": "New invoice",
@@ -12615,7 +12651,8 @@
         "POSSIBLE_DUPLICATE": "Possible duplicate profile",
         "POSSIBLE_SELF_LINK": "Possible own login",
         "NO_GUARDIAN_LOGIN": "No guardian login yet",
-        "MEDICAL_UPDATE_SUBMITTED": "New medical details submitted"
+        "MEDICAL_UPDATE_SUBMITTED": "New medical details submitted",
+        "PAYMENT_ENTITY_MISMATCH": "Card payment on a bank-only invoice"
       },
       "hints": {
         "ATHLETE_WITHOUT_GUARDIAN": "No-show alerts for this player cannot reach anyone. Add a guardian with an active login to the family.",
@@ -12639,7 +12676,8 @@
         "POSSIBLE_DUPLICATE": "A family created a profile with the same name and date of birth as an existing one. Merge or keep both.",
         "POSSIBLE_SELF_LINK": "An adult player whose family contact e-mail and name match a login. Confirm the link or dismiss it.",
         "NO_GUARDIAN_LOGIN": "Registered by the club without a guardian login. That is fine; invite a guardian so the family can see bookings and invoices.",
-        "MEDICAL_UPDATE_SUBMITTED": "A parent entered allergies, conditions, medical notes or an emergency contact on a public form for an existing child. The stored medical record was not changed. Open the medical record, apply what is correct, then resolve."
+        "MEDICAL_UPDATE_SUBMITTED": "A parent entered allergies, conditions, medical notes or an emergency contact on a public form for an existing child. The stored medical record was not changed. Open the medical record, apply what is correct, then resolve.",
+        "PAYMENT_ENTITY_MISMATCH": "A card or TWINT payment reached the club's Stripe account for an invoice of an entity that does not take online payments. The money is booked; settle it between the entities (inter-company transfer) or refund it."
       },
       "informational": "Suggestion",
       "invite": {

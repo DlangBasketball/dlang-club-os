@@ -30,6 +30,8 @@ export type BillingEntity = {
   id: string; name: string; legalName: string | null; street: string | null; buildingNumber: string | null; addressExtra: string | null;
   postalCode: string | null; city: string | null; country: string; vatNumber: string | null; iban: string | null; qrIban: string | null;
   email: string | null; phone: string | null; isDefault: boolean; isActive: boolean;
+  /** Card / TWINT (Stripe) for this entity's invoices; off = bank transfer / QR-bill only. */
+  acceptsOnline: boolean;
 };
 export type BillingEntitiesView = {
   entities: BillingEntity[];
@@ -40,18 +42,22 @@ export type BillingEntitiesView = {
   /** Invoice number prefix per category (categories without one keep the club's invoice pattern). */
   numberSeries: Partial<Record<BillingActivity, { prefix: string; isActive: boolean }>>;
   canEdit: boolean;
+  /** The club has a connected Stripe account with charges enabled. */
+  stripeConnected: boolean;
 };
 
 export async function getBillingEntities(): Promise<Result<BillingEntitiesView>> {
   const me = await staff();
   if (!me) return fail("NOT_AUTHORIZED");
   const db = await createClient();
-  const [ents, routes, review, series] = await Promise.all([
+  const [ents, routes, review, series, org] = await Promise.all([
     db.from("billing_entities").select("*").eq("org_id", me.orgId).order("is_default", { ascending: false }).order("name"),
     db.from("billing_entity_routes").select("activity,billing_entity_id").eq("org_id", me.orgId),
     db.from("invoices").select("id", { count: "exact", head: true }).eq("org_id", me.orgId).eq("billing_entity_source", "migration_default"),
     db.from("invoice_number_series").select("category,prefix,is_active").eq("org_id", me.orgId),
+    db.from("organizations").select("payment_settings").eq("id", me.orgId).maybeSingle(),
   ]);
+  const stripe = ((org.data as { payment_settings?: { stripe?: { account_id?: string; charges_enabled?: boolean } } | null } | null)?.payment_settings?.stripe) ?? null;
   if (series.error) return fail(series.error.message);
   const numberSeries: BillingEntitiesView["numberSeries"] = {};
   for (const r of series.data ?? []) numberSeries[r.category as BillingActivity] = { prefix: r.prefix, isActive: r.is_active };
@@ -64,11 +70,13 @@ export async function getBillingEntities(): Promise<Result<BillingEntitiesView>>
       id: e.id, name: e.name, legalName: e.legal_name, street: e.street, buildingNumber: e.building_number, addressExtra: e.address_extra,
       postalCode: e.postal_code, city: e.city, country: e.country, vatNumber: e.vat_number, iban: e.iban, qrIban: e.qr_iban,
       email: e.email, phone: e.phone, isDefault: e.is_default, isActive: e.is_active,
+      acceptsOnline: Boolean((e as { accepts_online_payments?: boolean }).accepts_online_payments),
     })),
     routes: map,
     migrationDefaultCount: review.count ?? 0,
     numberSeries,
     canEdit: me.isAdmin,
+    stripeConnected: Boolean(stripe?.account_id && stripe.charges_enabled),
   });
 }
 

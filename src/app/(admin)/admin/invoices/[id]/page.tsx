@@ -10,8 +10,9 @@ import { PaymentMethods } from "@/components/invoice/payment-methods";
 import { InvoiceMoneyActions } from "@/components/money/invoice-money-actions";
 import { AdjustmentList, FamilyCreditPanel, OverpaymentPanel, PaymentBadges, PaymentRowActions } from "@/components/money/money-panels";
 import { FamilyCreditAdjust } from "@/components/money/credit-editors";
-import { getPaymentSettings, getAcceptedMethods } from "@/lib/data/payment-settings";
-import { invoicePaymentSettings } from "@/lib/payments/invoice-settings";
+import { getPaymentSettings } from "@/lib/data/payment-settings";
+import { getInvoicePaymentProfile, invoicePaymentSettings } from "@/lib/payments/invoice-settings";
+import { methodsForInvoice } from "@/lib/payments/settings";
 import { formatQrReference, resolveQrBillAccount } from "@/lib/swiss-payments";
 import { timeAgo } from "@/lib/utils";
 import { getFormatter, getTranslations } from "@/lib/i18n/server";
@@ -30,15 +31,17 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
   const cur = data.currency;
   const money = (n: number) => f.money(n, cur);
-  const [clubSettings, methods, credit, targets] = await Promise.all([
+  const [clubSettings, routedProfile, credit, targets] = await Promise.all([
     getPaymentSettings(data.orgId),
-    getAcceptedMethods(data.orgId),
+    getInvoicePaymentProfile(data.orgId, data.id),
     getFamilyCreditBalance(data.family.id, cur),
     listReallocationTargets(cur, data.id),
   ]);
   // Account matching the invoice's own reference (QRR -> QR-IBAN, RF/none -> IBAN).
   // Same creditor / account as the PDF and the parent page: issuing entity applied, placeholders removed.
   const settings = await invoicePaymentSettings(data.id, data.orgId, clubSettings);
+  // Entity routing: the methods this invoice really offers (bank / QR-bill only for an entity without card / TWINT).
+  const methods = methodsForInvoice(routedProfile, cur, settings).filter((m) => m.key !== "manual");
   const qrAccount = resolveQrBillAccount(settings, data.reference, { invoiceNumber: data.number });
   const payIban = qrAccount?.iban ?? settings.iban;
   const statusLabel = t.dynamic(`status.${data.status}`, undefined, t.dynamic(`editMoney.status.${data.status}`, undefined, data.status.replace("_", " ")));

@@ -127,7 +127,24 @@ export type QrBillInput = {
   message?: string | null;
 };
 
-const cut = (v: string | null | undefined, n: number) => (v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, n);
+/**
+ * Characters a QR-bill may carry (SIX IG QR-bill, extended Latin character set
+ * in force since 21 Nov 2025): Basic Latin, Latin-1 Supplement, Latin
+ * Extended-A, Ș ș Ț ț and €. Anything else is folded to its base letter
+ * (NFD without combining marks) or replaced with ".".
+ */
+const QR_ALLOWED = /[\u0020-\u007E\u00A0-\u00FF\u0100-\u017F\u0218-\u021B\u20AC]/;
+export function qrSafeText(v: string | null | undefined): string {
+  let out = "";
+  for (const ch of (v ?? "").normalize("NFC").replace(/[\r\n\t]+/g, " ")) {
+    if (QR_ALLOWED.test(ch)) { out += ch; continue; }
+    const base = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    out += base && [...base].every((c) => QR_ALLOWED.test(c)) ? base : ".";
+  }
+  return out;
+}
+
+const cut = (v: string | null | undefined, n: number) => [...qrSafeText(v).trim()].slice(0, n).join("").trim();
 
 /** SIX structured address lines (type S) or 7 empty lines when postcode / town are unknown. */
 function addressBlock(a: { name?: string | null; street?: string | null; building?: string | null; zip?: string | null; city?: string | null; country?: string | null }): string[] {
@@ -335,6 +352,9 @@ export function buildSpcPayload(input: QrBillInput): string {
   const account = resolveQrBillAccount(s, input.reference, { invoiceNumber: input.invoiceNumber });
   if (!account) throw new Error("No IBAN matches this reference for a Swiss QR-bill");
   if (!hasQrCreditorAddress(s)) throw new Error("The creditor needs a name, postcode and town for a Swiss QR-bill");
+  const currency = (input.currency ?? "").toUpperCase();
+  if (currency !== "CHF" && currency !== "EUR") throw new Error("A Swiss QR-bill is only valid in CHF or EUR");
+  if (!(input.amount >= 0.01 && input.amount <= 999_999_999.99)) throw new Error("QR-bill amount must be between 0.01 and 999999999.99");
   const { iban, referenceType, reference } = account;
   const d = input.debtorAddress ?? null;
 
@@ -348,7 +368,7 @@ export function buildSpcPayload(input: QrBillInput): string {
     }),
     "", "", "", "", "", "", "",    // Ultimate creditor (reserved) — 7 lines
     input.amount.toFixed(2),       // Amount
-    input.currency,                // Currency
+    currency,                      // Currency (CHF | EUR)
     ...addressBlock({              // Ultimate debtor: empty unless postcode + town are known
       name: input.debtorName, street: d?.street, building: d?.building,
       zip: d?.zip, city: d?.city, country: d?.country || s.creditorCountry,
@@ -359,4 +379,58 @@ export function buildSpcPayload(input: QrBillInput): string {
     "EPD",                         // Trailer
   ];
   return lines.join("\r\n");
+}
+
+// ---------------------------------------------------------------------------
+// Payload validation against the SIX Swiss Implementation Guidelines QR-bill
+// (structured addresses only, element order and lengths, reference rules).
+// Used by the tests and as a last check before a slip is printed.
+// ---------------------------------------------------------------------------
+const len = (v: string) => [...v].length;
+
+function checkAddress(lines: string[], who: "creditor" | "debtor", issues: string[]) {
+  const [type, name, street, building, zip, city, country] = lines;
+  const empty = lines.every((l) => l === "");
+  if (who === "debtor" && empty) return;
+  if (type !== "S") { issues.push(`${who}: address type must be S (structured)`); return; }
+  if (!name || len(name) > 70) issues.push(`${who}: name required, max 70`);
+  if (len(street) > 70) issues.push(`${who}: street max 70`);
+  if (len(building) > 16) issues.push(`${who}: building number max 16`);
+  if (!zip || len(zip) > 16) issues.push(`${who}: postcode required, max 16`);
+  if (!city || len(city) > 35) issues.push(`${who}: town required, max 35`);
+  if (!/^[A-Z]{2}$/.test(country)) issues.push(`${who}: country must be ISO 3166-1 alpha-2`);
+}
+
+/** Issues found in a Swiss QR-bill payload; empty when it is valid. */
+export function validateSpcPayload(payload: string): string[] {
+  const issues: string[] = [];
+  const lines = payload.split(/\r\n|\n/);
+  if (len(payload) > 997) issues.push("payload longer than 997 characters");
+  if (lines.length < 31 || lines.length > 34) { issues.push(`expected 31 to 34 elements, got ${lines.length}`); return issues; }
+  if (lines[0] !== "SPC" || lines[1] !== "0200" || lines[2] !== "1") issues.push("header must be SPC / 0200 / 1");
+  for (const l of lines) if ([...l].some((c) => !QR_ALLOWED.test(c))) { issues.push("character outside the QR-bill character set"); break; }
+  const iban = lines[3];
+  if (!isChLiIban(iban) || !isValidIbanChecksum(iban)) issues.push("account must be a valid CH / LI IBAN");
+  checkAddress(lines.slice(4, 11), "creditor", issues);
+  if (lines.slice(11, 18).some((l) => l !== "")) issues.push("ultimate creditor must be empty (reserved)");
+  const amount = lines[18], currency = lines[19];
+  if (amount !== "" && (!/^\d{1,9}\.\d{2}$/.test(amount) || Number(amount) < 0.01)) issues.push("amount must be 0.01 to 999999999.99 with two decimals");
+  if (currency !== "CHF" && currency !== "EUR") issues.push("currency must be CHF or EUR");
+  checkAddress(lines.slice(20, 27), "debtor", issues);
+  const refType = lines[27], ref = lines[28];
+  if (refType === "QRR") {
+    if (!isQrIban(iban)) issues.push("QRR reference needs a QR-IBAN");
+    if (!/^\d{27}$/.test(ref) || !isValidQrr(ref)) issues.push("QRR reference must be 27 digits with a valid check digit");
+  } else if (refType === "SCOR") {
+    if (isQrIban(iban)) issues.push("SCOR reference needs a normal IBAN, not a QR-IBAN");
+    if (!isValidScor(ref) || len(ref) > 25) issues.push("SCOR reference must be a valid ISO 11649 RF reference (max 25)");
+  } else if (refType === "NON") {
+    if (isQrIban(iban)) issues.push("NON reference needs a normal IBAN, not a QR-IBAN");
+    if (ref !== "") issues.push("NON must have an empty reference");
+  } else issues.push("reference type must be QRR, SCOR or NON");
+  if (len(lines[29]) > 140) issues.push("unstructured message max 140");
+  if (lines[30] !== "EPD") issues.push("trailer must be EPD");
+  if (lines.length > 31 && len(lines[31]) > 140) issues.push("billing information max 140");
+  if (len(lines[29]) + (lines.length > 31 ? len(lines[31]) : 0) > 140) issues.push("message and billing information together max 140");
+  return issues;
 }

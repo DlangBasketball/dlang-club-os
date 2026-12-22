@@ -111,6 +111,24 @@ export async function saveBillingEntity(input: BillingEntityInput): Promise<Bill
   return { ok: true, message: t("billing.saved"), data: { id: String((data as { id?: string } | null)?.id ?? "") } };
 }
 
+/**
+ * Card / TWINT (Stripe) on or off for one billing entity (admin). The club has
+ * one connected account, so at most one entity takes online payments; the
+ * database refuses a second one (ONLINE_ENTITY_EXISTS). Entities that are off
+ * are paid by bank transfer / QR-bill to their own IBAN only.
+ */
+export async function setBillingEntityOnline(input: { entityId: string; accepts: boolean }): Promise<BillingResult> {
+  const { me, t } = await session(["admin"]);
+  if (!me) return denied(t);
+  const p = z.object({ entityId: uuid, accepts: z.boolean() }).safeParse(input);
+  if (!p.success) return invalid(t);
+  const db = await createClient();
+  const { error } = await db.rpc("billing_entity_set_online_payments", { p_entity: p.data.entityId, p_accepts: p.data.accepts });
+  if (error) return fail(t, error);
+  revalidateBilling();
+  return { ok: true, message: t("billing.saved") };
+}
+
 /** Route an activity to an entity; entityId null = back to the default entity. */
 export async function setBillingEntityRoute(input: { activity: string; entityId: string | null }): Promise<BillingResult> {
   const { me, t } = await session(["admin"]);

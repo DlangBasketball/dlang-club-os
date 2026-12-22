@@ -8,6 +8,7 @@ import type { OrgPaymentProfile } from "@/lib/payments/settings";
 import { expressCapabilities, twintCapabilityEnabled } from "@/lib/payments/connect-capabilities";
 import { orgReturnOrigin } from "@/lib/tenant/return-origin";
 import { platformFallbackAllowed } from "@/lib/payments/connect-policy";
+import { routeProfile } from "@/lib/payments/entity-routing";
 import {
   blocksNewCheckout, checkoutExpiresAt, checkoutIdempotencyKey, payerTag, planCheckout, type StoredSession,
 } from "@/lib/payments/checkout-reuse";
@@ -161,7 +162,8 @@ export function connectOptions(profile: OrgPaymentProfile, idempotencyKey?: stri
 export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<string> {
   const stripe = getStripe();
   if (!stripe) throw new Error("Online payments aren't configured yet");
-  const { profile } = input;
+  // Entity routing: re-resolved here from the database, whatever the caller passed.
+  const profile = await routedFor(input.profile, input.invoiceId);
   assertClubAccount(profile);
   const amountMinor = toMinorUnits(input.amount, input.currency);
   const currency = input.currency.toUpperCase();
@@ -270,9 +272,19 @@ export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<
   return s.url;
 }
 
+/**
+ * The profile routed for one invoice: card / TWINT only when the invoice's
+ * issuing entity takes online payments on this org's connected account
+ * (public.invoice_online_account). Fails closed on a lookup error.
+ */
+async function routedFor(profile: OrgPaymentProfile, invoiceId: string): Promise<OrgPaymentProfile> {
+  const { data, error } = await createAdminClient().rpc("invoice_online_account", { p_invoice: invoiceId, p_org: profile.orgId });
+  return routeProfile(profile, error ? null : typeof data === "string" ? data : null);
+}
+
 /** A checkout the server refuses on purpose (nothing due, payment already being booked). */
 export class CheckoutRefused extends Error {
-  constructor(public readonly code: "NOTHING_DUE" | "PAYMENT_IN_PROGRESS" | "CONNECT_REQUIRED") {
+  constructor(public readonly code: "NOTHING_DUE" | "PAYMENT_IN_PROGRESS" | "CONNECT_REQUIRED" | "ENTITY_OFFLINE_ONLY") {
     super(code);
     this.name = "CheckoutRefused";
   }
@@ -280,6 +292,8 @@ export class CheckoutRefused extends Error {
 
 /** PAY-20: club money is charged on the club's own connected account only. */
 export function assertClubAccount(profile: OrgPaymentProfile): void {
+  // Entity routing: a bank / QR-bill-only invoice is never charged online, not even in test mode.
+  if (profile.offlineOnly) throw new CheckoutRefused(profile.offlineReason === "no_account" ? "CONNECT_REQUIRED" : "ENTITY_OFFLINE_ONLY");
   if (profile.stripeAccountId) return;
   if (platformFallbackAllowed(process.env.STRIPE_CONNECT_REQUIRED, process.env.STRIPE_SECRET_KEY)) return;
   throw new CheckoutRefused("CONNECT_REQUIRED");
@@ -296,7 +310,7 @@ export async function createInvoicePaymentIntent(
 ): Promise<{ clientSecret: string; paymentIntentId: string; stripeAccount: string | null }> {
   const stripe = getStripe();
   if (!stripe) throw new Error("Online payments aren't configured yet");
-  const { profile } = input;
+  const profile = await routedFor(input.profile, input.invoiceId);
   assertClubAccount(profile);
   const amountMinor = toMinorUnits(input.amount, input.currency);
   if (amountMinor <= 0) throw new CheckoutRefused("NOTHING_DUE");
