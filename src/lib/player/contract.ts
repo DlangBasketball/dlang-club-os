@@ -43,6 +43,8 @@ export const PLAYER_PORTAL_ERROR_CODES = [
   "REQUESTS_OFF",
   "MESSAGING_OFF",
   "AGE_OUT_OF_RANGE",
+  /** A day-pick camp option (fewer days than the camp) was requested without `days`. */
+  "DAYS_REQUIRED",
   "PROGRAM_NOT_OPEN",
   "FULL",
   "SLOT_UNAVAILABLE",
@@ -77,7 +79,7 @@ export type PlayerAccountState =
   | { linked: false; featureEnabled: boolean }
   | {
       linked: true;
-      /** `player_portal` flag of the club. Off: the classic player app, no new features. */
+      /** The `player_portal` feature AND the club's own switch are on. Off: the classic player app, no new features. */
       featureEnabled: boolean;
       athleteId: string;
       firstName: string;
@@ -96,6 +98,9 @@ export type PlayerAccountState =
       requestsAllowed: boolean;
       /** Club setting `player_replies_in_channels`. */
       repliesInChannels: boolean;
+      /** Club quiet hours for minors ("HH:MM", club time; default 21:00-07:00). */
+      quietStart: string;
+      quietEnd: string;
       timezone: string;
     };
 
@@ -217,7 +222,11 @@ export type RequestCampInput = {
   editionId: string;
   ageGroupId: string | null;
   priceOptionId: string | null;
-  /** Day-pick camps only. */
+  /**
+   * Day-pick options only (option `daysCount` < camp weekdays): the chosen
+   * dates. Omitted: the whole camp; a day-pick option without days is refused
+   * with DAYS_REQUIRED. No option chosen: the whole-camp option.
+   */
   days?: string[];
   /** One uuid per user intent (reuse on retry). */
   requestId: string;
@@ -394,6 +403,22 @@ export type PlayerPortalSettings = {
   retentionMonths: number;
 };
 export type PlayerPortalSettingsInput = Omit<PlayerPortalSettings, "featureEnabled" | "approvalAgeFloor">;
+
+/** Guardian approval link (e-mail): `${PLAYER_APPROVAL_PATH_PREFIX}<token>` (stream C page). */
+export const PLAYER_APPROVAL_PATH_PREFIX = "/consent/player/";
+
+/**
+ * Notification types the backend raises for guardians (stream C adds the
+ * templates in src/lib/notifications/templates.ts; until then they are
+ * skipped and logged). Vars: athlete_name (first name), athlete_id,
+ * has_account, portal_path, expires_at?, title? (request activity).
+ *   player_account_approval  pending account: approve link (portal_path = PLAYER_APPROVAL_PATH_PREFIX + token)
+ *   player_account_notice    "[name] now has a player login" with Revoke (portal_path = /parent/children/<id>/player)
+ *   player_account_revoked   another guardian / admin revoked it
+ *   player_request           the player asked to join a camp / PT (portal_path = /parent/requests)
+ */
+export const PLAYER_NOTICE_TYPES = ["player_account_approval", "player_account_notice", "player_account_revoked", "player_request"] as const;
+export type PlayerNoticeType = (typeof PLAYER_NOTICE_TYPES)[number];
 
 /** Player app message routes (the player side of the board). */
 export const PLAYER_MESSAGES_BASE = "/player/messages";
