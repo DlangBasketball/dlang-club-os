@@ -92,3 +92,23 @@ A session with direct SQL access to the database (not the API) can set the trans
 
 ### Production
 Apply 109870 and 109880 in order, in the same release as the app.
+
+## Round 4 (migration `20250420109890_player_revoke_protection_3.sql`)
+- **Blocker, PoC `r2/q9b`: "unlink first, then pause".** On 109880 the copy ended up active with the paused login. On 109890 the link is refused with `RESTORE_REQUIRED`. Test R8.
+  - New column `player_accounts.last_profile_id`: the last login ever linked, never cleared by an unlink.
+    - The revoke guard sets it on every write that carries a login. Every link path writes through that guard, `player_accounts_sync` included, which covers the brief's "set it in sync".
+    - Backfill: from `profile_id`, else from the latest `player.unlink` audit row.
+  - The guard (also for `player_revoke_upgrade`) now records `revoked_profile_id = coalesce(new.revoked_profile_id, old.revoked_profile_id, new.profile_id, old.profile_id, old.last_profile_id)`.
+  - `player_profile_paused` also matches `last_profile_id`.
+- **Stricter duplicate check.** Names are folded with `player_name_fold`: `translate()`-based accent folding, lower case, trim. I chose this over `unaccent()` so there is no extension dependency, and because `unaccent()` is only STABLE and depends on the schema. A duplicate is either:
+  - the same first name, last name and date of birth; or
+  - the same last name with a date of birth within ±1 year.
+  
+  Known false positive, accepted: a sibling close in age (for example a twin) of a paused child cannot be approved by the office. A guardian can still approve in the app.
+- **Cross-club.** The paused-login check still applies across clubs (the safe direction). Another club's admin gets only the bare `RESTORE_REQUIRED`, with no club or athlete detail, and reads no row (test N).
+- **Checks:**
+  - DB suite (zzS2): 98 suites, 7923 assertions, green.
+  - `player_revoke_protection.sql`: 149 assertions.
+  - tsc and lint clean; vitest 2123 passed; i18n 0/0.
+  - Migration idempotent; rollback then re-apply green.
+  - Applied to 54322 in one transaction.

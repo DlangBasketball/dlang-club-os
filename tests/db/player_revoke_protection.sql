@@ -683,3 +683,69 @@ begin
   perform pp.ok(pp.status(pp.get('A14')) is null, 'R7: deleting the athlete cascades');
 end $$;
 rollback;
+
+-- ===========================================================================
+-- Round 4 (migration 20250420109890). R8 is PoC r2/q9b: on 20250420109880
+-- the copy ended active with the paused login.
+-- ===========================================================================
+begin;
+do $$
+declare r text; v_dup uuid := '00000000-0000-0000-0000-0000000dd022';
+begin
+  perform pp.run(pp.get('CARLA'), format('select public.player_account_approve(%L)::text', pp.get('MATEO')));
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.athlete_player_unlink(%L)::text', pp.get('MATEO'))) like 'OK:%', 'R8 setup: the admin unlinks first');
+  r := pp.run(pp.get('G2'), format('select public.player_account_revoke(%L, ''no'')::text', pp.get('MATEO')));
+  perform pp.ok((pp.j(r)->>'upgraded')::boolean, 'R8 setup: guardian 2 then pauses (upgrade of the unlink)');
+  perform pp.ok((select last_profile_id = pp.get('P1') and revoked_profile_id = pp.get('P1') and revoked_by_guardian
+                   from public.player_accounts where athlete_id = pp.get('MATEO')),
+                'R8: the paused login is known from last_profile_id (revoked_profile_id = P1)');
+  insert into public.families (id, org_id, name) values ('00000000-0000-0000-0000-0000000dd021', pp.get('ORGA'), 'Dup family 3');
+  insert into public.family_members (family_id, profile_id, relation, is_primary, created_at)
+  values ('00000000-0000-0000-0000-0000000dd021', pp.get('OP'), 'guardian', true, now() - interval '3 days');
+  insert into public.athletes (id, org_id, family_id, first_name, last_name, dob)
+  select v_dup, org_id, '00000000-0000-0000-0000-0000000dd021', 'Matéo', last_name, dob from public.athletes where id = pp.get('MATEO');
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', v_dup, pp.get('P1'))) like 'ERR:%RESTORE_REQUIRED%',
+                'R8: the paused login cannot be linked to the copy');
+  perform pp.ok(pp.status(v_dup) is null and pp.run(pp.get('P1'), 'select public.current_player_athlete_id()::text') = 'OK:<null>',
+                'R8: FINAL the login is not a player anywhere');
+  -- A new login on the accented copy: the duplicate check folds accents.
+  r := pp.run(pp.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', v_dup, pp.get('P3')));
+  perform pp.ok(r like 'OK:%', 'R8 setup: a fresh login on the copy');
+  perform pp.ok(pp.run(pp.get('ADMIN'), pp.assist(v_dup, pp.get('OP'))) like 'ERR:%DUPLICATE_OF_PAUSED%',
+                'R8: "Matéo" is a copy of the paused "Mateo" (accent-folded)');
+end $$;
+rollback;
+
+begin;
+do $$
+declare v_dup uuid := '00000000-0000-0000-0000-0000000dd032';
+begin
+  -- Same last name, DOB within a year, another first name: still a duplicate.
+  perform pp.active_then_g2_revokes();
+  insert into public.families (id, org_id, name) values ('00000000-0000-0000-0000-0000000dd031', pp.get('ORGA'), 'Dup family 4');
+  insert into public.family_members (family_id, profile_id, relation, is_primary, created_at)
+  values ('00000000-0000-0000-0000-0000000dd031', pp.get('OP'), 'guardian', true, now() - interval '3 days');
+  insert into public.athletes (id, org_id, family_id, first_name, last_name, dob)
+  select v_dup, org_id, '00000000-0000-0000-0000-0000000dd031', 'Teo', upper(last_name), dob + 200 from public.athletes where id = pp.get('MATEO');
+  perform pp.run(pp.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', v_dup, pp.get('P3')));
+  perform pp.ok(pp.run(pp.get('ADMIN'), pp.assist(v_dup, pp.get('OP'))) like 'ERR:%DUPLICATE_OF_PAUSED%',
+                'R8: same last name + DOB within a year matches');
+  update public.athletes set dob = dob + 400 where id = v_dup;
+  perform pp.ok(pp.run(pp.get('ADMIN'), pp.assist(v_dup, pp.get('OP'))) not like '%DUPLICATE_OF_PAUSED%',
+                'R8: a DOB more than a year apart with another first name does not match');
+end $$;
+rollback;
+
+begin;
+do $$
+declare r text;
+begin
+  -- Another club: still blocked, with the bare generic error.
+  perform pp.active_then_g2_revokes();
+  insert into public.org_memberships (org_id, profile_id, roles) values (pp.get('ORGB'), pp.get('P1'), '{}');
+  r := pp.run(pp.get('BA'), format('select public.athlete_player_link(%L, %L)::text', pp.get('AB'), pp.get('P1')));
+  perform pp.ok(r = 'ERR:RESTORE_REQUIRED', 'N: another club''s admin gets only the bare RESTORE_REQUIRED (' || r || ')');
+  perform pp.ok(pp.run(pp.get('BA'), format('select count(*)::text from public.player_accounts where profile_id = %L or last_profile_id = %L', pp.get('P1'), pp.get('P1'))) = 'OK:0',
+                'N: and reads no org-A account row');
+end $$;
+rollback;
