@@ -1,0 +1,12 @@
+{
+  "png": "docs/audit/2026-12-20/evidence/qrbill-v24/qrbill-fr-non-ownpage-2.png",
+  "version": 9,
+  "modules": 53,
+  "errorCorrection": "M",
+  "moduleMm": 0.8679,
+  "checked": 2688,
+  "skippedUnderCross": 121,
+  "mismatches": 0,
+  "quietZoneDarkSamples": 0,
+  "payloadChars": 173
+}

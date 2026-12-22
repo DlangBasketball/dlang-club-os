@@ -8565,7 +8565,17 @@
       "acceptancePoint": "Point de dépôt",
       "additionalInfo": "Informations supplémentaires",
       "payableByBlank": "Payable par (nom/adresse)",
-      "separate": "A détacher avant le versement"
+      "separate": "A détacher avant le versement",
+      "errors": {
+        "title": "Pas de QR-facture suisse sur cette facture",
+        "noAccount": "L'entité émettrice n'a pas d'IBAN. Ajoutez un IBAN (ou un QR-IBAN) à l'entité de facturation.",
+        "accountCountry": "Une QR-facture suisse exige un IBAN suisse ou liechtensteinois. Le compte de l'entité de facturation est d'un autre pays.",
+        "scorNeedsIban": "Un QR-IBAN n'accepte qu'une référence QR (QRR). Cette facture a une référence créancier (RF) ou aucune : ajoutez l'IBAN normal de l'entité.",
+        "creditorAddress": "L'adresse de l'entité de facturation est incomplète ou trop longue : nom (70 max.), NPA (16 max.), localité (35 max.) et pays sont obligatoires.",
+        "currency": "Une QR-facture suisse n'est possible qu'en CHF ou en EUR.",
+        "amount": "Le montant doit être compris entre 0.01 et 999 999 999.99.",
+        "invalidPayload": "Les données de la QR-facture n'ont pas passé les contrôles des Swiss Payment Standards. Veuillez contacter le support."
+      }
     },
     "payment": {
       "onlineAndBank": "Payez en ligne ({methods}) depuis votre compte parent ou par virement bancaire sur le compte du club.",

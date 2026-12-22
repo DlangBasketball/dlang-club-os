@@ -77,11 +77,13 @@ describe("QR-bill payload (SIX IG)", () => {
     expect(validateSpcPayload(p)).toEqual([]);
   });
 
-  it("characters outside the QR-bill set are folded or replaced; lengths are cut", () => {
-    expect(qrSafeText("Zoë Ñúñez – Ș")).toBe("Zoë Ñúñez . Ș");
+  it("characters outside the QR-bill set are folded or stripped; a too-long creditor name is refused, the message is cut", () => {
+    expect(qrSafeText("Zoë Ñúñez – Ș")).toBe("Zoë Ñúñez Ș");
     expect(qrSafeText("Łódź")).toBe("Łódź");
-    expect(qrSafeText("Club 🏀")).toBe("Club .");
-    const settings = applyBillingEntity(club, { ...association, name: "A".repeat(90) });
+    expect(qrSafeText("Club 🏀")).toBe("Club ");
+    const long = applyBillingEntity(club, { ...association, name: "A".repeat(90) });
+    expect(() => buildSpcPayload({ settings: long, amount: 1, currency: "CHF", reference: "" })).toThrow(/creditor/);
+    const settings = applyBillingEntity(club, { ...association, name: "A".repeat(70) });
     const p = buildSpcPayload({ settings, amount: 1, currency: "CHF", reference: "", message: "m".repeat(200) });
     expect(lines(p)[5]).toHaveLength(70);
     expect(lines(p)[29]).toHaveLength(140);

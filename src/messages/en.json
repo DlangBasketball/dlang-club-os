@@ -8565,7 +8565,17 @@
       "acceptancePoint": "Acceptance point",
       "additionalInfo": "Additional information",
       "payableByBlank": "Payable by (name/address)",
-      "separate": "Separate before paying in"
+      "separate": "Separate before paying in",
+      "errors": {
+        "title": "No Swiss QR-bill on this invoice",
+        "noAccount": "The issuing entity has no IBAN. Add an IBAN (or a QR-IBAN) to the billing entity.",
+        "accountCountry": "A Swiss QR-bill needs a Swiss or Liechtenstein IBAN. The billing entity's account is from another country.",
+        "scorNeedsIban": "A QR-IBAN only accepts a QR reference (QRR). This invoice has a creditor reference (RF) or none: add the entity's normal IBAN.",
+        "creditorAddress": "The billing entity's address is incomplete or too long: name (max 70), postcode (max 16), town (max 35) and country are required.",
+        "currency": "A Swiss QR-bill is only possible in CHF or EUR.",
+        "amount": "The amount must be between 0.01 and 999,999,999.99.",
+        "invalidPayload": "The QR-bill data did not pass the Swiss Payment Standards checks. Please contact support."
+      }
     },
     "payment": {
       "onlineAndBank": "Pay online ({methods}) via your parent account, or by bank transfer to the club account.",
