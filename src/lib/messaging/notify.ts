@@ -292,10 +292,24 @@ export async function deliverDeferredMessagePushes(limit = 200): Promise<number>
   for (const [orgId, list] of byOrg) {
     try {
       const { data: orgRow } = await db.from("organizations").select("default_locale,country,currency,timezone").eq("id", orgId).maybeSingle();
-      const recips = await loadRecipients(db, orgId, list.map((r) => r.profile_id));
+      // Re-check at send time: the account may have been revoked, the player
+      // may have turned 18, or messaging may be off since the push was queued.
+      const stillIn = new Set<string>();
+      for (const convId of new Set(list.map((r) => r.conversation_id))) {
+        const { data: aud, error: aErr } = await db.rpc("msg_conversation_audience", { p_conv: convId });
+        if (aErr) {
+          logError("messaging.deferred.audience", aErr);
+          continue;
+        }
+        for (const a of (aud ?? []) as { profile_id: string; side: string }[]) {
+          if (a.side === "player") stillIn.add(`${convId}:${a.profile_id}`);
+        }
+      }
+      const due = list.filter((r) => stillIn.has(`${r.conversation_id}:${r.profile_id}`));
+      const recips = await loadRecipients(db, orgId, due.map((r) => r.profile_id));
       const known = new Map(recips.map((r) => [r.id, r]));
       const o = orgRow as { default_locale: string | null; country: string | null; currency: string | null; timezone: string | null } | null;
-      const items = list
+      const items = due
         .filter((r) => known.has(r.profile_id))
         .map((r) => {
           const { t } = getStandaloneI18n({ locale: known.get(r.profile_id)?.locale ?? o?.default_locale ?? null, country: o?.country, currency: o?.currency, timeZone: o?.timezone });
