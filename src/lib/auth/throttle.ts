@@ -15,10 +15,13 @@ import { createRateLimiter } from "@/lib/website/rate-limit";
 export type AuthThrottleKind = "password" | "resetEmail" | "linkEmail" | "mfa" | "invite";
 
 const LIMITS: Record<AuthThrottleKind, { perIp: number; perSubject: number; windowMs: number }> = {
-  password: { perIp: 20, perSubject: 8, windowMs: 10 * 60_000 },
-  resetEmail: { perIp: 10, perSubject: 3, windowMs: 30 * 60_000 },
-  linkEmail: { perIp: 10, perSubject: 3, windowMs: 30 * 60_000 },
-  mfa: { perIp: 30, perSubject: 6, windowMs: 5 * 60_000 },
+  // Per-IP limits are generous on purpose: a gym, school or club Wi-Fi puts a
+  // whole team behind one address on a training night. Password guessing is
+  // stopped by the per-account limits (and Supabase Auth's own limits).
+  password: { perIp: 120, perSubject: 8, windowMs: 10 * 60_000 },
+  resetEmail: { perIp: 40, perSubject: 3, windowMs: 30 * 60_000 },
+  linkEmail: { perIp: 40, perSubject: 3, windowMs: 30 * 60_000 },
+  mfa: { perIp: 120, perSubject: 6, windowMs: 5 * 60_000 },
   invite: { perIp: 30, perSubject: 10, windowMs: 10 * 60_000 },
 };
 
