@@ -196,7 +196,9 @@ async function teen(lang) {
   const r2 = rpcAs(U.g2, `public.player_account_approve('${ATH.teen}')`);
   check(r2.startsWith("ERR") && status(ATH.teen) === "revoked", `[${lang}] 12-17: second guardian's approve RPC refused (${r2.slice(4, 60)})`);
   const ra = rpcAs(U.admin, `public.player_account_approve('${ATH.teen}')`);
-  check(ra.startsWith("OK") && status(ATH.teen) === "active", `[${lang}] 12-17: an admin can restore (${ra.slice(0, 40)})`);
+  // Since 109860 an admin restores only through the assisted form naming the revoking
+  // guardian (covered by e2e/player-admin-assisted.mjs); a plain admin approve is refused.
+  check(ra.includes("ASSISTED_FORM_REQUIRED") && status(ATH.teen) === "revoked", `[${lang}] 12-17: plain admin restore refused, pause kept (${ra.slice(0, 40)})`);
   for (const a of [t, anon, g2]) await a.ctx.close();
 }
 
