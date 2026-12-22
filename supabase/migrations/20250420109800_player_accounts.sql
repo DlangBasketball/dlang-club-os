@@ -142,21 +142,50 @@ create table if not exists public.player_accounts (
   legacy_confirm_by     timestamptz,
   -- Guardians told about the new login (notify + revoke from 12).
   guardians_notified_at timestamptz,
-  -- Approval e-mail token (sha-256 hex; the token itself is never stored).
-  approval_token_hash   text,
-  approval_token_expires_at timestamptz,
   -- 18+: the player chose to pay themselves (default: the family pays).
   self_pay              boolean not null default false,
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now(),
   constraint player_accounts_method_chk check (method in ('email', 'device', 'legacy', 'self_join')),
   constraint player_accounts_status_chk check (status in ('pending', 'active', 'revoked')),
-  constraint player_accounts_reason_chk check (revoke_reason is null or length(revoke_reason) <= 300),
-  constraint player_accounts_token_chk check (approval_token_hash is null or approval_token_hash ~ '^[0-9a-f]{64}$')
+  constraint player_accounts_reason_chk check (revoke_reason is null or length(revoke_reason) <= 300)
 );
 create index if not exists idx_player_accounts_org on public.player_accounts(org_id, status);
 create index if not exists idx_player_accounts_profile on public.player_accounts(profile_id) where profile_id is not null;
-create unique index if not exists player_accounts_token_uidx on public.player_accounts(approval_token_hash) where approval_token_hash is not null;
+
+-- Dedicated notification types (in-app list / filters). Additive enum values;
+-- nothing in this migration uses them, so they are safe inside a transaction.
+do $$
+declare v text;
+begin
+  foreach v in array array['player_account_approval', 'player_account_notice', 'player_account_revoked',
+                           'player_request_received', 'player_request_decided'] loop
+    execute format('alter type public.notification_type add value if not exists %L', v);
+  end loop;
+end $$;
+
+-- E-mail link tokens, ONE PER RECIPIENT (sha-256 hex; the raw token is only in
+-- that e-mail). 'approve': sign-in required (proves the guardian before a
+-- minor's account goes live). 'revoke': works signed out (the safe
+-- direction), one use. A token is bound to the login it was issued for.
+create table if not exists public.player_account_tokens (
+  id                   uuid primary key default gen_random_uuid(),
+  org_id               uuid not null references public.organizations(id) on delete cascade,
+  athlete_id           uuid not null references public.athletes(id) on delete cascade,
+  kind                 text not null,
+  token_hash           text not null,
+  account_profile_id   uuid,
+  recipient_profile_id uuid references public.profiles(id) on delete set null,
+  expires_at           timestamptz not null,
+  used_at              timestamptz,
+  created_at           timestamptz not null default now(),
+  updated_at           timestamptz not null default now(),
+  constraint player_account_tokens_kind_chk check (kind in ('approve', 'revoke')),
+  constraint player_account_tokens_hash_chk check (token_hash ~ '^[0-9a-f]{64}$')
+);
+create unique index if not exists player_account_tokens_hash_uidx on public.player_account_tokens(token_hash);
+create index if not exists idx_player_account_tokens_org on public.player_account_tokens(org_id);
+create index if not exists idx_player_account_tokens_athlete on public.player_account_tokens(athlete_id, kind);
 
 create table if not exists public.player_pairing_codes (
   id          uuid primary key default gen_random_uuid(),
@@ -192,14 +221,17 @@ create index if not exists idx_player_pair_attempts_device on public.player_pair
 do $$
 declare t text;
 begin
-  foreach t in array array['player_accounts', 'player_pairing_codes'] loop
+  foreach t in array array['player_accounts', 'player_pairing_codes', 'player_account_tokens'] loop
     execute format('drop trigger if exists trg_%1$s_updated on public.%1$I', t);
     execute format('create trigger trg_%1$s_updated before update on public.%1$I for each row execute function public.set_updated_at()', t);
   end loop;
 end $$;
 drop trigger if exists trg_audit_player_accounts on public.player_accounts;
 create trigger trg_audit_player_accounts after insert or update or delete on public.player_accounts
-  for each row execute function public.ca_audit_trigger('approval_token_hash');
+  for each row execute function public.ca_audit_trigger();
+drop trigger if exists trg_audit_player_account_tokens on public.player_account_tokens;
+create trigger trg_audit_player_account_tokens after insert or update or delete on public.player_account_tokens
+  for each row execute function public.ca_audit_trigger('token_hash');
 drop trigger if exists trg_audit_player_pairing_codes on public.player_pairing_codes;
 create trigger trg_audit_player_pairing_codes after insert or update or delete on public.player_pairing_codes
   for each row execute function public.ca_audit_trigger('code_hash');
@@ -208,13 +240,15 @@ alter table public.player_accounts enable row level security;
 alter table public.player_accounts force row level security;
 alter table public.player_pairing_codes enable row level security;
 alter table public.player_pairing_codes force row level security;
+alter table public.player_account_tokens enable row level security;
+alter table public.player_account_tokens force row level security;
 alter table public.player_pair_attempts enable row level security;
 alter table public.player_pair_attempts force row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['player_accounts', 'player_pairing_codes'] loop
+  foreach t in array array['player_accounts', 'player_pairing_codes', 'player_account_tokens'] loop
     execute format('drop policy if exists platform_tenant_isolation on public.%I', t);
     execute format('create policy platform_tenant_isolation on public.%I as restrictive for all
                       using (org_id = (select public.current_org_id())) with check (org_id = (select public.current_org_id()))', t);
@@ -248,18 +282,30 @@ create policy player_pairing_codes_update on public.player_pairing_codes for upd
 drop policy if exists player_pairing_codes_delete on public.player_pairing_codes;
 create policy player_pairing_codes_delete on public.player_pairing_codes for delete using (false);
 
+-- player_account_tokens: admins of the club may see that links exist (hashes
+-- only, no raw token anywhere). Writes: RPCs only.
+drop policy if exists player_account_tokens_select on public.player_account_tokens;
+create policy player_account_tokens_select on public.player_account_tokens for select
+  using (org_id = public.current_org_id() and public.is_admin());
+drop policy if exists player_account_tokens_insert on public.player_account_tokens;
+create policy player_account_tokens_insert on public.player_account_tokens for insert with check (false);
+drop policy if exists player_account_tokens_update on public.player_account_tokens;
+create policy player_account_tokens_update on public.player_account_tokens for update using (false) with check (false);
+drop policy if exists player_account_tokens_delete on public.player_account_tokens;
+create policy player_account_tokens_delete on public.player_account_tokens for delete using (false);
+
 -- player_pair_attempts: nobody through the API (service role bypasses RLS).
 drop policy if exists player_pair_attempts_none on public.player_pair_attempts;
 create policy player_pair_attempts_none on public.player_pair_attempts for all using (false) with check (false);
 
-revoke all on public.player_accounts, public.player_pairing_codes, public.player_pair_attempts from anon;
+revoke all on public.player_accounts, public.player_pairing_codes, public.player_pair_attempts, public.player_account_tokens from anon;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'authenticated') then
-    revoke insert, update, delete on public.player_accounts, public.player_pairing_codes from authenticated;
+    revoke insert, update, delete on public.player_accounts, public.player_pairing_codes, public.player_account_tokens from authenticated;
     revoke all on public.player_pair_attempts from authenticated;
-    grant select on public.player_accounts, public.player_pairing_codes to authenticated;
-    grant all on public.player_accounts, public.player_pairing_codes, public.player_pair_attempts to service_role;
+    grant select on public.player_accounts, public.player_pairing_codes, public.player_account_tokens to authenticated;
+    grant all on public.player_accounts, public.player_pairing_codes, public.player_pair_attempts, public.player_account_tokens to service_role;
   end if;
 end $$;
 
@@ -286,8 +332,7 @@ begin
     if tg_op = 'UPDATE' and old.player_profile_id is not null then
       update public.player_accounts
          set status = 'revoked', revoked_at = coalesce(revoked_at, now()), revoked_by = coalesce(revoked_by, auth.uid()),
-             revoke_reason = coalesce(v_reason, 'unlinked'), profile_id = null, approval_token_hash = null,
-             approval_token_expires_at = null, expires_at = null
+             revoke_reason = coalesce(v_reason, 'unlinked'), profile_id = null, expires_at = null
        where athlete_id = new.id;
     end if;
     return null;
@@ -325,7 +370,7 @@ begin
          approval_required = excluded.approval_required, approved_by = excluded.approved_by,
          approved_at = excluded.approved_at, consent_version = excluded.consent_version, expires_at = excluded.expires_at,
          revoked_by = null, revoked_at = null, revoke_reason = null, guardians_notified_at = null,
-         legacy_confirm_by = null, approval_token_hash = null, approval_token_expires_at = null;
+         legacy_confirm_by = null;
   return null;
 end $$;
 drop trigger if exists trg_athletes_player_accounts on public.athletes;
@@ -611,8 +656,7 @@ begin
   v_cv := public.player_record_consent(pa.org_id, p_athlete, p_me);
   update public.player_accounts
      set status = 'active', approved_by = p_me, approved_at = now(), consent_version = v_cv,
-         revoked_by = null, revoked_at = null, revoke_reason = null, expires_at = null,
-         approval_token_hash = null, approval_token_expires_at = null, legacy_confirm_by = null
+         revoked_by = null, revoked_at = null, revoke_reason = null, expires_at = null, legacy_confirm_by = null
    where athlete_id = p_athlete;
   insert into public.audit_logs (org_id, actor_id, action, target_table, target_id, new_data)
   values (pa.org_id, p_me, 'player.account.approve', 'player_accounts', p_athlete, jsonb_build_object('consent_version', v_cv));
@@ -632,88 +676,175 @@ begin
   return public.player_account_approve_core(p_athlete, auth.uid(), public.is_admin() and not public.is_guardian_of_athlete(p_athlete));
 end $$;
 
--- Any guardian or an admin; effective at once (the choke point). Sessions are
--- signed out by the server action (player_sign_out_sessions). Pending
--- requests of the player are cancelled.
-create or replace function public.player_account_revoke(p_athlete uuid, p_reason text default null)
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_org uuid := public.current_org_id(); pa public.player_accounts%rowtype; q record;
+-- Internal: revoke (any status but revoked), end the device sessions, cancel
+-- the player's pending requests. p_by: the guardian / admin, or the e-mail
+-- link's recipient (null for the family contact address).
+create or replace function public.player_account_revoke_core(p_athlete uuid, p_org uuid, p_by uuid, p_reason text)
+returns jsonb language plpgsql security definer set search_path = public, auth as $$
+declare pa public.player_accounts%rowtype; q record;
 begin
-  if auth.uid() is null or v_org is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
-  select * into pa from public.player_accounts where athlete_id = p_athlete and org_id = v_org for update;
+  select * into pa from public.player_accounts where athlete_id = p_athlete and org_id = p_org for update;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  if not (public.is_guardian_of_athlete(p_athlete) or public.is_admin()) then raise exception 'NOT_GUARDIAN' using errcode = '42501'; end if;
   if pa.status = 'revoked' then return jsonb_build_object('status', 'revoked', 'replayed', true, 'profile_id', pa.profile_id); end if;
   update public.player_accounts
-     set status = 'revoked', revoked_by = auth.uid(), revoked_at = now(),
-         revoke_reason = nullif(left(btrim(coalesce(p_reason, '')), 300), ''), approval_token_hash = null,
-         approval_token_expires_at = null, expires_at = null
+     set status = 'revoked', revoked_by = p_by, revoked_at = now(),
+         revoke_reason = nullif(left(btrim(coalesce(p_reason, '')), 300), ''), expires_at = null
    where id = pa.id;
+  update public.player_account_tokens set used_at = coalesce(used_at, now())
+   where athlete_id = p_athlete and kind = 'approve' and used_at is null;
   if pa.profile_id is not null then
+    if to_regclass('auth.sessions') is not null then
+      execute 'delete from auth.sessions where user_id = $1' using pa.profile_id;
+    end if;
     for q in select id from public.guardian_consent_requests
-              where org_id = v_org and athlete_id = p_athlete and booker_profile_id = pa.profile_id and status = 'pending' for update loop
+              where org_id = p_org and athlete_id = p_athlete and booker_profile_id = pa.profile_id and status = 'pending' for update loop
       perform public.gc_cancel_items(q.id, 'revoked', 'player account revoked');
       update public.guardian_consent_requests set status = 'revoked', revoked_at = now(), outcome_notified_at = now() where id = q.id;
     end loop;
   end if;
-  perform public.ca_audit(v_org, 'player.account.revoke', 'player_accounts', p_athlete, null);
+  insert into public.audit_logs (org_id, actor_id, action, target_table, target_id, new_data)
+  values (p_org, p_by, 'player.account.revoke', 'player_accounts', p_athlete,
+          jsonb_build_object('via', coalesce(nullif(current_setting('app.player_revoke_via', true), ''), 'app')));
   return jsonb_build_object('status', 'revoked', 'replayed', false, 'profile_id', pa.profile_id);
 end $$;
 
--- Service role: set the e-mailed approval token (hash) of a pending account.
-create or replace function public.player_account_set_token(p_athlete uuid, p_org uuid, p_token_hash text)
+-- Any guardian or an admin; effective at once (the choke point + sessions).
+create or replace function public.player_account_revoke(p_athlete uuid, p_reason text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare pa public.player_accounts%rowtype;
+declare v_org uuid := public.current_org_id();
+begin
+  if auth.uid() is null or v_org is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
+  if not exists (select 1 from public.player_accounts where athlete_id = p_athlete and org_id = v_org) then
+    raise exception 'NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if not (public.is_guardian_of_athlete(p_athlete) or public.is_admin()) then raise exception 'NOT_GUARDIAN' using errcode = '42501'; end if;
+  return public.player_account_revoke_core(p_athlete, v_org, auth.uid(), p_reason);
+end $$;
+
+-- Service role: one e-mail link token per recipient (hash only). 'approve'
+-- only for a pending account; it lapses with the account (14 days).
+-- 'revoke' for a pending or active account, 14 days.
+create or replace function public.player_account_issue_token(p_athlete uuid, p_org uuid, p_kind text, p_token_hash text, p_recipient uuid default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare pa public.player_accounts%rowtype; v_exp timestamptz;
 begin
   if not public.is_service_caller() then raise exception 'NOT_AUTHORIZED' using errcode = '42501'; end if;
-  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'INVALID_INPUT' using errcode = 'P0001'; end if;
-  update public.player_accounts
-     set approval_token_hash = p_token_hash, approval_token_expires_at = coalesce(expires_at, now() + interval '14 days')
-   where athlete_id = p_athlete and org_id = p_org and status = 'pending'
-  returning * into pa;
+  if p_kind not in ('approve', 'revoke') or p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'INVALID_INPUT' using errcode = 'P0001';
+  end if;
+  select * into pa from public.player_accounts where athlete_id = p_athlete and org_id = p_org;
+  if not found or pa.profile_id is null then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if (p_kind = 'approve' and pa.status <> 'pending') or (p_kind = 'revoke' and pa.status = 'revoked') then
+    raise exception 'NOT_FOUND' using errcode = 'P0002';
+  end if;
+  -- The recipient (when a login) is a guardian of this athlete, same club.
+  if p_recipient is not null and not public.player_is_guardian(p_athlete, p_recipient) then
+    raise exception 'NOT_GUARDIAN' using errcode = '42501';
+  end if;
+  v_exp := case when p_kind = 'approve' then coalesce(pa.expires_at, now() + interval '14 days') else now() + interval '14 days' end;
+  insert into public.player_account_tokens (org_id, athlete_id, kind, token_hash, account_profile_id, recipient_profile_id, expires_at)
+  values (p_org, p_athlete, p_kind, p_token_hash, pa.profile_id, p_recipient, v_exp);
+  return jsonb_build_object('athlete_id', p_athlete, 'kind', p_kind, 'expires_at', v_exp);
+end $$;
+
+-- Internal: a live token of this kind (unused, unexpired, same login).
+create or replace function public.player_token_row(p_token_hash text, p_kind text)
+returns public.player_account_tokens language plpgsql stable security definer set search_path = public as $$
+declare t public.player_account_tokens%rowtype;
+begin
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  select * into t from public.player_account_tokens where token_hash = p_token_hash and kind = p_kind;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  return jsonb_build_object('athlete_id', p_athlete, 'expires_at', pa.approval_token_expires_at);
+  if t.used_at is not null or t.expires_at <= now()
+     or not exists (select 1 from public.player_accounts pa where pa.athlete_id = t.athlete_id
+                     and pa.profile_id is not distinct from t.account_profile_id) then
+    raise exception 'EXPIRED' using errcode = 'P0001';
+  end if;
+  return t;
 end $$;
 
 -- Signed-in: the approval page. Unknown token / no right -> NOT_FOUND / NOT_GUARDIAN, no data.
 create or replace function public.player_account_view(p_token_hash text)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare pa public.player_accounts%rowtype; a public.athletes%rowtype; f public.consent_forms%rowtype; v_can boolean;
+declare t public.player_account_tokens%rowtype; pa public.player_accounts%rowtype; a public.athletes%rowtype;
+        f public.consent_forms%rowtype; v_live boolean := true;
 begin
   if auth.uid() is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  select * into pa from public.player_accounts where approval_token_hash = p_token_hash;
+  select * into t from public.player_account_tokens where token_hash = p_token_hash and kind = 'approve';
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  select * into a from public.athletes where id = pa.athlete_id;
-  v_can := public.player_is_guardian(a.id, auth.uid())
-        or exists (select 1 from public.families fa where fa.id = a.family_id and fa.contact_email is not null
-                      and fa.contact_email = public.gc_auth_email());
-  if not v_can then raise exception 'NOT_GUARDIAN' using errcode = '42501'; end if;
-  select * into f from public.consent_forms where org_id = pa.org_id and key = 'player_account' order by version desc limit 1;
-  return jsonb_build_object(
-    'athlete_id', a.id, 'first_name', a.first_name, 'status', pa.status, 'method', pa.method,
-    'club_name', (select name from public.organizations where id = pa.org_id),
-    'expires_at', pa.approval_token_expires_at, 'can_approve', pa.status = 'pending' and coalesce(pa.approval_token_expires_at > now(), false),
-    'consent_form', case when f.id is null then null else jsonb_build_object('id', f.id, 'key', f.key, 'title', f.title, 'body', f.body, 'version', f.version) end);
-end $$;
-
-create or replace function public.player_account_approve_token(p_token_hash text)
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare pa public.player_accounts%rowtype; a public.athletes%rowtype; v_res jsonb;
-begin
-  if auth.uid() is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
-  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  select * into pa from public.player_accounts where approval_token_hash = p_token_hash for update;
-  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  select * into a from public.athletes where id = pa.athlete_id;
+  select * into pa from public.player_accounts where athlete_id = t.athlete_id;
+  select * into a from public.athletes where id = t.athlete_id;
   if not (public.player_is_guardian(a.id, auth.uid())
           or exists (select 1 from public.families fa where fa.id = a.family_id and fa.contact_email is not null
                         and fa.contact_email = public.gc_auth_email())) then
     raise exception 'NOT_GUARDIAN' using errcode = '42501';
   end if;
-  if pa.status <> 'pending' or coalesce(pa.approval_token_expires_at <= now(), true) then raise exception 'EXPIRED' using errcode = 'P0001'; end if;
+  v_live := t.used_at is null and t.expires_at > now() and pa.profile_id is not distinct from t.account_profile_id;
+  select * into f from public.consent_forms where org_id = t.org_id and key = 'player_account' order by version desc limit 1;
+  return jsonb_build_object(
+    'athlete_id', a.id, 'first_name', a.first_name, 'status', pa.status, 'method', pa.method,
+    'club_name', (select name from public.organizations where id = t.org_id),
+    'expires_at', t.expires_at, 'can_approve', v_live and pa.status = 'pending',
+    'consent_form', case when f.id is null then null else jsonb_build_object('id', f.id, 'key', f.key, 'title', f.title, 'body', f.body, 'version', f.version) end);
+end $$;
+
+-- Signed-in guardian (or the confirmed family contact address) only: approval
+-- proves who the guardian is before a minor's account goes live.
+create or replace function public.player_account_approve_token(p_token_hash text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare t public.player_account_tokens%rowtype; pa public.player_accounts%rowtype; a public.athletes%rowtype; v_res jsonb;
+begin
+  if auth.uid() is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
+  t := public.player_token_row(p_token_hash, 'approve');
+  select * into pa from public.player_accounts where athlete_id = t.athlete_id for update;
+  select * into a from public.athletes where id = t.athlete_id;
+  if not (public.player_is_guardian(a.id, auth.uid())
+          or exists (select 1 from public.families fa where fa.id = a.family_id and fa.contact_email is not null
+                        and fa.contact_email = public.gc_auth_email())) then
+    raise exception 'NOT_GUARDIAN' using errcode = '42501';
+  end if;
+  if pa.status <> 'pending' then raise exception 'EXPIRED' using errcode = 'P0001'; end if;
   v_res := public.player_account_approve_core(a.id, auth.uid(), false);
+  update public.player_account_tokens set used_at = now() where id = t.id;
   return v_res || jsonb_build_object('org_id', pa.org_id);
+end $$;
+
+-- Signed out (anon allowed): what the revoke link would switch off. Only the
+-- club name, the child's first name, the status and what the account allows.
+create or replace function public.player_account_revoke_view(p_token_hash text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare t public.player_account_tokens%rowtype; pa public.player_accounts%rowtype; a public.athletes%rowtype; v_age int;
+begin
+  select * into t from public.player_account_tokens where p_token_hash ~ '^[0-9a-f]{64}$' and token_hash = p_token_hash and kind = 'revoke';
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  select * into pa from public.player_accounts where athlete_id = t.athlete_id;
+  select * into a from public.athletes where id = t.athlete_id;
+  v_age := public.player_age_on(a.dob, public.ta_today(t.org_id));
+  return jsonb_build_object(
+    'club_name', (select name from public.organizations where id = t.org_id),
+    'first_name', a.first_name,
+    'status', case when pa.profile_id is distinct from t.account_profile_id then 'revoked' else pa.status end,
+    'can_revoke', t.used_at is null and t.expires_at > now() and pa.profile_id is not distinct from t.account_profile_id and pa.status <> 'revoked',
+    'expires_at', t.expires_at,
+    'allows', jsonb_build_object(
+      'schedule', true,
+      'requests', public.player_setting_bool(t.org_id, 'player_requests_enabled', true),
+      'messaging', public.player_setting_bool(t.org_id, 'player_messaging_enabled', true)
+                   and not (public.org_requires_vpc(t.org_id) and coalesce(v_age < 13, true))));
+end $$;
+
+-- Signed out (anon allowed): one use, 14 days, bound to the login it was sent for.
+create or replace function public.player_account_revoke_token(p_token_hash text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare t public.player_account_tokens%rowtype; v jsonb;
+begin
+  t := public.player_token_row(p_token_hash, 'revoke');
+  update public.player_account_tokens set used_at = now() where id = t.id;
+  perform set_config('app.player_revoke_via', 'email_link', true);
+  v := public.player_account_revoke_core(t.athlete_id, t.org_id, t.recipient_profile_id, 'email_link');
+  perform set_config('app.player_revoke_via', '', true);
+  return v || jsonb_build_object('org_id', t.org_id, 'athlete_id', t.athlete_id, 'revoked_by', t.recipient_profile_id);
 end $$;
 
 -- Scheduled job (service role):
@@ -1029,7 +1160,7 @@ on conflict (athlete_id) do nothing;
 -- 14) Grants
 -- ---------------------------------------------------------------------------
 do $$
-declare f text;
+declare f text; r text;
 begin
   -- Internal helpers: definer callers only.
   foreach f in array array[
@@ -1039,7 +1170,8 @@ begin
     'public.player_accounts_sync()', 'public.player_accounts_self_join_mark()',
     'public.player_account_consent_form(uuid)', 'public.player_record_consent(uuid, uuid, uuid)',
     'public.player_is_guardian(uuid, uuid)', 'public.player_pair_locked(text)',
-    'public.player_account_approve_core(uuid, uuid, boolean)'] loop
+    'public.player_account_approve_core(uuid, uuid, boolean)', 'public.player_account_revoke_core(uuid, uuid, uuid, text)',
+    'public.player_token_row(text, text)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if exists (select 1 from pg_roles where rolname = 'service_role') then
       execute format('grant execute on function %s to service_role', f);
@@ -1048,7 +1180,7 @@ begin
   -- Service-role entry points (they re-check is_service_caller()).
   foreach f in array array[
     'public.player_pair_peek(text, text)', 'public.player_pair_redeem(text, uuid, text)',
-    'public.player_account_set_token(uuid, uuid, text)', 'public.player_account_expire()',
+    'public.player_account_issue_token(uuid, uuid, text, text, uuid)', 'public.player_account_expire()',
     'public.player_accounts_to_notify(integer)', 'public.player_guardian_recipients(uuid, uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if exists (select 1 from pg_roles where rolname = 'service_role') then
@@ -1071,5 +1203,12 @@ begin
     if exists (select 1 from pg_roles where rolname = 'service_role') then
       execute format('grant execute on function %s to service_role', f);
     end if;
+  end loop;
+  -- Signed OUT allowed: the e-mailed revoke link (the safe direction; one use).
+  foreach f in array array['public.player_account_revoke_view(text)', 'public.player_account_revoke_token(text)'] loop
+    execute format('revoke all on function %s from public', f);
+    foreach r in array array['anon', 'authenticated', 'service_role'] loop
+      if exists (select 1 from pg_roles where rolname = r) then execute format('grant execute on function %s to %I', f, r); end if;
+    end loop;
   end loop;
 end $$;

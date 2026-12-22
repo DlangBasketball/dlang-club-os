@@ -36,7 +36,7 @@ async function rpc<T = unknown>(fn: Parameters<Awaited<ReturnType<typeof playerD
   const { data, error } = await db.rpc(fn, args);
   if (error) {
     // NOT_ACTIVE / FEATURE_OFF are normal states for a waiting player: not logged.
-    if (!/NOT_ACTIVE|FEATURE_OFF|NOT_AUTHENTICATED/.test(error.message)) logError(`player.${fn}`, error);
+    if (!/NOT_ACTIVE|FEATURE_OFF|NOT_AUTHENTICATED|NOT_FOUND|EXPIRED/.test(error.message)) logError(`player.${fn}`, error);
     return null;
   }
   return (data ?? null) as T | null;
@@ -248,4 +248,26 @@ export async function getQuietHoursNotice(conversationId: string): Promise<C.Qui
   if (!uuid.safeParse(conversationId).success) return { deferred: false, deliverAt: null };
   const j = await rpc<J>("msg_player_quiet_notice", { p_conv: conversationId });
   return { deferred: j?.deferred === true, deliverAt: typeof j?.deliver_at === "string" ? j.deliver_at : null };
+}
+
+/** Signed out allowed: the e-mailed revoke link's preview (null for unknown / approve tokens). */
+export async function getPlayerRevokeByToken(token: string): Promise<C.PlayerRevokeTokenView | null> {
+  if (!token || token.length < 20 || token.length > 200) return null;
+  const j = await rpc<J>("player_account_revoke_view", { p_token_hash: hashApprovalToken(token) });
+  if (!j) return null;
+  const allows = (j.allows ?? {}) as J;
+  const status = j.status === "active" || j.status === "revoked" ? j.status : "pending";
+  return {
+    clubName: String(j.club_name ?? ""),
+    athleteFirstName: String(j.first_name ?? ""),
+    status,
+    canRevoke: j.can_revoke === true,
+    expiresAt: typeof j.expires_at === "string" ? j.expires_at : null,
+    allows: { schedule: allows.schedule !== false, requests: allows.requests === true, messaging: allows.messaging === true },
+  };
+}
+
+/** The portal is live for the signed-in user's club (feature AND club switch). */
+export async function isPlayerPortalOn(): Promise<boolean> {
+  return (await getPlayerAccountState()).featureEnabled;
 }

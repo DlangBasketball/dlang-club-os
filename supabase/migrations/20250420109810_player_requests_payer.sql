@@ -28,6 +28,16 @@
 -- guardian_consent_accept / gc_registrations_payer bodies).
 -- ============================================================================
 
+-- The guardian's optional note to the player when declining (shown to the
+-- player; never shown to anyone else).
+alter table public.guardian_consent_requests add column if not exists decline_note text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'guardian_consent_requests_decline_note_chk') then
+    alter table public.guardian_consent_requests
+      add constraint guardian_consent_requests_decline_note_chk check (decline_note is null or length(decline_note) <= 500);
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- 1) Who pays a self request
 -- ---------------------------------------------------------------------------
@@ -338,7 +348,7 @@ begin
      where g.id = any(r.registration_ids) and g.invoice_id is not null), '[]'::jsonb));
 end $$;
 
-create or replace function public.guardian_consent_decline_in_app(p_request uuid)
+create or replace function public.guardian_consent_decline_in_app(p_request uuid, p_note text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -356,8 +366,11 @@ begin
   if r.status = 'expired' then raise exception 'EXPIRED' using errcode = 'P0001'; end if;
   if r.status <> 'pending' then raise exception 'CONSENT_NOT_PENDING' using errcode = 'P0001'; end if;
   perform public.gc_cancel_items(r.id, 'declined', 'guardian declined');
-  update public.guardian_consent_requests set status = 'declined', declined_at = now() where id = r.id;
-  perform public.ca_audit(r.org_id, 'guardian_consent.declined', 'guardian_consent_requests', r.id, jsonb_build_object('in_app', true));
+  update public.guardian_consent_requests
+     set status = 'declined', declined_at = now(), decline_note = nullif(left(btrim(coalesce(p_note, '')), 500), '')
+   where id = r.id;
+  perform public.ca_audit(r.org_id, 'guardian_consent.declined', 'guardian_consent_requests', r.id,
+                          jsonb_build_object('in_app', true, 'note', p_note is not null and btrim(p_note) <> ''));
   return jsonb_build_object('ok', true, 'replayed', false, 'status', 'declined', 'request_id', r.id);
 end $$;
 
@@ -525,7 +538,8 @@ begin
                  when g.status::text = 'pending_approval' then 'awaiting_club'
                  when g.invoice_id is not null then 'awaiting_payment'
                  else 'awaiting_club' end,
-               'expires_at', case when c.status = 'pending' then c.expires_at end, 'created_at', g.created_at) x
+               'expires_at', case when c.status = 'pending' then c.expires_at end, 'created_at', g.created_at,
+               'note', case when c.status = 'declined' then c.decline_note end) x
         from public.guardian_consent_requests c
         join public.registrations g on g.id = any(c.registration_ids) and g.org_id = c.org_id
         join public.programs p on p.id = g.program_id
@@ -541,7 +555,8 @@ begin
                  when c.status = 'revoked' or b.status::text = 'cancelled' then 'cancelled'
                  when b.status::text in ('booked', 'completed') then 'confirmed'
                  else 'awaiting_club' end,
-               'expires_at', case when c.status = 'pending' then c.expires_at end, 'created_at', b.created_at)
+               'expires_at', case when c.status = 'pending' then c.expires_at end, 'created_at', b.created_at,
+               'note', case when c.status = 'declined' then c.decline_note end)
         from public.guardian_consent_requests c
         join public.training_bookings b on b.id = any(c.booking_ids) and b.org_id = c.org_id
         join public.training_services s on s.id = b.service_id
@@ -664,7 +679,7 @@ begin
     end if;
   end loop;
   foreach f in array array[
-    'public.guardian_consent_accept_in_app(uuid, jsonb)', 'public.guardian_consent_decline_in_app(uuid)',
+    'public.guardian_consent_accept_in_app(uuid, jsonb)', 'public.guardian_consent_decline_in_app(uuid, text)',
     'public.player_request_camp(jsonb, uuid)', 'public.player_request_training(jsonb, uuid)',
     'public.player_request_cancel(uuid)', 'public.player_requests()', 'public.player_camp_offers()',
     'public.player_training_catalog()', 'public.guardian_requests()'] loop

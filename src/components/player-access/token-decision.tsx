@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { Check, ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
-import { approveAccountByToken, revokeAccount } from "./actions";
+import { approveAccountByToken, revokeAccountByToken } from "./actions";
 
 /**
- * Decision on `/consent/player/[token]` for a signed-in guardian: Approve a
- * pending account (consent recorded server-side: who, when, version) or
- * Revoke an active one (one click + confirm; effective at once).
+ * Decision on `/consent/player/[token]`: Approve a pending account (signed-in
+ * guardian; consent recorded server-side: who, when, version) or Revoke with
+ * the e-mailed one-time revoke link (works signed out; effective at once).
  */
-export function TokenDecision({ token, athleteId, child, mode }: { token: string; athleteId: string; child: string; mode: "approve" | "revoke" }) {
+export function TokenDecision({ token, child, mode }: { token: string; athleteId?: string; child: string; mode: "approve" | "revoke" }) {
   const t = useT();
   const router = useRouter();
   const [agreed, setAgreed] = React.useState(false);
@@ -29,7 +29,7 @@ export function TokenDecision({ token, athleteId, child, mode }: { token: string
   async function revoke() {
     if (!window.confirm(t("playerAccess.consentPage.revokeConfirm", { child }))) return;
     setBusy(true); setMsg(null);
-    const res = await revokeAccount(athleteId, null);
+    const res = await revokeAccountByToken(token);
     setBusy(false);
     setMsg({ ok: res.ok, text: res.ok ? t("playerAccess.consentPage.done.revoked", { child }) : res.error });
     if (res.ok) router.refresh();

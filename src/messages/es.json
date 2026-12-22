@@ -239,7 +239,8 @@
     "clubProgrammes": "Programas del club",
     "bookingsForOthers": "Reservas para otros",
     "myAthletes": "Mis deportistas",
-    "myAthletesTerm": "Mis {term}"
+    "myAthletesTerm": "Mis {term}",
+    "requests": "Solicitudes"
   },
   "shell": {
     "openMenu": "Abrir menú",

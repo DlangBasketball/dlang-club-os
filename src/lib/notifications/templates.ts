@@ -57,11 +57,11 @@ export const ENUM_FOR: Record<NotifType, string> = {
   auth_link: "auth_link",
   // Player portal (spec 2026-12-player-portal §3.2/§3.3). No dedicated enum
   // labels yet (a migration of stream A may add them); stored as existing ones.
-  player_account_approval: "consent_required",
-  player_account_notice: "system",
-  player_account_revoked: "system",
-  player_request_received: "consent_required",
-  player_request_decided: "system",
+  player_account_approval: "player_account_approval",
+  player_account_notice: "player_account_notice",
+  player_account_revoked: "player_account_revoked",
+  player_request_received: "player_request_received",
+  player_request_decided: "player_request_decided",
   announcement: "system",
 };
 

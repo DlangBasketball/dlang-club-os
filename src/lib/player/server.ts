@@ -9,18 +9,20 @@ import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { hashConsentToken, newConsentToken } from "@/lib/public-entry/token";
-import { dispatchNotification } from "@/lib/notifications/dispatch";
-import { TEMPLATES, type NotifType } from "@/lib/notifications/templates";
+import {
+  notifyPlayerAccountApproval,
+  notifyPlayerAccountNotice,
+  notifyPlayerAccountRevoked,
+  notifyPlayerRequestDecided,
+  notifyPlayerRequestReceived,
+  type GuardianRecipient,
+} from "@/lib/notifications/player-access";
+import { formatDateRange, formatDateTime } from "@/lib/format";
+import { intlLocaleFor } from "@/lib/i18n/config";
 import { clientIpFrom } from "@/lib/messaging/rate-limit";
 import { playerAdminDb, type RpcError } from "./db";
-import {
-  PLAYER_APPROVAL_PATH_PREFIX,
-  playerErrorCode,
-  type PlayerNoticeType,
-  type PlayerPortalErrorCode,
-  type PlayerResult,
-} from "./contract";
-import { deviceHash, managedEmail } from "./validation";
+import { playerErrorCode, type PlayerPortalErrorCode, type PlayerResult } from "./contract";
+import { deviceHash, isManagedEmail, managedEmail } from "./validation";
 
 /**
  * Player portal server helpers: session, error mapping, the managed device
@@ -130,62 +132,165 @@ export async function signInDevice(email: string): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// Guardian notices (templates by the parent stream; skipped until present)
+// Guardian / player notices (senders: src/lib/notifications/player-access.ts).
+// One raw link token per recipient, only its hash is stored. Called after the
+// database decided; a failure is logged, never thrown.
 // ---------------------------------------------------------------------------
-type Recipient = { profile_id: string | null; email: string | null; locale: string | null; first_name: string | null };
+type RecipientRow = { profile_id: string | null; email: string | null; locale: string | null; first_name: string | null };
 
-export async function guardianRecipients(orgId: string, athleteId: string): Promise<Recipient[]> {
+async function guardianRows(orgId: string, athleteId: string): Promise<RecipientRow[]> {
   const { data, error } = await playerAdminDb().rpc("player_guardian_recipients", { p_org: orgId, p_athlete: athleteId });
   if (error) {
     logError("playerPortal.recipients", error);
     return [];
   }
-  return ((data ?? []) as Recipient[]).filter((r) => r.email && !r.email.toLowerCase().endsWith(".invalid"));
+  const seen = new Set<string>();
+  return ((data ?? []) as RecipientRow[]).filter((r) => {
+    const email = r.email && !r.email.toLowerCase().endsWith(".invalid") ? r.email.toLowerCase() : null;
+    const key = r.profile_id ?? email ?? "";
+    if (!key || seen.has(key) || (email && seen.has(email))) return false;
+    seen.add(key);
+    if (email) seen.add(email);
+    r.email = email;
+    return true;
+  });
+}
+
+/** Recipients of an account notice, each with its own one-time token of `kind` (none when null). */
+async function accountRecipients(
+  orgId: string,
+  athleteId: string,
+  kind: "approve" | "revoke" | null,
+  exclude?: string | null,
+): Promise<{ childFirstName: string; recipients: GuardianRecipient[]; expiresAt: string | null }> {
+  const rows = (await guardianRows(orgId, athleteId)).filter((r) => !exclude || r.profile_id !== exclude);
+  const recipients: GuardianRecipient[] = [];
+  let expiresAt: string | null = null;
+  for (const r of rows) {
+    let token: string | null = null;
+    if (kind) {
+      const t = newConsentToken();
+      const { data, error } = await playerAdminDb().rpc("player_account_issue_token", {
+        p_athlete: athleteId, p_org: orgId, p_kind: kind, p_token_hash: t.hash, p_recipient: r.profile_id,
+      });
+      if (error) logError("playerPortal.token", error);
+      else {
+        token = t.token;
+        expiresAt = ((data ?? {}) as { expires_at?: string }).expires_at ?? expiresAt;
+      }
+    }
+    recipients.push({ profileId: r.profile_id, email: r.email, token, hasAccount: Boolean(r.profile_id) });
+  }
+  return { childFirstName: rows[0]?.first_name ?? "", recipients, expiresAt };
+}
+
+/** New login: approval request (pending) or "now has a login" with revoke link (active). */
+export async function noticeAccountCreated(orgId: string, athleteId: string, status: "pending" | "active"): Promise<number> {
+  try {
+    if (status === "pending") {
+      const a = await accountRecipients(orgId, athleteId, "approve");
+      return (await notifyPlayerAccountApproval({ orgId, athleteId, childFirstName: a.childFirstName, expiresAt: a.expiresAt, recipients: a.recipients })).length;
+    }
+    const a = await accountRecipients(orgId, athleteId, "revoke");
+    return (await notifyPlayerAccountNotice({ orgId, athleteId, childFirstName: a.childFirstName, recipients: a.recipients })).length;
+  } catch (e) {
+    logError("playerPortal.notice.created", e);
+    return 0;
+  }
+}
+
+/** After an approval: the other guardians get the "now has a login" notice with their own revoke link. */
+export async function noticeAccountApproved(orgId: string, athleteId: string, approver: string): Promise<void> {
+  try {
+    const a = await accountRecipients(orgId, athleteId, "revoke", approver);
+    await notifyPlayerAccountNotice({ orgId, athleteId, childFirstName: a.childFirstName, recipients: a.recipients });
+  } catch (e) {
+    logError("playerPortal.notice.approved", e);
+  }
+}
+
+/** After a revoke: the OTHER guardians (the revoking one saw it on screen). */
+export async function noticeAccountRevoked(orgId: string, athleteId: string, revokedBy: string | null): Promise<void> {
+  try {
+    const a = await accountRecipients(orgId, athleteId, null, revokedBy);
+    await notifyPlayerAccountRevoked({ orgId, athleteId, childFirstName: a.childFirstName, recipients: a.recipients });
+  } catch (e) {
+    logError("playerPortal.notice.revoked", e);
+  }
+}
+
+type RequestRow = {
+  id: string; org_id: string; athlete_id: string; booker_profile_id: string | null; guardian_email: string | null;
+  expires_at: string | null; registration_ids: string[] | null; booking_ids: string[] | null; decline_note?: string | null;
+};
+type Q = { select: (c: string) => Q; eq: (c: string, v: string) => Q; maybeSingle: () => Promise<{ data: unknown }> };
+type AnyDb = { from: (t: string) => Q };
+
+/** Activity name + club-formatted dates of a player request (service role, org-filtered). */
+async function requestFacts(orgId: string, requestId: string): Promise<{ r: RequestRow; kind: "camp" | "training"; activity: string; when: string | null } | null> {
+  const db = createAdminClient() as unknown as AnyDb;
+  const { data: r } = await db.from("guardian_consent_requests")
+    .select("id,org_id,athlete_id,booker_profile_id,guardian_email,expires_at,registration_ids,booking_ids,decline_note")
+    .eq("id", requestId).eq("org_id", orgId).maybeSingle();
+  if (!r) return null;
+  const req = r as RequestRow;
+  const { data: org } = await db.from("organizations").select("default_locale,country,timezone").eq("id", orgId).maybeSingle();
+  const o = (org ?? {}) as { default_locale?: string | null; country?: string | null; timezone?: string | null };
+  const fmt = { locale: intlLocaleFor(o.default_locale ?? "en", o.country), timeZone: o.timezone ?? undefined };
+  if (req.registration_ids?.length) {
+    const { data: g } = await db.from("registrations").select("program_id,camp_edition_id").eq("id", req.registration_ids[0]).eq("org_id", orgId).maybeSingle();
+    const reg = (g ?? {}) as { program_id?: string; camp_edition_id?: string | null };
+    const [{ data: p }, { data: e }] = await Promise.all([
+      db.from("programs").select("name").eq("id", reg.program_id ?? "").eq("org_id", orgId).maybeSingle(),
+      reg.camp_edition_id ? db.from("camp_editions").select("name,starts_on,ends_on").eq("id", reg.camp_edition_id).eq("org_id", orgId).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    const ed = e as { name?: string | null; starts_on?: string; ends_on?: string } | null;
+    const activity = [(p as { name?: string } | null)?.name, ed?.name].filter(Boolean).join(" — ");
+    const when = ed?.starts_on && ed?.ends_on ? formatDateRange(`${ed.starts_on}T12:00:00Z`, `${ed.ends_on}T12:00:00Z`, fmt) : null;
+    return { r: req, kind: "camp", activity, when };
+  }
+  if (req.booking_ids?.length) {
+    const { data: b } = await db.from("training_bookings").select("service_id,slot_start").eq("id", req.booking_ids[0]).eq("org_id", orgId).maybeSingle();
+    const bk = (b ?? {}) as { service_id?: string; slot_start?: string };
+    const { data: sv } = await db.from("training_services").select("name").eq("id", bk.service_id ?? "").eq("org_id", orgId).maybeSingle();
+    return { r: req, kind: "training", activity: (sv as { name?: string } | null)?.name ?? "", when: bk.slot_start ? formatDateTime(bk.slot_start, fmt) : null };
+  }
+  return { r: req, kind: "camp", activity: "", when: null };
 }
 
 /**
- * Tell every guardian (and the family contact address) about a player
- * account or request. `type` must exist in TEMPLATES (stream C adds them);
- * until it does, the notice is logged and skipped (never thrown).
+ * A player's request, to every guardian. The request's own consent token
+ * (hash on the request) goes only to the address the request was sent to;
+ * the other guardians open it in the app (/parent/requests).
  */
-export async function notifyGuardians(
-  type: PlayerNoticeType,
-  orgId: string,
-  athleteId: string,
-  vars: { portal_path?: string; expires_at?: string; title?: string; program_name?: string },
-): Promise<number> {
-  if (!(type in TEMPLATES)) {
-    logError("playerPortal.notice.missingTemplate", type);
-    return 0;
+export async function noticeRequestCreated(orgId: string, requestId: string, rawToken: string): Promise<void> {
+  try {
+    const f = await requestFacts(orgId, requestId);
+    if (!f) return;
+    const target = f.r.guardian_email?.toLowerCase() ?? null;
+    const rows = await guardianRows(orgId, f.r.athlete_id);
+    await notifyPlayerRequestReceived({
+      orgId, childFirstName: rows[0]?.first_name ?? "", kind: f.kind, activity: f.activity, when: f.when, expiresAt: f.r.expires_at,
+      recipients: rows.map((r) => ({ profileId: r.profile_id, email: r.email, hasAccount: Boolean(r.profile_id), token: target && r.email === target ? rawToken : null })),
+    });
+  } catch (e) {
+    logError("playerPortal.notice.request", e);
   }
-  let sent = 0;
-  for (const r of await guardianRecipients(orgId, athleteId)) {
-    try {
-      const res = await dispatchNotification({
-        orgId,
-        type: type as NotifType,
-        recipientProfileId: r.profile_id,
-        toEmail: r.email,
-        locale: r.locale,
-        vars: { athlete_name: r.first_name ?? "", athlete_id: athleteId, has_account: Boolean(r.profile_id), ...vars },
-      });
-      if (res.emailOk || res.notificationId) sent += 1;
-    } catch (e) {
-      logError("playerPortal.notice", e);
-    }
-  }
-  return sent;
 }
 
-/** New e-mailed approval token for a pending account (hash stored); returns the link path. */
-export async function issueApprovalLink(orgId: string, athleteId: string): Promise<{ path: string; expiresAt: string | null } | null> {
-  const { token, hash } = newConsentToken();
-  const { data, error } = await playerAdminDb().rpc("player_account_set_token", { p_athlete: athleteId, p_org: orgId, p_token_hash: hash });
-  if (error) {
-    logError("playerPortal.token", error);
-    return null;
+/** The guardian's decision, to the player (in-app; e-mail only for a real address). Never an amount. */
+export async function noticeRequestDecided(orgId: string, requestId: string, decision: "approved" | "declined"): Promise<void> {
+  try {
+    const f = await requestFacts(orgId, requestId);
+    if (!f?.r.booker_profile_id) return;
+    const email = await loginEmail(f.r.booker_profile_id);
+    await notifyPlayerRequestDecided({
+      orgId, playerProfileId: f.r.booker_profile_id, email: email && !isManagedEmail(email) ? email : null,
+      decision, activity: f.activity, note: decision === "declined" ? f.r.decline_note ?? null : null,
+    });
+  } catch (e) {
+    logError("playerPortal.notice.decided", e);
   }
-  return { path: `${PLAYER_APPROVAL_PATH_PREFIX}${token}`, expiresAt: ((data ?? {}) as { expires_at?: string }).expires_at ?? null };
 }
 
 export function hashApprovalToken(token: string): string {

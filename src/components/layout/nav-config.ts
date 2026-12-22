@@ -207,6 +207,8 @@ export const NAV: Record<NavKey, NavItem[]> = {
     // Invoices sit on the phone bottom bar (first 4 entries): a parent reaches an
     // open invoice in one tap (UX-20). Family moves into "More".
     { label: "Invoices", labelKey: "invoices", href: "/parent/invoices", icon: Receipt },
+    // Player portal: the children's camp / training requests (hidden unless the feature AND the club switch are on).
+    { label: "Requests", labelKey: "requests", href: "/parent/requests", icon: Inbox },
     { label: "Family", labelKey: "family", href: "/parent/family", icon: Users },
     { label: "My training", labelKey: "myTraining", href: "/parent/development", icon: TrendingUp },
     { label: "Schedule", labelKey: "schedule", href: "/parent/schedule", icon: CalendarDays },

@@ -12,6 +12,7 @@ import { getActiveAthleteState } from "@/lib/participants/my-athletes";
 import { ALL_ATHLETES } from "@/lib/participants/active-athlete";
 import { ActiveAthleteSwitcher } from "@/components/participants/active-athlete-switcher";
 import { ScopedI18nProvider } from "@/lib/i18n/scoped-provider";
+import { playerPortalOn } from "@/components/player-access/load";
 
 export default async function ParentGroupLayout({
   children,
@@ -27,7 +28,9 @@ export default async function ParentGroupLayout({
   ) {
     redirect("/onboarding");
   }
-  const [notifs, alerts, opsHidden, orgs, upg, guestHidden, athleteState] = await Promise.all([getNavNotifications(), getBannerAlerts(user), operationsHiddenHrefs(user), getMyOrgs(), upgradeNav(user, "parent"), programOnlyHiddenHrefs(user), getActiveAthleteState()]);
+  const [notifs, alerts, opsHidden, orgs, upg, guestHidden, athleteState, portalOn] = await Promise.all([getNavNotifications(), getBannerAlerts(user), operationsHiddenHrefs(user), getMyOrgs(), upgradeNav(user, "parent"), programOnlyHiddenHrefs(user), getActiveAthleteState(), playerPortalOn()]);
+  // Player portal requests inbox: only with the feature AND the club switch on.
+  const portalHidden = portalOn ? [] : ["/parent/requests"];
   // Active-athlete switcher (2+ athletes): the cookie is re-validated against my_athletes() on every read.
   const switchable = athleteState.athletes.filter((a) => a.status !== "inactive");
   const switcher = switchable.length > 1 ? (
@@ -37,7 +40,7 @@ export default async function ParentGroupLayout({
   // Client catalog for this route group only (PERF-05).
   return (
     <ScopedI18nProvider scope="parent">
-      <AppShell navKey="parent" user={user} orgs={orgs} notifications={{ data: notifs, viewAllHref: "/parent/notifications" }} hiddenHrefs={[...opsHidden, ...upg.hidden, ...guestHidden]} subHeader={switcher}>
+      <AppShell navKey="parent" user={user} orgs={orgs} notifications={{ data: notifs, viewAllHref: "/parent/notifications" }} hiddenHrefs={[...opsHidden, ...upg.hidden, ...guestHidden, ...portalHidden]} subHeader={switcher}>
         <AlertBanner alerts={alerts} />
         {children}
       </AppShell>

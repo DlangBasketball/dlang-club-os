@@ -3,7 +3,7 @@ import { logError } from "@/lib/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ATTACHMENT_BUCKET } from "@/lib/messaging/validation";
 import { playerAdminDb } from "./db";
-import { deleteManagedLogin, issueApprovalLink, notifyGuardians } from "./server";
+import { deleteManagedLogin, noticeAccountCreated } from "./server";
 
 /**
  * Player portal daily job (service role; /api/player/cron). Each RPC is
@@ -18,6 +18,24 @@ import { deleteManagedLogin, issueApprovalLink, notifyGuardians } from "./server
 export type PlayerJobResult = { expired: number; managedDeleted: number; legacyWindow: number; legacyPending: number; notified: number; purged: number };
 
 type J = Record<string, unknown>;
+
+/**
+ * New player logins -> guardians (approval request with per-guardian approve
+ * links when pending; "now has a login" with per-guardian revoke links when
+ * active). Also run by the 5-minute messaging cron, so guardians hear quickly.
+ */
+export async function notifyNewAccounts(limit = 200): Promise<number> {
+  const { data, error } = await playerAdminDb().rpc("player_accounts_to_notify", { p_limit: limit });
+  if (error) {
+    logError("player.jobs.notify", error);
+    return 0;
+  }
+  let n = 0;
+  for (const r of (data ?? []) as J[]) {
+    n += await noticeAccountCreated(String(r.org_id), String(r.athlete_id), r.status === "pending" ? "pending" : "active");
+  }
+  return n;
+}
 
 export async function runPlayerPortalJobs(): Promise<PlayerJobResult> {
   const db = playerAdminDb();
@@ -37,27 +55,10 @@ export async function runPlayerPortalJobs(): Promise<PlayerJobResult> {
   const windowRows = Array.isArray(e.legacy_window_started) ? (e.legacy_window_started as J[]) : [];
   out.legacyWindow = windowRows.length;
   out.legacyPending = Number(e.legacy_to_pending ?? 0);
-  for (const w of windowRows) {
-    const link = await issueApprovalLink(String(w.org_id), String(w.athlete_id));
-    if (link) await notifyGuardians("player_account_approval", String(w.org_id), String(w.athlete_id), { portal_path: link.path, expires_at: link.expiresAt ?? undefined });
-  }
+  // Legacy links entering the 30-day window: the guardians get the approval request.
+  for (const w of windowRows) await noticeAccountCreated(String(w.org_id), String(w.athlete_id), "pending");
 
-  const { data: todo, error: nErr } = await db.rpc("player_accounts_to_notify", { p_limit: 200 });
-  if (nErr) logError("player.jobs.notify", nErr);
-  for (const r of (todo ?? []) as J[]) {
-    const orgId = String(r.org_id);
-    const athleteId = String(r.athlete_id);
-    try {
-      if (r.status === "pending") {
-        const link = await issueApprovalLink(orgId, athleteId);
-        if (link) out.notified += await notifyGuardians("player_account_approval", orgId, athleteId, { portal_path: link.path, expires_at: link.expiresAt ?? undefined });
-      } else {
-        out.notified += await notifyGuardians("player_account_notice", orgId, athleteId, { portal_path: `/parent/children/${athleteId}/player` });
-      }
-    } catch (err) {
-      logError("player.jobs.notice", err);
-    }
-  }
+  out.notified += await notifyNewAccounts();
 
   const { data: pur, error: pErr } = await db.rpc("msg_purge_minor_threads", { p_limit: 200 });
   if (pErr) logError("player.jobs.purge", pErr);

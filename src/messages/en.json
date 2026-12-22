@@ -239,7 +239,8 @@
     "clubProgrammes": "Club programmes",
     "bookingsForOthers": "Bookings for others",
     "myAthletes": "My athletes",
-    "myAthletesTerm": "My {term}"
+    "myAthletesTerm": "My {term}",
+    "requests": "Requests"
   },
   "shell": {
     "openMenu": "Open menu",

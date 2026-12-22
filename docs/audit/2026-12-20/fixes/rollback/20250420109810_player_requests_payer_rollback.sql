@@ -203,7 +203,7 @@ end $function$;
 -- 3) New functions.
 drop function if exists public.gc_accept_core(uuid, jsonb, uuid);
 drop function if exists public.guardian_consent_accept_in_app(uuid, jsonb);
-drop function if exists public.guardian_consent_decline_in_app(uuid);
+drop function if exists public.guardian_consent_decline_in_app(uuid, text);
 drop function if exists public.guardian_requests();
 drop function if exists public.invoices_no_minor_payer();
 drop function if exists public.player_camp_offers();
@@ -218,3 +218,7 @@ drop function if exists public.player_request_training(jsonb, uuid);
 drop function if exists public.player_requests();
 drop function if exists public.player_training_catalog();
 drop function if exists public.training_bookings_no_minor_payer();
+
+-- 4) Decline note column (player-portal data only).
+alter table public.guardian_consent_requests drop constraint if exists guardian_consent_requests_decline_note_chk;
+alter table public.guardian_consent_requests drop column if exists decline_note;

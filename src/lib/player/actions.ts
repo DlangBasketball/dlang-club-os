@@ -6,7 +6,6 @@ import { logError } from "@/lib/log";
 import { writeAudit } from "@/lib/people/server";
 import { msgDb } from "@/lib/messaging/db";
 import { notifyNewMessage } from "@/lib/messaging/notify";
-import { notifyConsentOutcome, sendConsentRequest } from "@/lib/public-entry/notify";
 import { newConsentToken } from "@/lib/public-entry/token";
 import { INVITE_PATH_PREFIX } from "@/lib/auth/auth-paths";
 import { dispatchNotification } from "@/lib/notifications/dispatch";
@@ -20,7 +19,10 @@ import {
   failWith,
   hashApprovalToken,
   loginEmail,
-  notifyGuardians,
+  noticeAccountApproved,
+  noticeAccountRevoked,
+  noticeRequestCreated,
+  noticeRequestDecided,
   playerSession,
   signInDevice,
 } from "./server";
@@ -29,6 +31,7 @@ import {
   approveSchema,
   blockSchema,
   createPairingSchema,
+  declineNoteSchema,
   hashPairingCode,
   invitePlayerSchema,
   mapSettings,
@@ -87,18 +90,12 @@ export async function setPlayerRsvp(input: { eventId: string; status: C.PlayerRs
   return ok(undefined);
 }
 
-async function myAthleteId(): Promise<string | null> {
-  const { data } = await (await playerDb()).rpc("player_account_state");
-  const id = (data as J | null)?.athlete_id;
-  return typeof id === "string" ? id : null;
-}
-
 type RequestOut = { consentRequestId: string; itemId: string; expiresAt: string | null };
 
-async function afterRequest(orgId: string, athleteId: string | null, r: J, token: string): Promise<void> {
+/** New request -> every guardian (the request's consent link to the address it was sent to). */
+async function afterRequest(orgId: string, r: J, token: string): Promise<void> {
   if (r.replayed === true || typeof r.consent_request_id !== "string") return;
-  await sendConsentRequest(orgId, r.consent_request_id, token);
-  if (athleteId) await notifyGuardians("player_request", orgId, athleteId, { portal_path: "/parent/requests" });
+  await noticeRequestCreated(orgId, r.consent_request_id, token);
 }
 
 export async function requestCamp(input: C.RequestCampInput): Promise<C.PlayerResult<RequestOut>> {
@@ -121,8 +118,7 @@ export async function requestCamp(input: C.RequestCampInput): Promise<C.PlayerRe
   });
   if (error) return failRpc(t, error);
   const r = (data ?? {}) as J;
-  const athleteId = await myAthleteId();
-  after(() => afterRequest(me.orgId, athleteId, r, token));
+  after(() => afterRequest(me.orgId, r, token));
   revalidatePlayer();
   return ok({ consentRequestId: String(r.consent_request_id), itemId: String(r.item_id), expiresAt: (r.expires_at as string) ?? null });
 }
@@ -147,8 +143,7 @@ export async function requestTraining(input: C.RequestTrainingInput): Promise<C.
   });
   if (error) return failRpc(t, error);
   const r = (data ?? {}) as J;
-  const athleteId = await myAthleteId();
-  after(() => afterRequest(me.orgId, athleteId, r, token));
+  after(() => afterRequest(me.orgId, r, token));
   revalidatePlayer();
   return ok({ consentRequestId: String(r.consent_request_id), itemId: String(r.item_id), expiresAt: (r.expires_at as string) ?? null });
 }
@@ -276,9 +271,9 @@ export async function redeemPairingCode(input: C.RedeemPairingInput): Promise<C.
   const email = await loginEmail(profileId);
   if (!email || !(await signInDevice(email))) return failWith(t, "UNKNOWN");
   const r = (red ?? {}) as J;
-  const athleteId = String(r.athlete_id);
-  after(() => notifyGuardians("player_account_notice", orgId, athleteId, { portal_path: `/parent/children/${athleteId}/player` }).then(() => undefined));
-  return ok({ athleteId, redirectTo: "/player" });
+  // The guardians' "now has a login" notice (with their revoke links) is sent
+  // by notifyNewAccounts (messaging cron, every 5 minutes): one path for all links.
+  return ok({ athleteId: String(r.athlete_id), redirectTo: "/player" });
 }
 
 // ---------------------------------------------------------------------------
@@ -331,6 +326,7 @@ export async function approvePlayerAccount(input: C.ApproveAccountInput): Promis
   if (!p.success) return failWith(t, "CONSENT_REQUIRED");
   const { data, error } = await (await playerDb()).rpc("player_account_approve", { p_athlete: p.data.athleteId });
   if (error) return failRpc(t, error);
+  if ((data as J | null)?.replayed !== true) after(() => noticeAccountApproved(me.orgId, p.data.athleteId, me.id));
   revalidateGuardian();
   return ok({ status: statusOf(data) });
 }
@@ -343,8 +339,11 @@ export async function approvePlayerAccountByToken(input: { token: string; accept
   if (token.length < 20 || token.length > 200) return failWith(t, "NOT_FOUND");
   const { data, error } = await (await playerDb()).rpc("player_account_approve_token", { p_token_hash: hashApprovalToken(token) });
   if (error) return failRpc(t, error);
+  const athleteId = String((data as J | null)?.athlete_id ?? "");
+  const orgId = String((data as J | null)?.org_id ?? me.orgId);
+  if ((data as J | null)?.replayed !== true && athleteId) after(() => noticeAccountApproved(orgId, athleteId, me.id));
   revalidateGuardian();
-  return ok({ status: statusOf(data), athleteId: String((data as J | null)?.athlete_id ?? "") });
+  return ok({ status: statusOf(data), athleteId });
 }
 
 export async function revokePlayerAccount(input: C.RevokeAccountInput): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
@@ -352,14 +351,31 @@ export async function revokePlayerAccount(input: C.RevokeAccountInput): Promise<
   if (!me) return failWith(t, "NOT_AUTHENTICATED");
   const p = revokeSchema.safeParse(input);
   if (!p.success) return failWith(t, "INVALID_INPUT");
-  const db = await playerDb();
-  const { data, error } = await db.rpc("player_account_revoke", { p_athlete: p.data.athleteId, p_reason: p.data.reason ?? null });
+  // The database blocks every read at once and deletes the device sessions.
+  const { data, error } = await (await playerDb()).rpc("player_account_revoke", { p_athlete: p.data.athleteId, p_reason: p.data.reason ?? null });
   if (error) return failRpc(t, error);
-  // The choke point already blocks every read; also end the device sessions now.
-  const { error: sErr } = await db.rpc("player_sign_out_sessions", { p_athlete: p.data.athleteId });
-  if (sErr) logError("player.revoke.signOut", sErr);
-  if ((data as J | null)?.replayed !== true) {
-    after(() => notifyGuardians("player_account_revoked", me.orgId, p.data.athleteId, { portal_path: `/parent/children/${p.data.athleteId}/player` }).then(() => undefined));
+  if ((data as J | null)?.replayed !== true) after(() => noticeAccountRevoked(me.orgId, p.data.athleteId, me.id));
+  revalidateGuardian();
+  return ok({ status: statusOf(data) });
+}
+
+/**
+ * The e-mailed one-time revoke link: works SIGNED OUT (the safe direction).
+ * The token decides the club and the child; it is hashed, single use,
+ * 14 days, and bound to the login it was sent for.
+ */
+export async function revokePlayerAccountByToken(token: string): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
+  const { t } = await playerSession();
+  const raw = String(token ?? "");
+  if (raw.length < 20 || raw.length > 200) return failWith(t, "NOT_FOUND");
+  const { data, error } = await (await playerDb()).rpc("player_account_revoke_token", { p_token_hash: hashApprovalToken(raw) });
+  if (error) return failRpc(t, error);
+  const r = (data ?? {}) as J;
+  if (r.replayed !== true && typeof r.org_id === "string" && typeof r.athlete_id === "string") {
+    const orgId = r.org_id;
+    const athleteId = r.athlete_id;
+    const by = typeof r.revoked_by === "string" ? r.revoked_by : null;
+    after(() => noticeAccountRevoked(orgId, athleteId, by));
   }
   revalidateGuardian();
   return ok({ status: statusOf(data) });
@@ -387,19 +403,21 @@ export async function approveRequest(input: C.ApproveRequestInput): Promise<C.Pl
   if (error) return failRpc(t, error);
   const r = (data ?? {}) as J;
   const invoiceIds = Array.isArray(r.invoice_ids) ? (r.invoice_ids as unknown[]).map(String) : [];
-  after(() => notifyConsentOutcome(me.orgId, p.data.consentRequestId));
+  after(() => noticeRequestDecided(me.orgId, p.data.consentRequestId, "approved"));
   revalidateGuardian();
   revalidatePlayer();
   return ok({ status: "accepted", invoiceIds, payPath: invoiceIds.length === 1 ? `/parent/invoices/${invoiceIds[0]}` : invoiceIds.length ? "/parent/invoices" : null });
 }
 
-export async function declineRequest(consentRequestId: string): Promise<C.PlayerResult> {
+export async function declineRequest(consentRequestId: string, note?: string | null): Promise<C.PlayerResult> {
   const { me, t } = await playerSession();
   if (!me) return failWith(t, "NOT_AUTHENTICATED");
   if (!uuid.safeParse(consentRequestId).success) return failWith(t, "INVALID_INPUT");
-  const { error } = await (await playerDb()).rpc("guardian_consent_decline_in_app", { p_request: consentRequestId });
+  const n = declineNoteSchema.safeParse(note ?? null);
+  if (!n.success) return failWith(t, "INVALID_INPUT");
+  const { data, error } = await (await playerDb()).rpc("guardian_consent_decline_in_app", { p_request: consentRequestId, p_note: n.data });
   if (error) return failRpc(t, error);
-  after(() => notifyConsentOutcome(me.orgId, consentRequestId));
+  if ((data as J | null)?.replayed !== true) after(() => noticeRequestDecided(me.orgId, consentRequestId, "declined"));
   revalidateGuardian();
   revalidatePlayer();
   return ok(undefined);

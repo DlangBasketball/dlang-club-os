@@ -516,6 +516,27 @@ begin
   perform pp.ok(pp.run(pp.get('PB'), 'select public.player_requests()::text') = 'OK:[]', 'cross-tenant: an org-B player sees no org-A request');
 end $$;
 
+-- 7b. Decline with a note for the player
+do $$
+declare r text; v_req uuid;
+begin
+  r := pp.run(pp.get('P3'), format('select public.player_request_camp(%L::jsonb, gen_random_uuid())::text',
+              jsonb_build_object('program_id', pp.get('CAMP'), 'edition_id', pp.get('ED'), 'token_hash', pp.hash('pp-lucas'))));
+  v_req := (pp.j(r)->>'consent_request_id')::uuid;
+  perform pp.ok(v_req is not null, 'decline: Lucas asks for the camp (' || left(r, 80) || ')');
+  perform pp.ok(pp.run(pp.get('CARLA'), format('select public.guardian_consent_decline_in_app(%L, ''x'')::text', v_req)) like 'ERR:%NOT_GUARDIAN%',
+                'decline: another family''s parent refused');
+  r := pp.run(pp.get('OP'), format('select public.guardian_consent_decline_in_app(%L, %L)::text', v_req, repeat('x', 600)));
+  perform pp.ok(r like 'OK:%' and length((select decline_note from public.guardian_consent_requests where id = v_req)) = 500,
+                'decline: the guardian declines; the note is capped at 500 characters');
+  update public.guardian_consent_requests set decline_note = 'Synthetic: not this week' where id = v_req;
+  r := pp.run(pp.get('P3'), 'select public.player_requests()::text');
+  perform pp.ok(exists (select 1 from jsonb_array_elements(pp.j(r)) x where (x->>'consent_request_id')::uuid = v_req
+                          and x->>'status' = 'declined' and x->>'note' = 'Synthetic: not this week'),
+                'decline: the player sees the status and the note');
+  perform pp.ok(pp.run(pp.get('P14'), 'select public.player_requests()::text') not like '%not this week%', 'decline: another player does not');
+end $$;
+
 -- ===========================================================================
 -- 8. Messaging
 -- ===========================================================================
@@ -660,16 +681,64 @@ begin
                 and (select status = 'revoked' and revoke_reason = 'expired' from public.player_accounts where athlete_id = pp.get('GIULIA')),
                 'expire: the pending login is unlinked (revoked, expired)');
   perform pp.ok(pp.run(pp.get('ADMIN'), 'select public.player_account_expire()::text') like 'ERR:%', 'expire: service role only');
-  -- token approval flow
+  -- E-mail link tokens: one per recipient, hash only.
   perform public.ta_link_player(pp.get('GIULIA'), pp.get('PL'), pp.get('ORGA'));
-  perform pp.ok(pp.run(null, format('select public.player_account_set_token(%L, %L, %L)::text', pp.get('GIULIA'), pp.get('ORGA'), pp.hash('pp-approve-token')), 'svc') like 'OK:%',
-                'token: the approval e-mail token is stored (hash)');
-  perform pp.ok(pp.run(pp.get('BA'), format('select public.player_account_view(%L)::text', pp.hash('pp-approve-token'))) like 'ERR:%NOT_GUARDIAN%',
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.player_account_issue_token(%L, %L, ''approve'', %L, null)::text', pp.get('GIULIA'), pp.get('ORGA'), pp.hash('pp-x'))) like 'ERR:%',
+                'token: issuing is service-role only');
+  perform pp.ok(pp.run(null, format('select public.player_account_issue_token(%L, %L, ''approve'', %L, %L)::text', pp.get('GIULIA'), pp.get('ORGB'), pp.hash('pp-y'), pp.get('G2')), 'svc') like 'ERR:%NOT_FOUND%',
+                'cross-tenant: a token cannot be issued under another club');
+  perform pp.ok(pp.run(null, format('select public.player_account_issue_token(%L, %L, ''approve'', %L, %L)::text', pp.get('GIULIA'), pp.get('ORGA'), pp.hash('pp-z'), pp.get('CARLA')), 'svc') like 'ERR:%NOT_GUARDIAN%',
+                'token: only for a guardian of that child');
+  perform pp.ok(pp.run(null, format('select public.player_account_issue_token(%L, %L, ''approve'', %L, %L)::text', pp.get('GIULIA'), pp.get('ORGA'), pp.hash('pp-approve-g2'), pp.get('G2')), 'svc') like 'OK:%'
+                and pp.run(null, format('select public.player_account_issue_token(%L, %L, ''approve'', %L, null)::text', pp.get('GIULIA'), pp.get('ORGA'), pp.hash('pp-approve-contact')), 'svc') like 'OK:%',
+                'token: one approve token per recipient (guardian login + family contact address)');
+  perform pp.ok(not exists (select 1 from public.player_account_tokens where token_hash in ('pp-approve-g2', 'pp-approve-contact')),
+                'token: only hashes are stored');
+  perform pp.ok(pp.run(null, format('select public.player_account_approve_token(%L)::text', pp.hash('pp-approve-g2'))) like 'ERR:%',
+                'token: approving needs a signed-in guardian (signed out refused)');
+  perform pp.ok(pp.run(null, format('select public.player_account_revoke_view(%L)::text', pp.hash('pp-approve-g2'))) like 'ERR:%NOT_FOUND%',
+                'token: an approve token gives nothing signed out');
+  perform pp.ok(pp.run(pp.get('BA'), format('select public.player_account_view(%L)::text', pp.hash('pp-approve-g2'))) like 'ERR:%NOT_GUARDIAN%',
                 'token: another club''s user gets no data');
   perform pp.ok(pp.run(pp.get('CARLA'), format('select public.player_account_view(%L)::text', pp.hash('nope'))) like 'ERR:%NOT_FOUND%',
                 'token: an unknown token is NOT_FOUND');
-  r := pp.run(pp.get('G2'), format('select public.player_account_approve_token(%L)::text', pp.hash('pp-approve-token')));
+  r := pp.run(pp.get('G2'), format('select public.player_account_approve_token(%L)::text', pp.hash('pp-approve-g2')));
   perform pp.ok(r like 'OK:%', 'token: a guardian of Giulia''s family approves through the e-mail link (' || left(r, 80) || ')');
   perform pp.ok(pp.status(pp.get('GIULIA')) = 'active', 'token: the account is active');
+  perform pp.ok(pp.run(pp.get('G2'), format('select public.player_account_approve_token(%L)::text', pp.hash('pp-approve-g2'))) like 'ERR:%EXPIRED%',
+                'token: one use');
+  -- Revoke link: signed out, one use, 14 days.
+  perform pp.ok(pp.run(null, format('select public.player_account_issue_token(%L, %L, ''revoke'', %L, %L)::text', pp.get('GIULIA'), pp.get('ORGA'), pp.hash('pp-revoke-g2'), pp.get('G2')), 'svc') like 'OK:%',
+                'revoke token: issued for an active account');
+  r := pp.run(null, format('select public.player_account_revoke_view(%L)::text', pp.hash('pp-revoke-g2')));
+  perform pp.ok(pp.j(r)->>'first_name' = 'Giulia' and pp.j(r)->>'can_revoke' = 'true' and pp.j(r)->>'club_name' is not null
+                and not (pp.j(r) ? 'last_name') and not (pp.j(r) ? 'dob') and not (pp.j(r) ? 'athlete_id'),
+                'revoke link (signed out): club, first name, what it allows; no id, surname or birth date');
+  insert into auth.sessions (user_id, user_agent) values (pp.get('PL'), 'Synthetic Phone');
+  r := pp.run(null, format('select public.player_account_revoke_token(%L)::text', pp.hash('pp-revoke-g2')));
+  perform pp.ok(pp.j(r)->>'status' = 'revoked', 'revoke link: works signed out (' || left(r, 80) || ')');
+  perform pp.ok((select status = 'revoked' and revoked_by = pp.get('G2') from public.player_accounts where athlete_id = pp.get('GIULIA'))
+                and not exists (select 1 from auth.sessions where user_id = pp.get('PL')),
+                'revoke link: revoked by that recipient, device sessions ended');
+  perform pp.ok(exists (select 1 from public.audit_logs where action = 'player.account.revoke' and target_id = pp.get('GIULIA') and new_data->>'via' = 'email_link'),
+                'revoke link: audited');
+  perform pp.ok(pp.run(null, format('select public.player_account_revoke_token(%L)::text', pp.hash('pp-revoke-g2'))) like 'ERR:%EXPIRED%',
+                'revoke link: one use');
+  perform pp.ok(pp.run(pp.get('OP'), format('select public.player_account_approve(%L)::text', pp.get('GIULIA'))) like 'ERR:%NOT_GUARDIAN%',
+                'revoke link: nobody outside the family can undo it');
+  perform pp.ok(pp.run(null, format('select public.player_account_approve_token(%L)::text', pp.hash('pp-approve-contact'))) like 'ERR:%',
+                'revoke: a left-over approve link cannot reopen the account');
+  -- Expired revoke link.
+  perform pp.run(pp.get('G2'), format('select public.player_account_approve(%L)::text', pp.get('GIULIA')));
+  perform pp.run(null, format('select public.player_account_issue_token(%L, %L, ''revoke'', %L, %L)::text', pp.get('GIULIA'), pp.get('ORGA'), pp.hash('pp-revoke-old'), pp.get('G2')), 'svc');
+  update public.player_account_tokens set expires_at = now() - interval '1 second' where token_hash = pp.hash('pp-revoke-old');
+  perform pp.ok(pp.run(null, format('select public.player_account_revoke_token(%L)::text', pp.hash('pp-revoke-old'))) like 'ERR:%EXPIRED%'
+                and pp.status(pp.get('GIULIA')) = 'active', 'revoke link: expires after 14 days');
+  -- Token table reads.
+  perform pp.ok(pp.run(pp.get('ADMIN'), 'select (count(*) > 0)::text from public.player_account_tokens') = 'OK:true'
+                and pp.run(pp.get('BA'), 'select count(*)::text from public.player_account_tokens') = 'OK:0'
+                and pp.run(pp.get('G2'), 'select count(*)::text from public.player_account_tokens') = 'OK:0'
+                and pp.run(null, 'select count(*)::text from public.player_account_tokens') like 'ERR:%',
+                'player_account_tokens: own-club admin only; org-B admin, guardians and anon read nothing');
 end $$;
 

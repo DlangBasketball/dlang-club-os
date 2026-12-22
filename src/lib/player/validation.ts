@@ -63,6 +63,7 @@ export const invitePlayerSchema = z.object({
 });
 export const approveSchema = z.object({ athleteId: uuid, acceptConsent: z.literal(true) });
 export const revokeSchema = z.object({ athleteId: uuid, reason: z.string().trim().max(300).nullish() });
+export const declineNoteSchema = z.string().trim().max(500).nullable().transform((v) => (v ? v : null));
 export const approveRequestSchema = z.object({ consentRequestId: uuid, acceptedKeys: z.array(z.string().max(80)).max(30) });
 
 export const settingsSchema = z.object({
@@ -244,6 +245,7 @@ export function mapPlayerRequests(rows: J[]): PlayerRequest[] {
       status: s && (REQUEST_STATUSES as readonly string[]).includes(s) ? s : "awaiting_club",
       expiresAt: str(r.expires_at),
       createdAt: String(r.created_at),
+      note: str(r.note),
     };
   });
 }

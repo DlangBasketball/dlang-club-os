@@ -120,7 +120,11 @@ begin
          -- no personal or billing data (tests/db/sport_packs_signup_gate.sql)
          'get_public_sport_pack',
          -- signup gate (20250420108700): one boolean, the /signup page asks it signed out
-         'public_signup_enabled')
+         'public_signup_enabled',
+         -- player portal (20250420109800): the e-mailed one-time REVOKE link works signed out
+         -- (the safe direction). The hashed token is the credential; the preview shows only
+         -- club, first name, status and what the account allows (tests/db/player_portal.sql)
+         'player_account_revoke_view', 'player_account_revoke_token')
   loop
     perform rt.ok(false, 'anon has EXECUTE on SECURITY DEFINER ' || r.sig || ' (not on the allowlist)');
     n := n + 1;

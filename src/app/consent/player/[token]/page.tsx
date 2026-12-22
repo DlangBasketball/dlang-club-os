@@ -5,7 +5,7 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { Badge, Button, Card, CardBody } from "@/components/ui";
 import { AllowsList } from "@/components/player-access/allows-list";
 import { TokenDecision } from "@/components/player-access/token-decision";
-import { loadTokenView } from "@/components/player-access/load";
+import { loadRevokeView, loadTokenView } from "@/components/player-access/load";
 import { isPlayerLinkToken } from "@/components/player-access/pairing";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { getTenant } from "@/lib/tenant/server";
@@ -19,12 +19,13 @@ const TONE = { pending: "warning", active: "success", revoked: "danger" } as con
 
 /**
  * Player account approval / notice from the e-mail (spec §3.2, S2, S3). The
- * link carries a one-time token (hashed server-side), never an id. Signed
- * out, the page shows only the club and what the account allows, plus the
- * sign-in button. Signed in, the token is resolved for the caller's own club:
- * a guardian of the child sees the child's FIRST NAME only and can approve
- * (pending, under the approval age) or revoke (12-17 notice). Unknown,
- * expired or other-club tokens all get the same "not valid" message.
+ * link carries a one-time token (hashed server-side), never an id.
+ *  - Revoke link ("now has a login" notice): works signed out; shows the
+ *    club, the child's FIRST NAME and what the account allows; one use.
+ *  - Approve link (under the approval age): signed out, only the club, what
+ *    the account allows and the sign-in button; signed in, a guardian of the
+ *    child approves (proves who they are before a minor's account goes live).
+ * Unknown, expired or other-club tokens all get the same "not valid" message.
  */
 export default async function PlayerConsentPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -32,14 +33,44 @@ export default async function PlayerConsentPage({ params }: { params: Promise<{ 
   const { t } = await getI18n(tenant.id);
   const valid = isPlayerLinkToken(token);
   const self = `/consent/player/${encodeURIComponent(token)}`;
-  const view = valid && me ? await loadTokenView(token) : null;
+  // A revoke link (from the "now has a login" e-mail) works signed out: the
+  // safe direction. An approve link needs the guardian signed in.
+  const rv = valid ? (await loadRevokeView(token)).data : null;
+  const view = valid && me && !rv ? await loadTokenView(token) : null;
   const v = view?.data ?? null;
 
   return (
     <div className="grain min-h-dvh bg-bg">
       <header className="mx-auto flex max-w-xl items-center px-4 py-6"><BrandMark /></header>
       <main className="mx-auto max-w-xl space-y-5 px-4 pb-12" data-testid="player-consent-page">
-        {!valid || (me && (!v || !view?.ok)) ? (
+        {rv ? (
+          <>
+            <div>
+              <div className="text-xs uppercase tracking-[0.18em] text-brand-primary">{rv.clubName}</div>
+              <h1 className="mt-1 font-display text-3xl font-semibold text-text">{t("playerAccess.consentPage.title", { child: rv.athleteFirstName })}</h1>
+              <p className="mt-2 text-sm text-text-muted">{t("playerAccess.consentPage.noticeIntro", { child: rv.athleteFirstName, club: rv.clubName })}</p>
+            </div>
+            <Card><CardBody className="space-y-3 py-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-text">{t("playerAccess.common.allowsTitle")}</h2>
+                <Badge tone={TONE[rv.status]} dot>{t(`playerAccess.common.status.${rv.status}`)}</Badge>
+              </div>
+              <AllowsList messaging={rv.allows.messaging} requests={rv.allows.requests} />
+            </CardBody></Card>
+            <Card><CardBody className="space-y-4 py-5">
+              {rv.status === "revoked" ? (
+                <p className="text-sm text-text">{t("playerAccess.consentPage.done.revoked", { child: rv.athleteFirstName })}</p>
+              ) : !rv.canRevoke ? (
+                <p role="alert" className="text-sm text-text">{t("playerAccess.consentPage.notFound")}</p>
+              ) : (
+                <TokenDecision token={token} child={rv.athleteFirstName} mode="revoke" />
+              )}
+              {me && (
+                <Link href="/parent/home" className="block"><Button variant="secondary" className="w-full">{t("playerAccess.consentPage.openApp")}</Button></Link>
+              )}
+            </CardBody></Card>
+          </>
+        ) : !valid || (me && (!v || !view?.ok)) ? (
           <Card><CardBody className="py-6 text-sm text-text" role="alert">{t("playerAccess.consentPage.notFound")}</CardBody></Card>
         ) : !me || !v ? (
           <>
@@ -94,7 +125,7 @@ export default async function PlayerConsentPage({ params }: { params: Promise<{ 
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden />
                     <span>{t("playerAccess.consentPage.signedInAs", { email: me.email ?? "" })}</span>
                   </div>
-                  <TokenDecision token={token} athleteId={v.athleteId} child={v.athleteFirstName} mode={v.status === "pending" ? "approve" : "revoke"} />
+                  <TokenDecision token={token} athleteId={v.athleteId} child={v.athleteFirstName} mode="approve" />
                 </>
               )}
               {v.status !== "pending" && (

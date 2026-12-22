@@ -21,13 +21,7 @@ AS $function$
    limit 1;
 $function$;
 
--- 3) Tables (player_accounts history stays in audit_logs; consent records in
---    consent_acceptances / parental_consents are legal evidence and are KEPT).
-drop table if exists public.player_pair_attempts;
-drop table if exists public.player_pairing_codes;
-drop table if exists public.player_accounts;
-
--- 4) Functions.
+-- 3) Functions (before the tables: player_token_row returns a table row type).
 drop function if exists public.guardian_player_accounts();
 drop function if exists public.has_player_login();
 drop function if exists public.player_account_approve(uuid);
@@ -35,8 +29,11 @@ drop function if exists public.player_account_approve_core(uuid, uuid, boolean);
 drop function if exists public.player_account_approve_token(text);
 drop function if exists public.player_account_consent_form(uuid);
 drop function if exists public.player_account_expire();
+drop function if exists public.player_account_issue_token(uuid, uuid, text, text, uuid);
 drop function if exists public.player_account_revoke(uuid, text);
-drop function if exists public.player_account_set_token(uuid, uuid, text);
+drop function if exists public.player_account_revoke_core(uuid, uuid, uuid, text);
+drop function if exists public.player_account_revoke_token(text);
+drop function if exists public.player_account_revoke_view(text);
 drop function if exists public.player_account_state();
 drop function if exists public.player_account_view(text);
 drop function if exists public.player_accounts_self_join_mark();
@@ -65,8 +62,18 @@ drop function if exists public.player_setting_bool(uuid, text, boolean);
 drop function if exists public.player_setting_text(uuid, text);
 drop function if exists public.player_sign_out_sessions(uuid);
 drop function if exists public.player_team_roster(uuid);
+drop function if exists public.player_token_row(text, text);
 
--- 5) Feature flag and club settings.
+-- 4) Tables (player_accounts history stays in audit_logs; consent records in
+--    consent_acceptances / parental_consents are legal evidence and are KEPT).
+drop table if exists public.player_account_tokens;
+drop table if exists public.player_pair_attempts;
+drop table if exists public.player_pairing_codes;
+drop table if exists public.player_accounts;
+
+-- 5) Feature flag and club settings. The notification_type values added by
+--    this migration (player_account_*, player_request_*) cannot be removed by
+--    Postgres; they stay unused and harmless.
 delete from public.org_feature_grants where feature_key = 'player_portal';
 update public.plans set features = features - 'player_portal' where features ? 'player_portal';
 delete from public.platform_features where key = 'player_portal';

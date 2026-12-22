@@ -36,10 +36,8 @@ describe("notification TEMPLATES", () => {
   it("covers every NotifType and maps each to a notification_type enum label", () => {
     expect(new Set(types)).toEqual(new Set(Object.keys(ENUM_FOR)));
     expect(ENUM_FOR.announcement).toBe("system");
-    // Player portal notices reuse existing enum labels until a migration adds their own.
-    const reused = new Set<NotifType>(["player_account_approval", "player_account_notice", "player_account_revoked", "player_request_received", "player_request_decided"]);
-    for (const t of types.filter((t) => t !== "announcement" && !reused.has(t))) expect(ENUM_FOR[t]).toBe(t);
-    for (const t of reused) expect(["consent_required", "system"]).toContain(ENUM_FOR[t]);
+    // Player portal notices have their own labels (migration 20250420109800).
+    for (const t of types.filter((t) => t !== "announcement")) expect(ENUM_FOR[t]).toBe(t);
   });
 
   it.each(types)("%s renders with no variables without throwing or leaking 'undefined'", (t) => {
