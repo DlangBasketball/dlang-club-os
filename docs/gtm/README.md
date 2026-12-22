@@ -6,12 +6,25 @@
 
 ---
 
+## Founder decisions 2026-12-22 (applied throughout the kit)
+
+1. **Legal name on proposals and contracts:** Swiss Prep Sports Academy Sàrl.
+2. **Product name for January–March 2027:** DLANG Sports OS.
+3. **AI assistant:** free for founding clubs for 24 months (the August offer is kept); CHF 69 per month for other clubs. Still opt-in per club and not on sale before Jun 2027 (downside Sep).
+4. **Contract terms for other clubs:** 3-month, 6-month and 12-month subscriptions. The discount ladder is a **draft for founder approval** in `pricing-page-copy.md` only. Founding clubs stay month-to-month.
+5. **VAT:** the company is not VAT-registered. Wording: **"No VAT charged (not VAT-registered)"**. Never "excl. VAT".
+6. **German one-pager:** use it now, starting with bilingual and warm German-speaking contacts.
+7. **Custom domain:** not an included feature of any plan; listed as "Coming (planned Q3 2027)".
+8. **DLang proof points:** "saves admin hours" stated qualitatively, no number until measured. Payment collection: families get automatic payment reminders **3 and 7 days after the due date** (the founder's schedule). Note: the scheduled reminders are being built (roadmap N08, release ask ~13 Jan 2027; the roadmap row still says 7/14 days and must be updated to 3/7). Until N08 is live, say "rolling out in January 2027".
+
+---
+
 ## 1. What is in the kit
 
 | File | Use it for | When |
 |---|---|---|
 | `one-pager-fr.md` | Leave-behind and email attachment for Romandie (main market) | After the first call, and in the comité pack |
-| `one-pager-de.md` | Same, Swiss Standard German (ss, never ß) | Bilingual clubs (FR/VS/BE) and warm DE-CH contacts. Full DE-CH selling is planned from Q4 2027 (`02` §3, phase 1b) |
+| `one-pager-de.md` | Same, Swiss Standard German (ss, never ß) | In use now (founder, 22 Dec): bilingual clubs (FR/VS/BE) and warm German-speaking contacts first |
 | `gate1-audit-template.md` | **The opening offer:** a free 20-minute club admin audit, the time-cost calculator and the report outline | Stage 2 of the sales motion (`02` §4.5). Every deal starts here |
 | `demo-script.md` | 20-minute demo by persona, on the demo clubs, with objection handling | Stage 3, after the audit, using the club's own numbers |
 | `outreach-sequence.md` | 4 touches over 3 weeks (email, LinkedIn, phone), FR and DE, plus target-list criteria per segment and sport | From Tue 12 Jan 2027. **No sends 21 Dec 2026 to 4 Jan 2027** |
@@ -64,12 +77,13 @@ Rule: **if it is not in the "Live" column, do not demo it as working and do not 
 | **SaaS self-checkout** (trial → checkout → plan; founding CHF 290) | Being built on staging. Public signup stays closed until 4.2 | Staging run ~20 Jan; public after 4.2 (31 Mar realistic) | N22, N13 |
 | **Offline attendance** (sheet opens offline, syncs safely) | Being built. Today attendance keeps a local draft and retries, but the sheet itself needs a connection | Wave 3 (~20 Jan); OKR 28 Feb 2027 | N20 |
 | **MFA** for admin and finance staff, password reset | Being built. Today sign-in is by e-mail link | Wave 2 (~13 Jan release ask) | N10 |
-| Automatic 7/14-day payment reminders on a schedule | Being built | Wave 2 (~13 Jan) | N08 |
+| Automatic payment reminders 3 and 7 days after the due date (founder decision 22 Dec) | Being built | Wave 2 (~13 Jan) | N08 (row says 7/14; to be updated) |
+| Custom domain for the club | Planned, add-on (not included in any plan) | Q3 2027 | L06 |
 | Per-entity Stripe accounts (two legal entities, two payout accounts) | Being built | Wave 2 | N07 |
 | CSV import with preview and dedupe (self-serve) | Partial. Until then onboarding uses **assisted import** | Q1 2027 (by 31 Mar) | X12 |
 | Finance report per legal entity | Planned | Q1 2027 | X01 |
 | Push notifications (PWA) | Planned | Q1 2027 | X07 |
-| AI assistant | **Paid add-on, opt-in per club**, CHF 69/month proposed [Confirm]. DLang beta Q1 2027; **not sold to clubs before Jun 2027** (downside Sep). Never the lead message | Jun / Sep 2027 | X02, L09 |
+| AI assistant | **Opt-in per club.** Free for founding clubs (24 months); CHF 69/month for other clubs (founder, 22 Dec). DLang beta Q1 2027; **not available to clubs before Jun 2027** (downside Sep). Never the lead message | Jun / Sep 2027 | X02, L09 |
 | Google / Apple sign-in, passkeys | Planned | Q1 2027 / later | X04, L05 |
 | Game-day live stats, player cards, team feed, native store apps, custom domains, public API, accounting connectors, J+S export | **Later or not committed. Do not mention in sales** | From Apr 2027 or later; J+S only if validated | §2.3 |
 
@@ -105,12 +119,8 @@ Also: no brand names of sportswear or other companies, no logos or implied affil
 
 1. **Approve the wording** of every file (N23 founder action) and book the January audits.
 2. **TWINT in prospect material before Gate 2?** The kit keeps TWINT behind a footnote until 10 live payments reconcile.
-3. **Legal name on proposals:** "Swiss Preparatory Sports Academy GmbH" (`01`, `02`) vs "Swiss Prep Sports Academy Sàrl" (audit, D1) [confirm].
-4. **Product name:** keep "DLANG Sports OS" for the January–March outreach (naming decision due 15 Feb 2027, `07` §2.2)? The kit assumes yes.
-5. **Founding clubs and AI:** the August offer promised AI free for 24 months; the add-on is now CHF 69 [Confirm] (`01` §4.3).
-6. **List tiers month-to-month?** `07` §4.2 says "Month-to-month" for everyone; `01` states it only for founding clubs.
-7. **Prices incl. or excl. VAT?** VAT registration is undecided [Verify with fiduciary]. The kit says "excl. VAT".
-8. **DE one-pager use:** DE-CH sales are planned from Q4 2027; confirm it is for bilingual and warm contacts only in Q1 2027.
-9. **Gate 1 at which price?** An audit can fail 3× at list but pass at the founding CHF 290 (see the worked example in `gate1-audit-template.md` §3.3). Does a founding-price pass count towards Gate 1? The kit records both ratios.
-10. **Custom domain** is listed in the Academy tier (`01` §4.1) but is planned for Q3 2027 (roadmap L06): remove it from tier copy or mark it "planned"?
-11. **Proof metrics** marked [confirm] in the one-pagers (admin hours, days to collect) need DLang's baseline diary (`07` §8).
+3. **Discount ladder for 3/6/12-month terms:** approve or change the draft in `pricing-page-copy.md` (finance-analyst to check).
+4. **Gate 1 at which price?** An audit can fail 3× at list but pass at the founding CHF 290 (see the worked example in `gate1-audit-template.md` §3.3). Does a founding-price pass count towards Gate 1? The kit records both ratios.
+5. **Company docs to align (hand-off):** `01`/`02` still say "Swiss Preparatory Sports Academy GmbH", "excl. VAT" and AI CHF 69 [Confirm]; roadmap N08 says 7/14-day reminders. The kit follows the 22 Dec decisions above.
+
+Resolved on 22 Dec 2026: legal name, product name, AI for founding clubs, contract terms, VAT, DE one-pager, custom domain, proof points (see the top of this file).
