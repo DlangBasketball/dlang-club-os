@@ -32,6 +32,7 @@ export type NotifType =
   | "player_account_approval"
   | "player_account_notice"
   | "player_account_revoked"
+  | "player_account_assisted"
   | "player_request_received"
   | "player_request_decided"
   | "announcement";
@@ -60,6 +61,7 @@ export const ENUM_FOR: Record<NotifType, string> = {
   player_account_approval: "player_account_approval",
   player_account_notice: "player_account_notice",
   player_account_revoked: "player_account_revoked",
+  player_account_assisted: "player_account_assisted",
   player_request_received: "player_request_received",
   player_request_decided: "player_request_decided",
   announcement: "system",
@@ -128,6 +130,10 @@ export type NotifVars = {
   request_kind?: "camp" | "training";
   /** approved | declined (request outcome sent to the player). */
   decision?: "approved" | "declined";
+  /** Admin-assisted approval: the guardian who confirmed (display name only). */
+  confirmed_by?: string;
+  /** Admin-assisted approval: how the guardian confirmed. */
+  channel?: "in_person" | "phone" | "email" | "paper_form";
 };
 
 export type Rendered = { title: string; body: string; link?: string; subject: string; html: string };
@@ -548,6 +554,25 @@ export const TEMPLATES: Record<NotifType, Builder> = {
         html(`${PA}.email.allows`),
         html(`${PA}.email.notice.revokeHint`),
       ], v.token_path ? { label: txt(`${PA}.email.notice.cta`), href: v.token_path } : undefined),
+    };
+  },
+  // Admin-assisted approval: every guardian is told, with a one-click pause link.
+  player_account_assisted: (v) => {
+    const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
+    const club = clubName(v);
+    const guardian = v.confirmed_by?.trim() || txt(`${PA}.email.assisted.aGuardian`);
+    const channel = txt(`${PA}.email.assisted.channel.${v.channel ?? "in_person"}`);
+    return {
+      title: txt(`${PA}.email.assisted.title`, { child, club }),
+      body: txt(`${PA}.email.assisted.body`, { guardian, channel }),
+      link: v.portal_path ?? "/parent/home",
+      subject: txt(`${PA}.email.assisted.subject`, { club }),
+      html: shell(txt(`${PA}.email.assisted.heading`), [
+        greeting(v),
+        html(`${PA}.email.assisted.line`, { child, club, guardian, channel }, ["child", "channel"]),
+        html(`${PA}.email.allows`),
+        html(`${PA}.email.assisted.pauseHint`),
+      ], v.token_path ? { label: txt(`${PA}.email.assisted.cta`), href: v.token_path } : undefined),
     };
   },
   player_account_revoked: (v) => {

@@ -64,6 +64,26 @@ export function notifyPlayerAccountRevoked(a: { orgId: string; athleteId: string
   }));
 }
 
+/**
+ * Safeguard notice after an admin-assisted approval, to EVERY guardian: "<club>
+ * activated <first name>'s player account on your behalf (confirmed by
+ * <guardian> by <channel>)", with each recipient's own one-click pause (revoke)
+ * link. Subject: club name only.
+ */
+export function notifyPlayerAccountAssisted(a: {
+  orgId: string; athleteId: string; childFirstName: string; confirmedBy: string;
+  channel: "in_person" | "phone" | "email" | "paper_form"; recipients: GuardianRecipient[];
+}) {
+  return each(a.recipients, (r) => dispatchNotification({
+    orgId: a.orgId, type: "player_account_assisted", recipientProfileId: r.profileId, toEmail: r.email,
+    vars: {
+      parent_name: r.name ?? undefined, athlete_name: a.childFirstName, confirmed_by: a.confirmedBy, channel: a.channel,
+      portal_path: `/parent/children/${a.athleteId}/player`,
+      token_path: r.token ? playerConsentPath(r.token) : undefined, has_account: r.hasAccount,
+    },
+  }));
+}
+
 /** A camp / PT request from the player to every guardian (in-app + e-mail). */
 export function notifyPlayerRequestReceived(a: {
   orgId: string; childFirstName: string; kind: "camp" | "training"; activity: string;

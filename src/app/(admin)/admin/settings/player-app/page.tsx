@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ErrorState } from "@/components/ui";
 import { PlayerAppSettingsForm } from "@/components/player-access/settings-form";
 import { loadSettings, PLAYER_PORTAL_DEFAULTS } from "@/components/player-access/load";
@@ -28,6 +29,11 @@ export default async function PlayerAppSettingsPage() {
       <div className="max-w-2xl">
         <h2 className="font-display text-xl font-semibold text-text">{t("playerAccess.settings.title")}</h2>
         <p className="mt-1 text-sm text-text-muted">{t("playerAccess.settings.intro")}</p>
+        {me.roles.includes("admin") && (
+          <Link href="/admin/settings/player-app/accounts" className="mt-2 inline-block text-sm text-brand-primary hover:underline" data-testid="player-accounts-link">
+            {t("playerAccess.admin.followUpLink")}
+          </Link>
+        )}
         {s && !s.featureEnabled && (
           <p role="status" className="mt-3 rounded-md border border-info/30 bg-info-soft p-3 text-sm text-text">{t("playerAccess.settings.featureOff")}</p>
         )}

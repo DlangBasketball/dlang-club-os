@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { hashConsentToken, newConsentToken } from "@/lib/public-entry/token";
 import {
   notifyPlayerAccountApproval,
+  notifyPlayerAccountAssisted,
   notifyPlayerAccountNotice,
   notifyPlayerAccountRevoked,
   notifyPlayerRequestDecided,
@@ -206,6 +207,22 @@ export async function noticeAccountApproved(orgId: string, athleteId: string, ap
     await notifyPlayerAccountNotice({ orgId, athleteId, childFirstName: a.childFirstName, recipients: a.recipients });
   } catch (e) {
     logError("playerPortal.notice.approved", e);
+  }
+}
+
+/**
+ * After an admin-assisted approval: EVERY guardian (the confirming one too)
+ * gets the safeguard notice with their own one-click pause (revoke) link.
+ */
+export async function noticeAccountAssisted(
+  orgId: string, athleteId: string, confirmedBy: string, channel: "in_person" | "phone" | "email" | "paper_form",
+): Promise<number> {
+  try {
+    const a = await accountRecipients(orgId, athleteId, "revoke");
+    return (await notifyPlayerAccountAssisted({ orgId, athleteId, childFirstName: a.childFirstName, confirmedBy, channel, recipients: a.recipients })).length;
+  } catch (e) {
+    logError("playerPortal.notice.assisted", e);
+    return 0;
   }
 }
 

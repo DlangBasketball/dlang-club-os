@@ -55,6 +55,20 @@ export const PLAYER_PORTAL_ERROR_CODES = [
   "APPROVAL_AGE_ABOVE_CEILING",
   "INVALID_QUIET_HOURS",
   "RETENTION_TOO_SHORT",
+  // Admin-assisted set-up and approval (migration 20250420109860)
+  /** A non-guardian admin used the plain approve: the assisted form is required. */
+  "ASSISTED_FORM_REQUIRED",
+  /** COPPA (US under 13): only a parent can approve in this club. */
+  "GUARDIAN_REQUIRED",
+  /** The named person is not a guardian of this athlete. */
+  "GUARDIAN_MISMATCH",
+  /** Restore after a guardian's revoke: only that guardian can be named. */
+  "RESTORE_GUARDIAN_ONLY",
+  /** The account is turned off: restore it (assisted form) before a new set-up. */
+  "RESTORE_REQUIRED",
+  "DATE_IN_FUTURE",
+  /** No player login yet: set one up first. */
+  "NO_LOGIN",
   "UNKNOWN",
 ] as const;
 export type PlayerPortalErrorCode = (typeof PLAYER_PORTAL_ERROR_CODES)[number];

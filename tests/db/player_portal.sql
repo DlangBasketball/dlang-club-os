@@ -297,8 +297,11 @@ begin
                 'most protective wins: guardian 2 cannot undo guardian 1''s revoke');
   perform pp.ok(pp.run(pp.get('G2'), format('select public.player_pair_create(%L, %L)::text', pp.get('MATEO'), pp.hash('x-g2'))) like 'ERR:%REVOKED_BY_OTHER%',
                 'most protective wins: guardian 2 cannot re-pair either');
-  r := pp.run(pp.get('ADMIN'), format('select public.player_account_approve(%L)::text', pp.get('MATEO')));
-  perform pp.ok(pp.j(r)->>'status' = 'active', 'revoke: an admin may re-approve');
+  -- 20250420109860: an admin restores only through the assisted form, naming the revoking guardian.
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))) like 'ERR:%ASSISTED_FORM_REQUIRED%',
+                'revoke: a plain admin re-approve is refused (assisted form required)');
+  r := pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('MATEO'), pp.get('CARLA')));
+  perform pp.ok(pp.j(r)->>'status' = 'active', 'revoke: an admin may restore with the assisted form naming the revoking guardian');
   perform pp.ok(pp.j(pp.run(pp.get('CARLA'), format('select public.player_account_revoke(%L)::text', pp.get('MATEO'))))->>'status' = 'revoked'
                 and pp.j(pp.run(pp.get('CARLA'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))))->>'status' = 'active',
                 'revoke: the revoking guardian may re-approve');

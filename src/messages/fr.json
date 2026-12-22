@@ -16952,6 +16952,124 @@
           "note": "Son message : {note}"
         },
         "cta": "Ouvrir l'app joueur"
+      },
+      "assisted": {
+        "title": "{club} a activé le compte joueur de {child}",
+        "body": "Confirmé par {guardian} {channel}. Si ce n'était pas convenu, suspendez l'accès.",
+        "subject": "Un compte joueur a été activé en votre nom ({club})",
+        "heading": "Activé en votre nom",
+        "line": "{club} a activé le compte joueur de {child} en votre nom (confirmé par {guardian} {channel}).",
+        "pauseHint": "Si ce n'était pas convenu, suspendez l'accès en un clic. L'effet est immédiat.",
+        "cta": "Suspendre l'accès",
+        "aGuardian": "un responsable",
+        "channel": {
+          "in_person": "en personne",
+          "phone": "par téléphone",
+          "email": "par e-mail",
+          "paper_form": "par formulaire papier signé"
+        }
+      }
+    },
+    "admin": {
+      "title": "App joueur",
+      "intro": "Créez l'accès joueur de {child} pour la famille, ou enregistrez l'accord d'un responsable donné en personne, par téléphone, par e-mail ou sur papier.",
+      "status": {
+        "none": "Pas d'accès",
+        "pending": "En attente d'un responsable",
+        "active": "Actif",
+        "revoked": "Désactivé"
+      },
+      "unconfirmed": "Actif, en attente de la confirmation d'un responsable jusqu'au {date}",
+      "method": {
+        "email": "E-mail personnel",
+        "device": "Téléphone (code d'appairage)",
+        "legacy": "Accès existant",
+        "self_join": "Inscription autonome"
+      },
+      "loginLabel": "Accès",
+      "approvedLabel": "Approuvé",
+      "approvedBy": "{name} le {date}",
+      "approvedOn": "Le {date}",
+      "notApproved": "Pas encore approuvé",
+      "expiresLabel": "Fin de la demande",
+      "revokedLabel": "Désactivé",
+      "revokedBy": {
+        "guardian": "Par un responsable ({name}) le {date}",
+        "staff": "Par le staff ({name}) le {date}",
+        "family_contact": "Depuis le lien e-mail de la famille le {date}",
+        "system": "Le {date}"
+      },
+      "lastAssisted": "Dernière confirmation : {guardian}, {channel}, {date}. Enregistrée par {admin}.",
+      "noticeQueued": "L'avis aux responsables est en cours d'envoi.",
+      "devicesTitle": "Téléphones connectés",
+      "devicesNone": "Aucun téléphone connecté.",
+      "deviceSeen": "Vu pour la dernière fois le {date}",
+      "guardianOnly": "Dans ce club, seul un parent peut approuver.",
+      "guardianOnlyHint": "Règle américaine pour les moins de 13 ans : le parent approuve dans l'app parents.",
+      "noGuardians": "Aucun responsable de ce joueur n'a encore d'accès. Invitez d'abord un parent.",
+      "restoreRule": "{name} a désactivé ce compte. Seul ce responsable peut être indiqué pour le réactiver.",
+      "restoreRuleContact": "Ce compte a été désactivé depuis le lien e-mail de la famille. Seul le responsable dont l'accès utilise l'e-mail de la famille peut être indiqué.",
+      "restoreNoLogin": "Ce compte a été désactivé par un responsable. Le responsable qui l'a désactivé peut le recréer depuis l'app parents.",
+      "featureOff": "L'app joueur est désactivée pour ce club. Activez-la dans Réglages > App joueur.",
+      "loadError": "Impossible de charger le statut de l'app joueur.",
+      "setup": {
+        "title": "Créer l'accès joueur pour la famille",
+        "inviteTitle": "Inviter l'e-mail personnel de l'enfant",
+        "inviteHint": "L'enfant reçoit un e-mail pour créer son accès. Avant {age} ans, un responsable doit encore approuver.",
+        "emailLabel": "E-mail de l'enfant",
+        "send": "Envoyer l'invitation",
+        "sent": "Invitation envoyée.",
+        "pairTitle": "Code d'appairage pour le téléphone de l'enfant",
+        "pairHint": "Montrez le code QR à l'écran ou lisez le code au parent ou à l'enfant. Valable 10 minutes, usage unique. Il ne vaut pas approbation : avant {age} ans, un responsable approuve encore.",
+        "showCode": "Afficher un code d'appairage"
+      },
+      "assist": {
+        "title": "Confirmer l'accord au nom d'un responsable",
+        "restoreTitle": "Réactiver l'accès au nom d'un responsable",
+        "intro": "À utiliser uniquement si un responsable de {child} vous a dit qu'il autorise ce compte. L'accord est enregistré à son nom, avec vous comme personne qui l'a saisi. Tous les responsables sont avertis et peuvent suspendre l'accès.",
+        "guardian": "Responsable qui a confirmé",
+        "choose": "Choisir un responsable",
+        "channel": "Comment il a confirmé",
+        "channels": {
+          "in_person": "En personne",
+          "phone": "Par téléphone",
+          "email": "Par e-mail",
+          "paper_form": "Formulaire papier signé"
+        },
+        "date": "Date de sa confirmation",
+        "note": "Remarque (facultatif)",
+        "noteHint": "300 caractères au maximum. Aucune information médicale ou de santé.",
+        "check": "Le responsable a confirmé qu'il autorise ce compte",
+        "submit": "Enregistrer et activer",
+        "restoreSubmit": "Enregistrer et réactiver",
+        "done": "Enregistré. Le compte de {child} est actif et les responsables sont avertis.",
+        "required": "Choisissez le responsable et cochez la confirmation."
+      },
+      "pauseTitle": "Suspendre l'accès",
+      "followUpLink": "Accès joueurs à suivre",
+      "list": {
+        "title": "Accès joueurs à suivre",
+        "intro": "Joueurs dont l'accès attend un responsable, est en période de confirmation ou est désactivé. Contactez la famille, ou confirmez en son nom depuis la fiche du joueur.",
+        "status": "Statut",
+        "search": "Nom ou famille",
+        "apply": "Filtrer",
+        "statuses": {
+          "pending": "En attente d'un responsable",
+          "unconfirmed": "Période de confirmation",
+          "revoked": "Désactivé",
+          "active": "Actif",
+          "all": "Tous"
+        },
+        "player": "Joueur",
+        "family": "Famille",
+        "age": "Âge",
+        "since": "Depuis",
+        "ends": "Fin",
+        "guardians": "Accès responsables",
+        "none": "Aucun",
+        "empty": "Aucun accès joueur ne correspond.",
+        "error": "Impossible de charger la liste.",
+        "open": "Ouvrir"
       }
     }
   },
@@ -17194,7 +17312,14 @@
       "APPROVAL_AGE_ABOVE_CEILING": "L'âge d'approbation ne peut pas dépasser 18 ans.",
       "INVALID_QUIET_HOURS": "Saisissez les heures calmes au format HH:MM.",
       "RETENTION_TOO_SHORT": "Conservez les messages au moins 12 mois (120 au plus).",
-      "UNKNOWN": "Une erreur est survenue. Veuillez réessayer."
+      "UNKNOWN": "Une erreur est survenue. Veuillez réessayer.",
+      "ASSISTED_FORM_REQUIRED": "Utilisez le formulaire assisté et indiquez le responsable qui a confirmé.",
+      "GUARDIAN_REQUIRED": "Dans ce club, seul un parent peut approuver.",
+      "GUARDIAN_MISMATCH": "Cette personne n'est pas responsable de ce joueur.",
+      "RESTORE_GUARDIAN_ONLY": "Seul le responsable qui a désactivé ce compte peut être indiqué pour le réactiver.",
+      "RESTORE_REQUIRED": "Ce compte est désactivé. Réactivez-le d'abord avec la confirmation d'un responsable.",
+      "DATE_IN_FUTURE": "La date ne peut pas être dans le futur.",
+      "NO_LOGIN": "Ce joueur n'a pas encore d'accès. Créez-en un d'abord."
     }
   }
 }

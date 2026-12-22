@@ -16952,6 +16952,124 @@
           "note": "Il suo messaggio: {note}"
         },
         "cta": "Apri l'app giocatore"
+      },
+      "assisted": {
+        "title": "{club} ha attivato l'account giocatore di {child}",
+        "body": "Confermato da {guardian} {channel}. Se non era stato concordato, sospendi l'accesso.",
+        "subject": "Un account giocatore è stato attivato a tuo nome ({club})",
+        "heading": "Attivato a tuo nome",
+        "line": "{club} ha attivato l'account giocatore di {child} a tuo nome (confermato da {guardian} {channel}).",
+        "pauseHint": "Se non era stato concordato, sospendi l'accesso con un clic. L'effetto è immediato.",
+        "cta": "Sospendi l'accesso",
+        "aGuardian": "un genitore o tutore",
+        "channel": {
+          "in_person": "di persona",
+          "phone": "per telefono",
+          "email": "per e-mail",
+          "paper_form": "con un modulo cartaceo firmato"
+        }
+      }
+    },
+    "admin": {
+      "title": "App giocatore",
+      "intro": "Crea l'accesso giocatore di {child} per la famiglia, oppure registra l'approvazione di un genitore o tutore ricevuta di persona, per telefono, per e-mail o su carta.",
+      "status": {
+        "none": "Nessun accesso",
+        "pending": "In attesa di un genitore",
+        "active": "Attivo",
+        "revoked": "Disattivato"
+      },
+      "unconfirmed": "Attivo, in attesa della conferma di un genitore fino al {date}",
+      "method": {
+        "email": "E-mail personale",
+        "device": "Telefono (codice di abbinamento)",
+        "legacy": "Accesso esistente",
+        "self_join": "Iscrizione autonoma"
+      },
+      "loginLabel": "Accesso",
+      "approvedLabel": "Approvato",
+      "approvedBy": "{name} il {date}",
+      "approvedOn": "Il {date}",
+      "notApproved": "Non ancora approvato",
+      "expiresLabel": "Fine della richiesta",
+      "revokedLabel": "Disattivato",
+      "revokedBy": {
+        "guardian": "Da un genitore o tutore ({name}) il {date}",
+        "staff": "Dallo staff ({name}) il {date}",
+        "family_contact": "Dal link e-mail della famiglia il {date}",
+        "system": "Il {date}"
+      },
+      "lastAssisted": "Ultima conferma: {guardian}, {channel}, {date}. Registrata da {admin}.",
+      "noticeQueued": "L'avviso ai genitori è in corso di invio.",
+      "devicesTitle": "Telefoni collegati",
+      "devicesNone": "Nessun telefono collegato.",
+      "deviceSeen": "Visto l'ultima volta il {date}",
+      "guardianOnly": "In questo club solo un genitore può approvare.",
+      "guardianOnlyHint": "Regola USA per i minori di 13 anni: il genitore approva nell'app genitori.",
+      "noGuardians": "Nessun genitore o tutore di questo giocatore ha ancora un accesso. Invita prima un genitore.",
+      "restoreRule": "{name} ha disattivato questo account. Solo questa persona può essere indicata per riattivarlo.",
+      "restoreRuleContact": "Questo account è stato disattivato dal link e-mail della famiglia. Può essere indicato solo il genitore il cui accesso usa l'e-mail della famiglia.",
+      "restoreNoLogin": "Questo account è stato disattivato da un genitore o tutore. Chi lo ha disattivato può ricrearlo dall'app genitori.",
+      "featureOff": "L'app giocatore è disattivata per questo club. Attivala in Impostazioni > App giocatore.",
+      "loadError": "Impossibile caricare lo stato dell'app giocatore.",
+      "setup": {
+        "title": "Crea l'accesso giocatore per la famiglia",
+        "inviteTitle": "Invita l'e-mail personale del figlio",
+        "inviteHint": "Il figlio riceve un'e-mail per creare il suo accesso. Sotto i {age} anni un genitore o tutore deve ancora approvare.",
+        "emailLabel": "E-mail del figlio",
+        "send": "Invia invito",
+        "sent": "Invito inviato.",
+        "pairTitle": "Codice di abbinamento per il telefono del figlio",
+        "pairHint": "Mostra il codice QR sullo schermo o leggi il codice al genitore o al figlio. Valido 10 minuti, monouso. Non vale come approvazione: sotto i {age} anni approva ancora un genitore o tutore.",
+        "showCode": "Mostra un codice di abbinamento"
+      },
+      "assist": {
+        "title": "Conferma l'approvazione a nome di un genitore",
+        "restoreTitle": "Riattiva l'accesso a nome di un genitore",
+        "intro": "Da usare solo se un genitore o tutore di {child} ti ha detto che autorizza questo account. Viene registrato a suo nome, con te come persona che lo ha registrato. Tutti i genitori vengono avvisati e possono sospendere l'accesso.",
+        "guardian": "Genitore o tutore che ha confermato",
+        "choose": "Scegli una persona",
+        "channel": "Come ha confermato",
+        "channels": {
+          "in_person": "Di persona",
+          "phone": "Per telefono",
+          "email": "Per e-mail",
+          "paper_form": "Modulo cartaceo firmato"
+        },
+        "date": "Data della conferma",
+        "note": "Nota (facoltativa)",
+        "noteHint": "Al massimo 300 caratteri. Nessuna informazione medica o sanitaria.",
+        "check": "Il genitore o tutore ha confermato di autorizzare questo account",
+        "submit": "Registra e attiva",
+        "restoreSubmit": "Registra e riattiva",
+        "done": "Registrato. L'account di {child} è attivo e i genitori vengono avvisati.",
+        "required": "Scegli la persona e spunta la conferma."
+      },
+      "pauseTitle": "Sospendi l'accesso",
+      "followUpLink": "Accessi giocatore da seguire",
+      "list": {
+        "title": "Accessi giocatore da seguire",
+        "intro": "Giocatori il cui accesso attende un genitore, è nel periodo di conferma o è disattivato. Contatta la famiglia, oppure conferma a suo nome dalla scheda del giocatore.",
+        "status": "Stato",
+        "search": "Nome o famiglia",
+        "apply": "Filtra",
+        "statuses": {
+          "pending": "In attesa di un genitore",
+          "unconfirmed": "Periodo di conferma",
+          "revoked": "Disattivato",
+          "active": "Attivo",
+          "all": "Tutti"
+        },
+        "player": "Giocatore",
+        "family": "Famiglia",
+        "age": "Età",
+        "since": "Dal",
+        "ends": "Fine",
+        "guardians": "Accessi genitori",
+        "none": "Nessuno",
+        "empty": "Nessun accesso giocatore corrisponde.",
+        "error": "Impossibile caricare l'elenco.",
+        "open": "Apri"
       }
     }
   },
@@ -17194,7 +17312,14 @@
       "APPROVAL_AGE_ABOVE_CEILING": "L'età di approvazione non può superare i 18 anni.",
       "INVALID_QUIET_HOURS": "Inserisci le ore di silenzio nel formato HH:MM.",
       "RETENTION_TOO_SHORT": "Conserva i messaggi almeno 12 mesi (al massimo 120).",
-      "UNKNOWN": "Si è verificato un errore. Riprova."
+      "UNKNOWN": "Si è verificato un errore. Riprova.",
+      "ASSISTED_FORM_REQUIRED": "Usa il modulo assistito e indica il genitore o tutore che ha confermato.",
+      "GUARDIAN_REQUIRED": "In questo club solo un genitore può approvare.",
+      "GUARDIAN_MISMATCH": "Questa persona non è un genitore o tutore di questo giocatore.",
+      "RESTORE_GUARDIAN_ONLY": "Solo il genitore o tutore che ha disattivato questo account può essere indicato per riattivarlo.",
+      "RESTORE_REQUIRED": "Questo account è disattivato. Riattivalo prima con la conferma di un genitore o tutore.",
+      "DATE_IN_FUTURE": "La data non può essere nel futuro.",
+      "NO_LOGIN": "Questo giocatore non ha ancora un accesso. Creane prima uno."
     }
   }
 }

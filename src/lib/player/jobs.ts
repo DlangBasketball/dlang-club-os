@@ -3,7 +3,7 @@ import { logError } from "@/lib/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ATTACHMENT_BUCKET } from "@/lib/messaging/validation";
 import { playerAdminDb } from "./db";
-import { deleteManagedLogin, noticeAccountCreated } from "./server";
+import { deleteManagedLogin, noticeAccountAssisted, noticeAccountCreated } from "./server";
 
 /**
  * Player portal daily job (service role; /api/player/cron). Each RPC is
@@ -37,6 +37,29 @@ export async function notifyNewAccounts(limit = 200): Promise<number> {
   return n;
 }
 
+const CHANNELS = ["in_person", "phone", "email", "paper_form"] as const;
+type Channel = (typeof CHANNELS)[number];
+
+/**
+ * Admin-assisted approvals -> every guardian (safeguard notice with a pause
+ * link). The database outbox (player_account_assisted_consents.notice_sent_at)
+ * is claimed once per row; run right after the approval and by the 5-minute
+ * messaging cron, so a failed send in the request is picked up later.
+ */
+export async function deliverAssistedNotices(limit = 100): Promise<number> {
+  const { data, error } = await playerAdminDb().rpc("player_assisted_notices_due", { p_limit: limit });
+  if (error) {
+    logError("player.jobs.assisted", error);
+    return 0;
+  }
+  let n = 0;
+  for (const r of (data ?? []) as J[]) {
+    const channel: Channel = CHANNELS.includes(r.channel as Channel) ? (r.channel as Channel) : "in_person";
+    n += await noticeAccountAssisted(String(r.org_id), String(r.athlete_id), String(r.guardian_name ?? ""), channel);
+  }
+  return n;
+}
+
 export async function runPlayerPortalJobs(): Promise<PlayerJobResult> {
   const db = playerAdminDb();
   const out: PlayerJobResult = { expired: 0, managedDeleted: 0, legacyWindow: 0, legacyPending: 0, notified: 0, purged: 0 };
@@ -59,6 +82,7 @@ export async function runPlayerPortalJobs(): Promise<PlayerJobResult> {
   for (const w of windowRows) await noticeAccountCreated(String(w.org_id), String(w.athlete_id), "pending");
 
   out.notified += await notifyNewAccounts();
+  out.notified += await deliverAssistedNotices();
 
   const { data: pur, error: pErr } = await db.rpc("msg_purge_minor_threads", { p_limit: 200 });
   if (pErr) logError("player.jobs.purge", pErr);

@@ -3,6 +3,8 @@
 import QRCode from "qrcode";
 import { headers } from "next/headers";
 import * as A from "@/lib/player/actions";
+import * as AA from "@/lib/player/admin-actions";
+import type { AssistedApproveInput } from "@/lib/player/admin";
 import type * as C from "@/lib/player/contract";
 import { getTranslations } from "@/lib/i18n/server";
 import { pairUrl } from "./pairing";
@@ -91,4 +93,22 @@ export async function savePlayerPortalSettings(input: C.PlayerPortalSettingsInpu
 /** The e-mailed one-time revoke link (works signed out: the safe direction). */
 export async function revokeAccountByToken(token: string): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
   return run(() => A.revokePlayerAccountByToken(token));
+}
+
+// ---------------------------------------------------------------------------
+// Admin-assisted set-up and approval (migration 20250420109860)
+// ---------------------------------------------------------------------------
+/** Admin: a pairing code / QR for the family (gives no approval). */
+export async function adminPairing(athleteId: string): Promise<C.PlayerResult<PairingView>> {
+  return withQr(await run(() => AA.adminCreatePairingCode({ athleteId })));
+}
+
+/** Admin: invite the child's own e-mail (gives no approval). */
+export async function adminInviteByEmail(athleteId: string, email: string): Promise<C.PlayerResult> {
+  return run(() => AA.adminInvitePlayer({ athleteId, email }));
+}
+
+/** Admin: confirm on behalf of a named guardian (assisted consent). */
+export async function adminAssistApproval(input: AssistedApproveInput): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus; kind: "approve" | "restore" | null }>> {
+  return run(() => AA.adminAssistedApprove(input));
 }

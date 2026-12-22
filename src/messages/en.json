@@ -16952,6 +16952,124 @@
           "note": "Their note: {note}"
         },
         "cta": "Open the player app"
+      },
+      "assisted": {
+        "title": "{club} activated {child}'s player account",
+        "body": "Confirmed by {guardian} {channel}. If this wasn't agreed, pause access.",
+        "subject": "A player account was activated on your behalf ({club})",
+        "heading": "Activated on your behalf",
+        "line": "{club} activated {child}'s player account on your behalf (confirmed by {guardian} {channel}).",
+        "pauseHint": "If this wasn't agreed, pause access with one click. It takes effect at once.",
+        "cta": "Pause access",
+        "aGuardian": "a guardian",
+        "channel": {
+          "in_person": "in person",
+          "phone": "by phone",
+          "email": "by e-mail",
+          "paper_form": "with a signed paper form"
+        }
+      }
+    },
+    "admin": {
+      "title": "Player app",
+      "intro": "Set up {child}'s player login for the family, or record a guardian's approval given to you in person, by phone, by e-mail or on paper.",
+      "status": {
+        "none": "No login",
+        "pending": "Waiting for a guardian",
+        "active": "Active",
+        "revoked": "Turned off"
+      },
+      "unconfirmed": "Active, waiting for a guardian's confirmation until {date}",
+      "method": {
+        "email": "Own e-mail",
+        "device": "Phone (pairing code)",
+        "legacy": "Existing login",
+        "self_join": "Self sign-up"
+      },
+      "loginLabel": "Login",
+      "approvedLabel": "Approved",
+      "approvedBy": "{name} on {date}",
+      "approvedOn": "On {date}",
+      "notApproved": "Not approved yet",
+      "expiresLabel": "Request ends",
+      "revokedLabel": "Turned off",
+      "revokedBy": {
+        "guardian": "By a guardian ({name}) on {date}",
+        "staff": "By staff ({name}) on {date}",
+        "family_contact": "From the family e-mail link on {date}",
+        "system": "On {date}"
+      },
+      "lastAssisted": "Last confirmation: {guardian}, {channel}, {date}. Recorded by {admin}.",
+      "noticeQueued": "The guardians' notice is being sent.",
+      "devicesTitle": "Signed-in phones",
+      "devicesNone": "No phone is signed in.",
+      "deviceSeen": "Last seen {date}",
+      "guardianOnly": "Only a parent can approve in this club.",
+      "guardianOnlyHint": "US rule for children under 13: the parent approves in the parent app.",
+      "noGuardians": "No guardian of this player has a login yet. Invite a parent first.",
+      "restoreRule": "{name} turned this account off. Only that guardian can be named to turn it back on.",
+      "restoreRuleContact": "This account was turned off from the family e-mail link. Only the guardian whose login is the family e-mail can be named.",
+      "restoreNoLogin": "This account was turned off by a guardian. The guardian who turned it off can set it up again from the parent app.",
+      "featureOff": "The player app is off for this club. Turn it on in Settings > Player app.",
+      "loadError": "The player app status could not be loaded.",
+      "setup": {
+        "title": "Set up the player login for the family",
+        "inviteTitle": "Invite the child's own e-mail",
+        "inviteHint": "The child gets an e-mail to create their login. Under {age}, a guardian still has to approve.",
+        "emailLabel": "Child's e-mail",
+        "send": "Send invite",
+        "sent": "Invite sent.",
+        "pairTitle": "Pairing code for the child's phone",
+        "pairHint": "Show the QR code on your screen or read the code to the parent or child. Valid 10 minutes, single use. It gives no approval: under {age}, a guardian still approves.",
+        "showCode": "Show a pairing code"
+      },
+      "assist": {
+        "title": "Confirm approval on behalf of a guardian",
+        "restoreTitle": "Restore access on behalf of a guardian",
+        "intro": "Use this only when a guardian of {child} told you they allow this account. It is recorded in their name, with you as the person who recorded it. Every guardian is told and can pause access.",
+        "guardian": "Guardian who confirmed",
+        "choose": "Choose a guardian",
+        "channel": "How they confirmed",
+        "channels": {
+          "in_person": "In person",
+          "phone": "By phone",
+          "email": "By e-mail",
+          "paper_form": "Signed paper form"
+        },
+        "date": "Date of their confirmation",
+        "note": "Note (optional)",
+        "noteHint": "Up to 300 characters. No medical or health information.",
+        "check": "The guardian confirmed they allow this account",
+        "submit": "Record and activate",
+        "restoreSubmit": "Record and restore",
+        "done": "Recorded. {child}'s account is active and the guardians are being told.",
+        "required": "Choose the guardian and tick the confirmation."
+      },
+      "pauseTitle": "Pause access",
+      "followUpLink": "Player logins to follow up",
+      "list": {
+        "title": "Player logins to follow up",
+        "intro": "Players whose login waits for a guardian, is in its confirmation window, or is turned off. Contact the family, or confirm on their behalf from the player's page.",
+        "status": "Status",
+        "search": "Name or family",
+        "apply": "Filter",
+        "statuses": {
+          "pending": "Waiting for a guardian",
+          "unconfirmed": "Confirmation window",
+          "revoked": "Turned off",
+          "active": "Active",
+          "all": "All"
+        },
+        "player": "Player",
+        "family": "Family",
+        "age": "Age",
+        "since": "Since",
+        "ends": "Ends",
+        "guardians": "Guardian logins",
+        "none": "None",
+        "empty": "No player logins match.",
+        "error": "The list could not be loaded.",
+        "open": "Open"
       }
     }
   },
@@ -17194,7 +17312,14 @@
       "APPROVAL_AGE_ABOVE_CEILING": "The approval age cannot be above 18.",
       "INVALID_QUIET_HOURS": "Please enter quiet hours as HH:MM.",
       "RETENTION_TOO_SHORT": "Keep messages for at least 12 months (at most 120).",
-      "UNKNOWN": "Something went wrong. Please try again."
+      "UNKNOWN": "Something went wrong. Please try again.",
+      "ASSISTED_FORM_REQUIRED": "Use the assisted form and name the guardian who confirmed.",
+      "GUARDIAN_REQUIRED": "Only a parent can approve in this club.",
+      "GUARDIAN_MISMATCH": "This person is not a guardian of this player.",
+      "RESTORE_GUARDIAN_ONLY": "Only the guardian who turned this account off can be named to restore it.",
+      "RESTORE_REQUIRED": "This account is turned off. Restore it with a guardian's confirmation first.",
+      "DATE_IN_FUTURE": "The date cannot be in the future.",
+      "NO_LOGIN": "This player has no login yet. Set one up first."
     }
   }
 }

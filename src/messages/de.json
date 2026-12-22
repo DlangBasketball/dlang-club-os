@@ -16952,6 +16952,124 @@
           "note": "Ihre Nachricht: {note}"
         },
         "cta": "Spieler-App öffnen"
+      },
+      "assisted": {
+        "title": "{club} hat das Spielerkonto von {child} aktiviert",
+        "body": "Bestätigt von {guardian} {channel}. Falls das nicht abgesprochen war, pausieren Sie den Zugang.",
+        "subject": "Ein Spielerkonto wurde in Ihrem Namen aktiviert ({club})",
+        "heading": "In Ihrem Namen aktiviert",
+        "line": "{club} hat das Spielerkonto von {child} in Ihrem Namen aktiviert (bestätigt von {guardian} {channel}).",
+        "pauseHint": "Falls das nicht abgesprochen war, pausieren Sie den Zugang mit einem Klick. Das wirkt sofort.",
+        "cta": "Zugang pausieren",
+        "aGuardian": "einer erziehungsberechtigten Person",
+        "channel": {
+          "in_person": "persönlich",
+          "phone": "telefonisch",
+          "email": "per E-Mail",
+          "paper_form": "mit einem unterschriebenen Papierformular"
+        }
+      }
+    },
+    "admin": {
+      "title": "Spieler-App",
+      "intro": "Richten Sie den Spielerzugang von {child} für die Familie ein oder erfassen Sie die Zustimmung einer erziehungsberechtigten Person, die Sie persönlich, telefonisch, per E-Mail oder auf Papier erhalten haben.",
+      "status": {
+        "none": "Kein Zugang",
+        "pending": "Wartet auf Erziehungsberechtigte",
+        "active": "Aktiv",
+        "revoked": "Deaktiviert"
+      },
+      "unconfirmed": "Aktiv, wartet bis {date} auf die Bestätigung einer erziehungsberechtigten Person",
+      "method": {
+        "email": "Eigene E-Mail",
+        "device": "Telefon (Kopplungscode)",
+        "legacy": "Bestehender Zugang",
+        "self_join": "Selbstanmeldung"
+      },
+      "loginLabel": "Zugang",
+      "approvedLabel": "Zugestimmt",
+      "approvedBy": "{name} am {date}",
+      "approvedOn": "Am {date}",
+      "notApproved": "Noch nicht zugestimmt",
+      "expiresLabel": "Anfrage endet",
+      "revokedLabel": "Deaktiviert",
+      "revokedBy": {
+        "guardian": "Von einer erziehungsberechtigten Person ({name}) am {date}",
+        "staff": "Vom Staff ({name}) am {date}",
+        "family_contact": "Über den E-Mail-Link der Familie am {date}",
+        "system": "Am {date}"
+      },
+      "lastAssisted": "Letzte Bestätigung: {guardian}, {channel}, {date}. Erfasst von {admin}.",
+      "noticeQueued": "Die Mitteilung an die Erziehungsberechtigten wird gesendet.",
+      "devicesTitle": "Angemeldete Telefone",
+      "devicesNone": "Kein Telefon angemeldet.",
+      "deviceSeen": "Zuletzt gesehen am {date}",
+      "guardianOnly": "In diesem Verein kann nur ein Elternteil zustimmen.",
+      "guardianOnlyHint": "US-Regel für Kinder unter 13: Der Elternteil stimmt in der Eltern-App zu.",
+      "noGuardians": "Noch keine erziehungsberechtigte Person dieses Spielers hat einen Zugang. Laden Sie zuerst einen Elternteil ein.",
+      "restoreRule": "{name} hat dieses Konto deaktiviert. Nur diese Person kann für die Reaktivierung genannt werden.",
+      "restoreRuleContact": "Dieses Konto wurde über den E-Mail-Link der Familie deaktiviert. Nur die erziehungsberechtigte Person, deren Zugang die Familien-E-Mail ist, kann genannt werden.",
+      "restoreNoLogin": "Dieses Konto wurde von einer erziehungsberechtigten Person deaktiviert. Diese Person kann es in der Eltern-App neu einrichten.",
+      "featureOff": "Die Spieler-App ist für diesen Verein ausgeschaltet. Schalten Sie sie unter Einstellungen > Spieler-App ein.",
+      "loadError": "Der Status der Spieler-App konnte nicht geladen werden.",
+      "setup": {
+        "title": "Spielerzugang für die Familie einrichten",
+        "inviteTitle": "Die eigene E-Mail des Kindes einladen",
+        "inviteHint": "Das Kind erhält eine E-Mail, um seinen Zugang zu erstellen. Unter {age} Jahren muss noch eine erziehungsberechtigte Person zustimmen.",
+        "emailLabel": "E-Mail des Kindes",
+        "send": "Einladung senden",
+        "sent": "Einladung gesendet.",
+        "pairTitle": "Kopplungscode für das Telefon des Kindes",
+        "pairHint": "Zeigen Sie den QR-Code auf Ihrem Bildschirm oder lesen Sie den Code dem Elternteil oder Kind vor. 10 Minuten gültig, einmal verwendbar. Er ist keine Zustimmung: Unter {age} Jahren stimmt weiterhin eine erziehungsberechtigte Person zu.",
+        "showCode": "Kopplungscode anzeigen"
+      },
+      "assist": {
+        "title": "Zustimmung im Namen einer erziehungsberechtigten Person bestätigen",
+        "restoreTitle": "Zugang im Namen einer erziehungsberechtigten Person reaktivieren",
+        "intro": "Nur verwenden, wenn Ihnen eine erziehungsberechtigte Person von {child} gesagt hat, dass sie dieses Konto erlaubt. Es wird in ihrem Namen erfasst, mit Ihnen als erfassender Person. Alle Erziehungsberechtigten werden informiert und können den Zugang pausieren.",
+        "guardian": "Erziehungsberechtigte Person, die bestätigt hat",
+        "choose": "Person wählen",
+        "channel": "Wie bestätigt wurde",
+        "channels": {
+          "in_person": "Persönlich",
+          "phone": "Telefonisch",
+          "email": "Per E-Mail",
+          "paper_form": "Unterschriebenes Papierformular"
+        },
+        "date": "Datum der Bestätigung",
+        "note": "Notiz (optional)",
+        "noteHint": "Höchstens 300 Zeichen. Keine medizinischen oder Gesundheitsangaben.",
+        "check": "Die erziehungsberechtigte Person hat bestätigt, dass sie dieses Konto erlaubt",
+        "submit": "Erfassen und aktivieren",
+        "restoreSubmit": "Erfassen und reaktivieren",
+        "done": "Erfasst. Das Konto von {child} ist aktiv und die Erziehungsberechtigten werden informiert.",
+        "required": "Wählen Sie die Person und setzen Sie das Bestätigungshäkchen."
+      },
+      "pauseTitle": "Zugang pausieren",
+      "followUpLink": "Spielerzugänge nachverfolgen",
+      "list": {
+        "title": "Spielerzugänge nachverfolgen",
+        "intro": "Spieler, deren Zugang auf Erziehungsberechtigte wartet, in der Bestätigungsfrist ist oder deaktiviert ist. Kontaktieren Sie die Familie oder bestätigen Sie in ihrem Namen auf der Spielerseite.",
+        "status": "Kontostatus",
+        "search": "Name oder Familie",
+        "apply": "Filtern",
+        "statuses": {
+          "pending": "Wartet auf Erziehungsberechtigte",
+          "unconfirmed": "Bestätigungsfrist",
+          "revoked": "Deaktiviert",
+          "active": "Aktiv",
+          "all": "Alle"
+        },
+        "player": "Spieler",
+        "family": "Familie",
+        "age": "Alter",
+        "since": "Seit",
+        "ends": "Endet",
+        "guardians": "Zugänge Erziehungsberechtigte",
+        "none": "Keine",
+        "empty": "Keine passenden Spielerzugänge.",
+        "error": "Die Liste konnte nicht geladen werden.",
+        "open": "Öffnen"
       }
     }
   },
@@ -17194,7 +17312,14 @@
       "APPROVAL_AGE_ABOVE_CEILING": "Das Freigabealter darf nicht über 18 liegen.",
       "INVALID_QUIET_HOURS": "Bitte Ruhezeiten im Format HH:MM eingeben.",
       "RETENTION_TOO_SHORT": "Nachrichten mindestens 12 Monate aufbewahren (höchstens 120).",
-      "UNKNOWN": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+      "UNKNOWN": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+      "ASSISTED_FORM_REQUIRED": "Verwenden Sie das unterstützte Formular und nennen Sie die erziehungsberechtigte Person, die bestätigt hat.",
+      "GUARDIAN_REQUIRED": "In diesem Verein kann nur ein Elternteil zustimmen.",
+      "GUARDIAN_MISMATCH": "Diese Person ist nicht erziehungsberechtigt für diesen Spieler.",
+      "RESTORE_GUARDIAN_ONLY": "Nur die erziehungsberechtigte Person, die dieses Konto deaktiviert hat, kann für die Reaktivierung genannt werden.",
+      "RESTORE_REQUIRED": "Dieses Konto ist deaktiviert. Reaktivieren Sie es zuerst mit der Bestätigung einer erziehungsberechtigten Person.",
+      "DATE_IN_FUTURE": "Das Datum darf nicht in der Zukunft liegen.",
+      "NO_LOGIN": "Dieser Spieler hat noch keinen Zugang. Richten Sie zuerst einen ein."
     }
   }
 }

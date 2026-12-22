@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { deliverDeferredMessagePushes, dispatchDueAlerts } from "@/lib/messaging/notify";
-import { notifyNewAccounts } from "@/lib/player/jobs";
+import { deliverAssistedNotices, notifyNewAccounts } from "@/lib/player/jobs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,5 +27,7 @@ export async function GET(req: Request) {
   const deferred = await deliverDeferredMessagePushes();
   // Player portal: guardians hear about a new player login within minutes.
   const playerNotices = await notifyNewAccounts();
-  return NextResponse.json({ ok: true, alerts: sent, deferred, playerNotices });
+  // Admin-assisted approvals: the safeguard notice to every guardian (outbox).
+  const assistedNotices = await deliverAssistedNotices();
+  return NextResponse.json({ ok: true, alerts: sent, deferred, playerNotices, assistedNotices });
 }

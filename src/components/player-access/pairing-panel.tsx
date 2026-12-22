@@ -4,7 +4,7 @@ import * as React from "react";
 import { Copy, RefreshCw, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
-import { createPairing, type PairingView } from "./actions";
+import { adminPairing, createPairing, type PairingView } from "./actions";
 import { formatCountdown, formatPairCode, remainingMs } from "./pairing";
 
 /**
@@ -14,9 +14,14 @@ import { formatCountdown, formatPairCode, remainingMs } from "./pairing";
  * The countdown is visual; screen readers get one announcement per minute and
  * one at expiry (aria-live), not one per second.
  */
-export function PairingPanel({ athleteId, child, allows }: { athleteId: string; child: string; allows: React.ReactNode }) {
+export function PairingPanel({ athleteId, child, allows, mode = "guardian" }: {
+  athleteId: string; child: string; allows: React.ReactNode;
+  /** "admin": the club shows the code for the family; no approval is given (no consent tick). */
+  mode?: "guardian" | "admin";
+}) {
   const t = useT();
-  const [agreed, setAgreed] = React.useState(false);
+  const admin = mode === "admin";
+  const [agreed, setAgreed] = React.useState(admin);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
   const [view, setView] = React.useState<PairingView | null>(null);
@@ -36,7 +41,7 @@ export function PairingPanel({ athleteId, child, allows }: { athleteId: string; 
 
   async function create() {
     setBusy(true); setErr(null); setCopied(false);
-    const res = await createPairing(athleteId);
+    const res = admin ? await adminPairing(athleteId) : await createPairing(athleteId);
     setBusy(false);
     if (res.ok) setView(res.data);
     else setErr(res.error);
@@ -55,6 +60,9 @@ export function PairingPanel({ athleteId, child, allows }: { athleteId: string; 
   if (!view) {
     return (
       <div className="space-y-4">
+        {admin ? (
+          <div className="rounded-md border border-border bg-surface-elevated p-4 text-sm text-text-secondary">{allows}</div>
+        ) : (
         <div className="rounded-md border border-border bg-surface-elevated p-4">
           <h3 className="text-sm font-semibold text-text">{t("playerAccess.pair.consentTitle")}</h3>
           <div className="mt-2">{allows}</div>
@@ -69,9 +77,10 @@ export function PairingPanel({ athleteId, child, allows }: { athleteId: string; 
             <span>{t("playerAccess.pair.consentCheck", { child })}</span>
           </label>
         </div>
+        )}
         {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         <Button type="button" size="lg" className="w-full" disabled={!agreed || busy} loading={busy} onClick={() => void create()} data-testid="pair-create">
-          <Smartphone className="h-4 w-4" aria-hidden /> {t("playerAccess.pair.approveAndShow")}
+          <Smartphone className="h-4 w-4" aria-hidden /> {admin ? t("playerAccess.admin.setup.showCode") : t("playerAccess.pair.approveAndShow")}
         </Button>
       </div>
     );

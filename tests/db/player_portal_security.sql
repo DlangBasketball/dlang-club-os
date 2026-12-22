@@ -394,8 +394,13 @@ begin
   perform pp.ok(not (select (x->>'can_reapprove')::boolean from jsonb_array_elements(pp.j(pp.run(pp.get('G2'), 'select public.guardian_player_accounts()::text'))) x
                       where x->>'athlete_id' = pp.get('MATEO')::text),
                 'S1: guardian list says can_reapprove false');
-  perform pp.ok(pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))))->>'status' = 'active',
-                'S1: an admin can restore');
+  -- 20250420109860: an admin restores only with the assisted form, naming the guardian whose login is the contact address.
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))) like 'ERR:%ASSISTED_FORM_REQUIRED%'
+                and pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('MATEO'), pp.get('G2'))) like 'ERR:%RESTORE_GUARDIAN_ONLY%',
+                'S1: an admin cannot restore without naming the contact guardian');
+  update public.families set contact_email = 'carla.lopes@gmail.com' where id = '00000000-0000-0000-0000-000000000061';
+  perform pp.ok(pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('MATEO'), pp.get('CARLA'))))->>'status' = 'active',
+                'S1: an admin can restore with the assisted form naming the contact guardian');
   -- A typed reason can never take a reserved (non-protective) value.
   perform pp.run(pp.get('G2'), format('select public.player_account_revoke(%L, ''unlinked'')::text', pp.get('MATEO')));
   perform pp.ok((select revoke_reason from public.player_accounts where athlete_id = pp.get('MATEO')) = 'note: unlinked'
@@ -559,7 +564,9 @@ begin
   values ('10000000-0000-0000-0000-00000000ab01', pp.get('ORGB'), pp.get('FB'), 'Kid', 'Synthetic', current_date - interval '10 years', 'male', 'active');
   update public.athletes set player_profile_id = pp.get('PB') where id = '10000000-0000-0000-0000-00000000ab01';
   perform pp.ok(pp.status('10000000-0000-0000-0000-00000000ab01') = 'pending' and public.org_requires_vpc(pp.get('ORGB')), 'S5 setup: US under-13 pending');
-  perform pp.ok(pp.run(pp.get('BA'), 'select public.player_account_approve(''10000000-0000-0000-0000-00000000ab01'')::text') like 'ERR:%GUARDIAN_REQUIRED%',
+  -- 20250420109860: a plain admin approve is refused everywhere; the assisted form refuses a US under-13.
+  perform pp.ok(pp.run(pp.get('BA'), 'select public.player_account_approve(''10000000-0000-0000-0000-00000000ab01'')::text') like 'ERR:%ASSISTED_FORM_REQUIRED%'
+                and pp.run(pp.get('BA'), format('select public.player_account_assisted_approve(''10000000-0000-0000-0000-00000000ab01'', %L, ''in_person'', current_date, null, true)::text', pp.get('GB'))) like 'ERR:%GUARDIAN_REQUIRED%',
                 'S5: in a VPC club an admin cannot activate an under-13 account');
   perform pp.ok(not exists (select 1 from public.parental_consents where athlete_id = '10000000-0000-0000-0000-00000000ab01'),
                 'S5: no parental consent written by the admin');
@@ -568,14 +575,15 @@ begin
                 and exists (select 1 from public.parental_consents where athlete_id = '10000000-0000-0000-0000-00000000ab01'
                               and guardian_profile_id = pp.get('GB')),
                 'S5 control: the guardian activates; consent in the guardian''s name');
-  -- CH club: an admin approval is audit only.
+  -- CH club (20250420109860): no plain admin approval; the assisted form records the named guardian's consent.
   select count(*) into n_ca from public.consent_acceptances where athlete_id = pp.get('MATEO');
-  perform pp.ok(pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))))->>'status' = 'active',
-                'S5: a CH admin approval activates');
-  perform pp.ok((select count(*) from public.consent_acceptances where athlete_id = pp.get('MATEO')) = n_ca
-                and (select consent_version is null and approved_by = pp.get('ADMIN') from public.player_accounts where athlete_id = pp.get('MATEO'))
-                and exists (select 1 from public.audit_logs where target_id = pp.get('MATEO') and action = 'player.account.approve' and new_data->>'by' = 'admin'),
-                'S5: no consent rows for an admin approval, audit only');
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))) like 'ERR:%ASSISTED_FORM_REQUIRED%'
+                and (select count(*) from public.consent_acceptances where athlete_id = pp.get('MATEO')) = n_ca,
+                'S5: a plain CH admin approval is refused and writes nothing');
+  r := pp.run(pp.get('ADMIN'), format('select public.player_account_assisted_approve(%L, %L, ''phone'', current_date, null, true)::text', pp.get('MATEO'), pp.get('CARLA')));
+  perform pp.ok(pp.j(r)->>'status' = 'active'
+                and exists (select 1 from public.consent_acceptances where athlete_id = pp.get('MATEO') and accepted_by = pp.get('CARLA') and recorded_by = pp.get('ADMIN')),
+                'S5: an assisted CH admin approval activates with a consent in the guardian''s name');
 end $$;
 rollback;
 

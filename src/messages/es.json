@@ -16952,6 +16952,124 @@
           "note": "Su mensaje: {note}"
         },
         "cta": "Abrir la app de jugador"
+      },
+      "assisted": {
+        "title": "{club} activó la cuenta de jugador de {child}",
+        "body": "Confirmado por {guardian} {channel}. Si no estaba acordado, pausa el acceso.",
+        "subject": "Se activó una cuenta de jugador en tu nombre ({club})",
+        "heading": "Activada en tu nombre",
+        "line": "{club} activó la cuenta de jugador de {child} en tu nombre (confirmado por {guardian} {channel}).",
+        "pauseHint": "Si no estaba acordado, pausa el acceso con un clic. Tiene efecto inmediato.",
+        "cta": "Pausar el acceso",
+        "aGuardian": "un tutor",
+        "channel": {
+          "in_person": "en persona",
+          "phone": "por teléfono",
+          "email": "por e-mail",
+          "paper_form": "con un formulario en papel firmado"
+        }
+      }
+    },
+    "admin": {
+      "title": "App de jugador",
+      "intro": "Crea el acceso de jugador de {child} para la familia, o registra la aprobación de un tutor dada en persona, por teléfono, por e-mail o en papel.",
+      "status": {
+        "none": "Sin acceso",
+        "pending": "Esperando a un tutor",
+        "active": "Activa",
+        "revoked": "Desactivada"
+      },
+      "unconfirmed": "Activa, esperando la confirmación de un tutor hasta el {date}",
+      "method": {
+        "email": "E-mail propio",
+        "device": "Teléfono (código de vinculación)",
+        "legacy": "Acceso existente",
+        "self_join": "Alta por cuenta propia"
+      },
+      "loginLabel": "Acceso",
+      "approvedLabel": "Aprobada",
+      "approvedBy": "{name} el {date}",
+      "approvedOn": "El {date}",
+      "notApproved": "Aún no aprobada",
+      "expiresLabel": "Fin de la solicitud",
+      "revokedLabel": "Desactivada",
+      "revokedBy": {
+        "guardian": "Por un tutor ({name}) el {date}",
+        "staff": "Por el staff ({name}) el {date}",
+        "family_contact": "Desde el enlace de e-mail de la familia el {date}",
+        "system": "El {date}"
+      },
+      "lastAssisted": "Última confirmación: {guardian}, {channel}, {date}. Registrada por {admin}.",
+      "noticeQueued": "Se está enviando el aviso a los tutores.",
+      "devicesTitle": "Teléfonos conectados",
+      "devicesNone": "Ningún teléfono conectado.",
+      "deviceSeen": "Visto por última vez el {date}",
+      "guardianOnly": "En este club solo un padre o una madre puede aprobar.",
+      "guardianOnlyHint": "Regla de EE. UU. para menores de 13 años: el padre o la madre aprueba en la app de padres.",
+      "noGuardians": "Ningún tutor de este jugador tiene acceso todavía. Invita primero a un padre o una madre.",
+      "restoreRule": "{name} desactivó esta cuenta. Solo esa persona puede indicarse para reactivarla.",
+      "restoreRuleContact": "Esta cuenta se desactivó desde el enlace de e-mail de la familia. Solo puede indicarse el tutor cuyo acceso usa el e-mail de la familia.",
+      "restoreNoLogin": "Un tutor desactivó esta cuenta. Quien la desactivó puede volver a crearla desde la app de padres.",
+      "featureOff": "La app de jugador está desactivada en este club. Actívala en Ajustes > App de jugador.",
+      "loadError": "No se pudo cargar el estado de la app de jugador.",
+      "setup": {
+        "title": "Crear el acceso de jugador para la familia",
+        "inviteTitle": "Invitar al e-mail propio del hijo o la hija",
+        "inviteHint": "Recibe un e-mail para crear su acceso. Por debajo de {age} años, un tutor todavía tiene que aprobar.",
+        "emailLabel": "E-mail del hijo o la hija",
+        "send": "Enviar invitación",
+        "sent": "Invitación enviada.",
+        "pairTitle": "Código de vinculación para el teléfono",
+        "pairHint": "Muestra el código QR en tu pantalla o lee el código al padre, la madre o al menor. Válido 10 minutos, un solo uso. No vale como aprobación: por debajo de {age} años sigue aprobando un tutor.",
+        "showCode": "Mostrar un código de vinculación"
+      },
+      "assist": {
+        "title": "Confirmar la aprobación en nombre de un tutor",
+        "restoreTitle": "Reactivar el acceso en nombre de un tutor",
+        "intro": "Úsalo solo si un tutor de {child} te dijo que autoriza esta cuenta. Se registra a su nombre, contigo como la persona que lo registró. Todos los tutores reciben un aviso y pueden pausar el acceso.",
+        "guardian": "Tutor que confirmó",
+        "choose": "Elige un tutor",
+        "channel": "Cómo confirmó",
+        "channels": {
+          "in_person": "En persona",
+          "phone": "Por teléfono",
+          "email": "Por e-mail",
+          "paper_form": "Formulario en papel firmado"
+        },
+        "date": "Fecha de su confirmación",
+        "note": "Nota (opcional)",
+        "noteHint": "Hasta 300 caracteres. Sin información médica ni de salud.",
+        "check": "El tutor confirmó que autoriza esta cuenta",
+        "submit": "Registrar y activar",
+        "restoreSubmit": "Registrar y reactivar",
+        "done": "Registrado. La cuenta de {child} está activa y se está avisando a los tutores.",
+        "required": "Elige el tutor y marca la confirmación."
+      },
+      "pauseTitle": "Pausar el acceso",
+      "followUpLink": "Accesos de jugador por seguir",
+      "list": {
+        "title": "Accesos de jugador por seguir",
+        "intro": "Jugadores cuyo acceso espera a un tutor, está en el periodo de confirmación o está desactivado. Contacta con la familia o confirma en su nombre desde la ficha del jugador.",
+        "status": "Estado",
+        "search": "Nombre o familia",
+        "apply": "Filtrar",
+        "statuses": {
+          "pending": "Esperando a un tutor",
+          "unconfirmed": "Periodo de confirmación",
+          "revoked": "Desactivada",
+          "active": "Activa",
+          "all": "Todos"
+        },
+        "player": "Jugador",
+        "family": "Familia",
+        "age": "Edad",
+        "since": "Desde",
+        "ends": "Fin",
+        "guardians": "Accesos de tutores",
+        "none": "Ninguno",
+        "empty": "Ningún acceso de jugador coincide.",
+        "error": "No se pudo cargar la lista.",
+        "open": "Abrir"
       }
     }
   },
@@ -17194,7 +17312,14 @@
       "APPROVAL_AGE_ABOVE_CEILING": "La edad de aprobación no puede ser superior a 18.",
       "INVALID_QUIET_HOURS": "Introduce las horas de silencio en formato HH:MM.",
       "RETENTION_TOO_SHORT": "Conserva los mensajes al menos 12 meses (120 como máximo).",
-      "UNKNOWN": "Algo ha salido mal. Inténtalo de nuevo."
+      "UNKNOWN": "Algo ha salido mal. Inténtalo de nuevo.",
+      "ASSISTED_FORM_REQUIRED": "Usa el formulario asistido e indica el tutor que confirmó.",
+      "GUARDIAN_REQUIRED": "En este club solo un padre o una madre puede aprobar.",
+      "GUARDIAN_MISMATCH": "Esta persona no es tutor de este jugador.",
+      "RESTORE_GUARDIAN_ONLY": "Solo el tutor que desactivó esta cuenta puede indicarse para reactivarla.",
+      "RESTORE_REQUIRED": "Esta cuenta está desactivada. Reactívala primero con la confirmación de un tutor.",
+      "DATE_IN_FUTURE": "La fecha no puede ser futura.",
+      "NO_LOGIN": "Este jugador aún no tiene acceso. Crea uno primero."
     }
   }
 }

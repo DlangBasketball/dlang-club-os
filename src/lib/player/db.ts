@@ -36,6 +36,13 @@ export type PlayerRpc =
   | "player_portal_settings_save"
   | "player_team_roster"
   | "player_schedule"
+  // admin-assisted set-up and approval (109860)
+  | "player_pair_create_admin"
+  | "player_invite_create_admin"
+  | "player_account_assisted_approve"
+  | "player_account_admin_view"
+  | "player_accounts_admin_list"
+  | "player_assisted_notices_due"
   // requests (109810)
   | "player_request_camp"
   | "player_request_training"
