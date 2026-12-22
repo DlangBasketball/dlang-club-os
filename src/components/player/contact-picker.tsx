@@ -10,6 +10,7 @@ import { playerThreadPath } from "@/lib/messaging/paths";
 import { cn } from "@/lib/utils";
 import type { PlayerContact } from "./types";
 import { safeCall } from "./safe-call";
+import { MSG } from "./message-keys";
 
 /**
  * New message (spec §3.4): the player picks one of THEIR coaches or the club
@@ -49,11 +50,11 @@ export function ContactPicker({
   return (
     <form onSubmit={submit} className="space-y-4" data-testid="contact-picker">
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-xs font-bold uppercase tracking-wide text-text-muted">{t("playerPortal.messages.to")}</legend>
+        <legend className="mb-1 text-xs font-bold uppercase tracking-wide text-text-muted">{t(MSG.to)}</legend>
         {contacts.map((c) => {
           const k = keyOf(c);
           const Icon = c.kind === "office" ? Building2 : UserRound;
-          const label = c.kind === "office" ? (c.name ?? t("playerPortal.messages.office")) : (c.name ?? t("playerPortal.training.yourCoach"));
+          const label = c.kind === "office" ? (c.name ?? t(MSG.office)) : (c.name ?? t("playerPortal.training.yourCoach"));
           const checked = target !== undefined && (target ?? "office") === k;
           return (
             <label key={k} className={cn("touch-target flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors focus-within:shadow-focus",
@@ -62,19 +63,19 @@ export function ContactPicker({
               <Icon className="h-5 w-5 shrink-0 text-brand-primary" aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base font-bold text-text">{label}</span>
-                <span className="block text-xs text-text-muted">{c.kind === "office" ? t("playerPortal.messages.officeRole") : t("playerPortal.messages.coachRole")}</span>
+                <span className="block text-xs text-text-muted">{c.kind === "office" ? t(MSG.officeRole) : t(MSG.coachRole)}</span>
               </span>
             </label>
           );
         })}
       </fieldset>
       <div className="space-y-1">
-        <label htmlFor={bodyId} className="text-xs font-bold uppercase tracking-wide text-text-muted">{t("playerPortal.messages.message")}</label>
+        <label htmlFor={bodyId} className="text-xs font-bold uppercase tracking-wide text-text-muted">{t(MSG.message)}</label>
         <Textarea id={bodyId} value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} />
       </div>
-      {minor && <p className="text-xs text-text-muted">{t("playerPortal.messages.guardiansCopiedBeforeSend")}</p>}
+      {minor && <p className="text-xs text-text-muted">{t(MSG.guardiansCopiedBeforeSend)}</p>}
       <button type="submit" disabled={busy || target === undefined || !body.trim()} className="btn-pill btn-pill-brand w-full disabled:opacity-60">
-        <Send className="h-4 w-4" aria-hidden />{t("playerPortal.messages.send")}
+        <Send className="h-4 w-4" aria-hidden />{t(MSG.send)}
       </button>
       <p aria-live="polite" role={err ? "alert" : undefined} className={err ? "text-sm text-danger" : "sr-only"}>{err ?? ""}</p>
     </form>

@@ -7,6 +7,7 @@ import type { Formatter } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { playerThreadPath } from "@/lib/messaging/paths";
 import type { PlayerThreadSummary } from "./types";
+import { MSG } from "./message-keys";
 
 /**
  * Banner on every direct conversation of a minor (spec §3.4, S7): every
@@ -17,7 +18,7 @@ export function GuardiansCopiedBanner({ t }: { t: Translator }) {
   return (
     <p role="note" data-testid="guardians-copied" className="flex items-start gap-2 rounded-xl border border-info/30 bg-info-soft px-3 py-2.5 text-sm text-info">
       <Eye className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <span>{t("playerPortal.messages.guardiansCopied")}</span>
+      <span>{t(MSG.guardiansCopied)}</span>
     </p>
   );
 }
@@ -27,7 +28,7 @@ export function QuietHoursNotice({ t, start, end }: { t: Translator; start: stri
   return (
     <p role="note" data-testid="quiet-hours" className="flex items-start gap-2 rounded-xl border border-border-soft bg-surface-elevated px-3 py-2.5 text-sm text-text-secondary">
       <Moon className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" aria-hidden />
-      <span>{t("playerPortal.messages.quietHours", { start, end })}</span>
+      <span>{t(MSG.quietHours, { start, end })}</span>
     </p>
   );
 }
@@ -49,15 +50,15 @@ export function ThreadList({ threads, t, f, limit }: { threads: PlayerThreadSumm
               <span className="min-w-0 flex-1">
                 <span className={cn("block truncate text-base text-text", th.unread > 0 ? "font-bold" : "font-medium")}>{th.title}</span>
                 <span className="flex items-center gap-1.5 truncate text-xs text-text-muted">
-                  {th.kind === "channel" ? t("playerPortal.messages.teamChannel") : t("playerPortal.messages.direct")}
-                  {th.guardiansCopied && (<><span aria-hidden>·</span><Eye className="h-3 w-3" aria-hidden /><span>{t("playerPortal.messages.parentsCopiedShort")}</span></>)}
-                  {th.blocked && (<><span aria-hidden>·</span><Lock className="h-3 w-3" aria-hidden /><span>{t("playerPortal.messages.blockedShort")}</span></>)}
+                  {th.kind === "channel" ? t(MSG.teamChannel) : t(MSG.direct)}
+                  {th.guardiansCopied && (<><span aria-hidden>·</span><Eye className="h-3 w-3" aria-hidden /><span>{t(MSG.parentsCopiedShort)}</span></>)}
+                  {th.blocked && (<><span aria-hidden>·</span><Lock className="h-3 w-3" aria-hidden /><span>{t(MSG.blockedShort)}</span></>)}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
                 <time dateTime={th.lastMessageAt} className="text-xs text-text-muted">{f.relative(th.lastMessageAt)}</time>
                 {th.unread > 0 && (
-                  <Badge tone="brand" aria-label={t("playerPortal.messages.unreadCount", { count: th.unread })}>{th.unread}</Badge>
+                  <Badge tone="brand" aria-label={t(MSG.unreadCount, { count: th.unread })}>{th.unread}</Badge>
                 )}
               </span>
             </Link>

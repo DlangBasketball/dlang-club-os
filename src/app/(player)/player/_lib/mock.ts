@@ -14,7 +14,8 @@ import type * as C from "@/lib/player/contract";
  * that is deployed. Schedule items come from the real player RPC
  * (player_attendance_overview), so RSVP works end to end; camps, PT slots,
  * requests, threads and roster are synthetic (no real personal data).
- * Cookie `pp_mock_state=pending|revoked` previews the account states.
+ * Cookies: `pp_mock_state=pending|revoked` previews the account states,
+ * `pp_mock_flag=off` the club flag off, `pp_mock_adult=1` an 18+ player.
  */
 export function mockOn(): boolean {
   return process.env.NODE_ENV !== "production" && process.env.PLAYER_PORTAL_UI_MOCK === "1";
@@ -29,10 +30,11 @@ export async function mockAccountState(): Promise<C.PlayerAccountState> {
   const jar = await cookies();
   const state = jar.get("pp_mock_state")?.value;
   const status: C.PlayerAccountStatus = state === "pending" || state === "revoked" ? state : "active";
-  if (!me.data && status === "active") return { linked: false, featureEnabled: true };
+  const featureEnabled = jar.get("pp_mock_flag")?.value !== "off";
+  if (!me.data && status === "active") return { linked: false, featureEnabled };
   return {
     linked: true,
-    featureEnabled: true,
+    featureEnabled,
     athleteId: me.data?.athleteId ?? "00000000-0000-4000-8000-000000000000",
     firstName: me.data?.firstName ?? "Noah",
     status,
