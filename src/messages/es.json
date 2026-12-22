@@ -16626,5 +16626,24 @@
     },
     "validity": "Por tu seguridad, el enlace caduca pronto y funciona una sola vez.",
     "ignore": "Si no pediste nada, ignora este correo: no cambia nada."
+  },
+  "saasBilling": {
+    "banner": {
+      "trial": "{count, plural, =0 {Tu prueba gratuita termina hoy.} one {Tu prueba gratuita termina en # día.} other {Tu prueba gratuita termina en # días.}} Elige un plan para que todo siga funcionando.",
+      "trialNoDate": "Estás en la prueba gratuita. Elige un plan para que todo siga funcionando.",
+      "pastDue": "El último pago de la suscripción ha fallado. Todo sigue funcionando hasta el {date}: actualiza tu método de pago.",
+      "readOnlyPastDue": "El pago de la suscripción está vencido, así que el club está en modo de solo lectura: los datos siguen visibles y exportables, pero las nuevas facturas, eventos e inscripciones están en pausa. El acceso se suspenderá el {date}.",
+      "readOnly": "La suscripción no está activa, así que el club está en modo de solo lectura: los datos siguen visibles y exportables, pero las nuevas facturas, eventos e inscripciones están en pausa.",
+      "suspended": "La suscripción está suspendida porque el pago está vencido. No se ha eliminado ningún dato.",
+      "choosePlan": "Elegir un plan",
+      "manageBilling": "Gestionar la facturación",
+      "staffReadOnly": "El club está en modo de solo lectura por ahora: puedes verlo todo, pero las nuevas sesiones e inscripciones están en pausa. Contacta con la administración del club."
+    },
+    "suspended": {
+      "title": "Suscripción suspendida",
+      "body": "El pago de la suscripción está vencido, así que el área de administración está suspendida. No se ha eliminado nada: paga para restablecer el acceso o exporta tus datos abajo. Los padres y los entrenadores conservan el acceso a su propia información.",
+      "export": "Exportar: {what} (CSV)"
+    },
+    "readOnlyError": "El club está en modo de solo lectura: las nuevas facturas, eventos e inscripciones están en pausa hasta que la suscripción vuelva a estar activa."
   }
 }

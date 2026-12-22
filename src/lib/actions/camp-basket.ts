@@ -1,5 +1,6 @@
 "use server";
 
+import { orgCanWrite } from "@/lib/platform/org-entitlements";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertFeature, hasFeature } from "@/lib/upgrades/server";
 import { applyMemberPrices } from "@/lib/club-admin/member-price";
@@ -313,6 +314,8 @@ async function checkout(ctxInput: BasketContext, input: BasketInput, extras: Che
     consents: extras.consents,
     ip,
   };
+  // SaaS billing (N22): a read-only club takes no new registrations.
+  if (!(await orgCanWrite(r.orgId))) return { ok: false, error: t("saasBilling.readOnlyError") };
   const { data, error } = await campsAdminDb().rpc("register_camp_basket", { p_payload: payload as unknown as Json });
   if (error) {
     if (/BASKET_INVALID/.test(error.message)) {

@@ -16626,5 +16626,24 @@
     },
     "validity": "Zu Ihrer Sicherheit läuft der Link bald ab und funktioniert nur einmal.",
     "ignore": "Wenn Sie nichts angefordert haben, ignorieren Sie diese E-Mail: Es ändert sich nichts."
+  },
+  "saasBilling": {
+    "banner": {
+      "trial": "{count, plural, =0 {Ihre kostenlose Testphase endet heute.} one {Ihre kostenlose Testphase endet in # Tag.} other {Ihre kostenlose Testphase endet in # Tagen.}} Wählen Sie ein Abo, damit alles weiterläuft.",
+      "trialNoDate": "Sie nutzen die kostenlose Testphase. Wählen Sie ein Abo, damit alles weiterläuft.",
+      "pastDue": "Die letzte Abo-Zahlung ist fehlgeschlagen. Alles funktioniert bis {date}: Bitte aktualisieren Sie Ihre Zahlungsmethode.",
+      "readOnlyPastDue": "Die Abo-Zahlung ist überfällig, deshalb ist der Verein schreibgeschützt: Daten bleiben sichtbar und exportierbar, aber neue Rechnungen, Termine und Anmeldungen sind pausiert. Der Zugang wird am {date} gesperrt.",
+      "readOnly": "Das Abo ist nicht aktiv, deshalb ist der Verein schreibgeschützt: Daten bleiben sichtbar und exportierbar, aber neue Rechnungen, Termine und Anmeldungen sind pausiert.",
+      "suspended": "Das Abo ist gesperrt, weil die Zahlung überfällig ist. Es wurden keine Daten gelöscht.",
+      "choosePlan": "Abo wählen",
+      "manageBilling": "Abrechnung verwalten",
+      "staffReadOnly": "Der Verein ist vorübergehend schreibgeschützt: Sie können alles ansehen, aber neue Trainings und Anmeldungen sind pausiert. Bitte wenden Sie sich an die Vereinsadministration."
+    },
+    "suspended": {
+      "title": "Abo gesperrt",
+      "body": "Die Abo-Zahlung ist überfällig, deshalb ist der Administrationsbereich gesperrt. Es wurde nichts gelöscht: Bezahlen Sie, um den Zugang wiederherzustellen, oder exportieren Sie unten Ihre Daten. Eltern und Trainer behalten den Zugang zu ihren eigenen Informationen.",
+      "export": "Exportieren: {what} (CSV)"
+    },
+    "readOnlyError": "Der Verein ist schreibgeschützt: Neue Rechnungen, Termine und Anmeldungen sind pausiert, bis das Abo wieder aktiv ist."
   }
 }

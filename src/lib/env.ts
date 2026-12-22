@@ -53,6 +53,14 @@ export const env = {
     if (process.env.NODE_ENV === "production") return undefined;
     return optional("CRON_SECRET");
   },
+  /**
+   * SaaS billing on the PLATFORM's own Stripe account (clubs paying for the
+   * software). Off by default; separate from the clubs' Connect keys above.
+   * Readers: src/lib/platform/billing-config.ts.
+   */
+  platformBillingEnabled: () => optional("PLATFORM_BILLING_ENABLED")?.trim().toLowerCase() === "true",
+  platformStripeSecretKey: () => optional("PLATFORM_STRIPE_SECRET_KEY") ?? optional("STRIPE_BILLING_SECRET_KEY"),
+  platformStripeWebhookSecret: () => optional("PLATFORM_STRIPE_WEBHOOK_SECRET") ?? optional("STRIPE_BILLING_WEBHOOK_SECRET"),
   /** Where new "Book a demo" requests are announced; unset = no email. */
   platformSalesEmail: (): string | undefined => {
     const v = optional("PLATFORM_SALES_EMAIL")?.trim();

@@ -36,7 +36,7 @@ Totals: 255 checks — PARTIAL 82, VERIFIED 76, FAILED 67, NOT IMPLEMENTED 15, B
 | PERF-08 | Production brand image served from staging Supabase project, unoptimised | FAILED | P1 | devops-sre | PERF-08-storage-move.md; PERF-fixes.md | 06-performance-reliability.md |
 | SCALE-04 | Host vs session tenant mismatch | FAILED | P1 | cto-architect | ENG-SCALE-OPS-fixes.md | 07-engagement-scalability.md |
 | SCALE-09 | Self-serve club signup and provisioning (`/signup`, `provision_tenant`) | PARTIAL | P1 | backend-db-engineer | ENG-SCALE-OPS-fixes.md | 07-engagement-scalability.md |
-| SCALE-10 | SaaS subscription billing for clubs (Stripe Checkout, portal, webhook, `plans`/`plan_prices`) | BLOCKED | P1 | payments-engineer | BLOCKED here (no Stripe price ids) | 07-engagement-scalability.md |
+| SCALE-10 | SaaS subscription billing for clubs (Stripe Checkout, portal, webhook, `plans`/`plan_prices`) | BLOCKED | P1 | payments-engineer | WAVE2-saas.md (code + tests behind PLATFORM_BILLING_ENABLED, off; staging run in Stripe test mode needs the founder's platform keys) | 07-engagement-scalability.md |
 | SCALE-17 | Time zones per org | FAILED | P1 | backend-db-engineer | UX-fixes.md | 07-engagement-scalability.md |
 | SEC-02 | Function grants: `revoke ... from public` does not remove the Supabase `anon` default grant | FAILED | P1 | backend-db-engineer | SEC-02-anon-functions.md; SEC-fixes.md | 01-security.md |
 | SEC-03 | Schema drift: production vs repo migrations | FAILED | P1 | devops-sre | Follow-up: capture prod-only schema in a migration (see SEC-02 doc) | 01-security.md |
@@ -106,7 +106,7 @@ Totals: 255 checks — PARTIAL 82, VERIFIED 76, FAILED 67, NOT IMPLEMENTED 15, B
 | PERF-21 | Web push notifications | BLOCKED | P2 | qa-test-engineer | — | 06-performance-reliability.md |
 | PERF-22 | Error boundaries and not-found pages | PARTIAL | P2 | frontend-engineer | — | 06-performance-reliability.md |
 | SCALE-06 | Custom domains (`tenant_domains`, `/api/platform/domains`) | BLOCKED | P2 | devops-sre | — | 07-engagement-scalability.md |
-| SCALE-12 | Plan model single source of truth | FAILED | P2 | cto-architect | — | 07-engagement-scalability.md |
+| SCALE-12 | Plan model single source of truth | FAILED | P2 | cto-architect | WAVE2-saas.md (expand step: `org_entitlements`, no code reader of `organizations.plan`; contract step later) | 07-engagement-scalability.md |
 | SCALE-13 | Demonstration environments | PARTIAL | P2 | tenant-onboarding-specialist | — | 07-engagement-scalability.md |
 | SCALE-15 | Hard-coded user-facing strings | PARTIAL | P2 | i18n-localization | — | 07-engagement-scalability.md |
 | SCALE-16 | Currency per org | PARTIAL | P2 | i18n-localization | — | 07-engagement-scalability.md |

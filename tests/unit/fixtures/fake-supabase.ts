@@ -42,7 +42,7 @@ function builder(db: FakeDb, table: string) {
       const list = (Array.isArray(payload) ? payload : [payload]) as Row[];
       const out: Row[] = [];
       for (const p of list) {
-        const unique = ["stripe_subscription_item_id"].find((k) => p[k] && rows().some((r) => r[k] === p[k]));
+        const unique = ["stripe_subscription_item_id", "id"].find((k) => p[k] && rows().some((r) => r[k] === p[k]));
         if (unique && op === "insert") return { data: null, error: { code: "23505", message: `duplicate ${unique}` } };
         if (op === "upsert" && p.org_id && rows().some((r) => r.org_id === p.org_id)) {
           const r = rows().find((x) => x.org_id === p.org_id)!;

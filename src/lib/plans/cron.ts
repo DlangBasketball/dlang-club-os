@@ -1,4 +1,5 @@
 import "server-only";
+import { orgCanWrite } from "@/lib/platform/org-entitlements";
 import { getOrgPaymentProfile, type OrgPaymentProfile } from "@/lib/payments/settings";
 import { invoiceOnlineAccount } from "@/lib/payments/invoice-settings";
 import { todayIn } from "@/lib/payments/plans";
@@ -127,9 +128,12 @@ export async function runOrgBilling(orgId: string, opts: { today?: string; gener
   const today = opts.today ?? todayIn(await orgTimeZone(orgId));
   const until = opts.generateUntil && opts.generateUntil > today ? opts.generateUntil : today;
   // Each step runs only while the club has its module (data is kept otherwise).
-  const [recurringOn, remindersOn, plansOn] = await Promise.all([
-    hasFeature(orgId, "recurring_fees"), hasFeature(orgId, "reminders"), hasFeature(orgId, "payment_plans"),
+  // A read-only club (SaaS billing, N22) issues no new invoices; reminders and
+  // charges of invoices it already has keep running.
+  const [recurringFeature, remindersOn, plansOn, canWrite] = await Promise.all([
+    hasFeature(orgId, "recurring_fees"), hasFeature(orgId, "reminders"), hasFeature(orgId, "payment_plans"), orgCanWrite(orgId),
   ]);
+  const recurringOn = recurringFeature && canWrite;
 
   // 1. Recurring period invoices (up to `until`; charges below only for what is due today)
   const { data: gen, error: gErr } = recurringOn

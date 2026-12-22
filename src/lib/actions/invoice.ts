@@ -1,5 +1,6 @@
 "use server";
 
+import { orgCanWrite } from "@/lib/platform/org-entitlements";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -70,6 +71,9 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<ActionRe
     const { key, line } = invoiceFormErrorKey(parsed.error.issues);
     return { ok: false, error: t.dynamic(`invoices.actionErrors.${key}`, { line }, t("billing.errors.invalid")) };
   }
+
+  // SaaS billing (N22): a read-only club creates no new invoices.
+  if (!(await orgCanWrite(me.orgId))) return { ok: false, error: (await getTranslations())("saasBilling.readOnlyError") };
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_manual_invoice", { p_payload: parsed.data as unknown as Json });

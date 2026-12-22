@@ -1,5 +1,6 @@
 "use server";
 
+import { orgCanWrite } from "@/lib/platform/org-entitlements";
 import { parentSignupsPaused } from "@/lib/teams/pause";
 import { z } from "zod";
 import { getLocaleContext, getTranslations } from "@/lib/i18n/server";
@@ -102,6 +103,10 @@ export async function submitRegistration(input: RegistrationInput): Promise<Subm
   }
   if (await parentSignupsPaused(program.org_id)) {
     return { ok: false, formError: (await getTranslations(program.org_id))("teamRequests.errors.paused") };
+  }
+  // SaaS billing (N22): a read-only club takes no new registrations.
+  if (!(await orgCanWrite(program.org_id))) {
+    return { ok: false, formError: (await getTranslations(program.org_id))("saasBilling.readOnlyError") };
   }
 
   // Enforce required consents (authoritative — from the DB, not the client).
@@ -398,6 +403,7 @@ export async function createRegistration(input: RegistrationCreateInput): Promis
   if (!me) return { ok: false, error: t("editPeople.errors.forbidden") };
   const p = registrationCreateSchema.safeParse(input);
   if (!p.success) return { ok: false, error: t.dynamic(firstIssueKey(p.error)) };
+  if (!(await orgCanWrite(me.orgId))) return { ok: false, error: t("saasBilling.readOnlyError") };
   const supabase = await createClient();
   const { data: athlete } = await supabase.from("athletes").select("id").eq("id", p.data.athleteId).eq("org_id", me.orgId).maybeSingle();
   if (!athlete) return { ok: false, error: t("editPeople.errors.notFound") };

@@ -10,6 +10,8 @@ import { upgradeNav } from "@/lib/upgrades/nav";
 import { FeatureGate } from "@/components/upgrades/feature-gate";
 import { alumniHiddenHrefs } from "@/lib/alumni/data";
 import { ScopedI18nProvider } from "@/lib/i18n/scoped-provider";
+import { getOrgEntitlements } from "@/lib/platform/org-entitlements";
+import { StaffReadOnlyNotice } from "@/components/billing/subscription-banner";
 
 export default async function CoachGroupLayout({
   children,
@@ -18,10 +20,14 @@ export default async function CoachGroupLayout({
 }) {
   const user = await requireArea("coach", ["coach", "admin"]);
   const [notifs, me, alerts, opsHidden, orgs, upg, alumniHidden] = await Promise.all([getNavNotifications(), getMyCoachPhoto(user.id).catch(() => null), getBannerAlerts(user), operationsHiddenHrefs(user), getMyOrgs(), upgradeNav(user, "coach"), alumniHiddenHrefs(user)]);
+  // Read-only club (trial ended / payment overdue): coaches keep reading their
+  // data and are told why new sessions cannot be created (roadmap N22).
+  const billing = user.orgId ? await getOrgEntitlements(user.orgId) : null;
   // Client catalog for this route group only (PERF-05).
   return (
     <ScopedI18nProvider scope="coach">
       <AppShell navKey="coach" user={user} orgs={orgs} notifications={{ data: notifs }} profilePhotoUrl={me ? me.photoUrl : undefined} hiddenHrefs={[...opsHidden, ...upg.hidden, ...alumniHidden]}>
+        {billing && <StaffReadOnlyNotice state={billing} />}
         <AlertBanner alerts={alerts} />
         <FeatureGate feature="coach_app" area="coach">{children}</FeatureGate>
       </AppShell>

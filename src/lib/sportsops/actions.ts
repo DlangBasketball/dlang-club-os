@@ -1,5 +1,6 @@
 "use server";
 
+import { orgCanWrite } from "@/lib/platform/org-entitlements";
 import { assertFeature } from "@/lib/upgrades/server";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -555,6 +556,8 @@ export async function addSessions(input: SessionsInput, force = false, overrideR
     if (all.length) return { ok: false, error: "Conflict", conflicts: all };
   }
 
+  // SaaS billing (N22): a read-only club creates no new events.
+  if (!(await orgCanWrite(me.orgId))) return tErr("saasBilling.readOnlyError");
   const seriesId = occurrences.length > 1 ? randomUUID() : null;
   const { data, error } = await db.from("events").insert(occurrences.map((o) => ({
     org_id: me.orgId, created_by: me.id, team_id: s.teamId, season_id: team.season_id ?? null, type: "training" as const,
@@ -695,6 +698,7 @@ export async function saveEvent(
     if (changedForFamilies && e.status !== "cancelled") await notifyEventChange(me.orgId!, targets.map((o) => o.id!), "changed");
     return { ok: true, data: { ids: targets.map((o) => o.id!) } };
   }
+  if (!(await orgCanWrite(me.orgId))) return tErr("saasBilling.readOnlyError");
   const { data, error } = await db.from("events")
     .insert(targets.map((o) => ({ ...base, org_id: me.orgId, created_by: me.id, series_id: seriesId, starts_at: o.startsAt, ends_at: o.endsAt,
       rules_override: o.override === true })))

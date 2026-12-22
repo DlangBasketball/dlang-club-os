@@ -16626,5 +16626,24 @@
     },
     "validity": "Per la tua sicurezza il link scade presto e funziona una sola volta.",
     "ignore": "Se non hai chiesto nulla, ignora questa e-mail: non cambia niente."
+  },
+  "saasBilling": {
+    "banner": {
+      "trial": "{count, plural, =0 {La prova gratuita termina oggi.} one {La prova gratuita termina tra # giorno.} other {La prova gratuita termina tra # giorni.}} Scegli un piano per continuare a usare tutto.",
+      "trialNoDate": "Stai usando la prova gratuita. Scegli un piano per continuare a usare tutto.",
+      "pastDue": "L'ultimo pagamento dell'abbonamento non è riuscito. Tutto funziona fino al {date}: aggiorna il metodo di pagamento.",
+      "readOnlyPastDue": "Il pagamento dell'abbonamento è scaduto, quindi il club è in sola lettura: i dati restano consultabili ed esportabili, ma nuove fatture, eventi e iscrizioni sono sospesi. L'accesso sarà sospeso il {date}.",
+      "readOnly": "L'abbonamento non è attivo, quindi il club è in sola lettura: i dati restano consultabili ed esportabili, ma nuove fatture, eventi e iscrizioni sono sospesi.",
+      "suspended": "L'abbonamento è sospeso perché il pagamento è scaduto. Nessun dato è stato eliminato.",
+      "choosePlan": "Scegli un piano",
+      "manageBilling": "Gestisci la fatturazione",
+      "staffReadOnly": "Il club è momentaneamente in sola lettura: puoi consultare tutto, ma nuove sessioni e iscrizioni sono sospese. Contatta l'amministratore del club."
+    },
+    "suspended": {
+      "title": "Abbonamento sospeso",
+      "body": "Il pagamento dell'abbonamento è scaduto, quindi l'area di amministrazione è sospesa. Non è stato eliminato nulla: paga per ripristinare l'accesso oppure esporta i tuoi dati qui sotto. Genitori e allenatori mantengono l'accesso alle proprie informazioni.",
+      "export": "Esporta: {what} (CSV)"
+    },
+    "readOnlyError": "Il club è in sola lettura: nuove fatture, eventi e iscrizioni sono sospesi finché l'abbonamento non torna attivo."
   }
 }
