@@ -36,6 +36,8 @@ export default async function RootPage() {
   // A signed-in account without any club role (e.g. a magic-link sign-up
   // without invitation) has no home: /login would bounce back here. Offer
   // the club-customer entry instead (guest family, no membership needed).
+  // Staff of a club that requires MFA enrol / enter the code first (N10).
+  if (user.mfaGate !== "ok") redirect(postLoginDestination(user));
   if (user.roles.length === 0) redirect("/join");
   redirect(postLoginDestination(user));
 }

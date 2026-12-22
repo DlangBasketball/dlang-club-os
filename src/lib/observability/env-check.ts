@@ -27,6 +27,8 @@ export const envSchema = z.object({
   DATA_REGION: z.enum(["eu", "us"]).optional(),
   PLATFORM_ROOT_DOMAIN: optionalStr,
   NEXT_PUBLIC_AUTH_PASSWORD_LOGIN: z.enum(["true", "false"]).optional(),
+  NEXT_PUBLIC_AUTH_GOOGLE: z.enum(["true", "false", ""]).optional(),
+  NEXT_PUBLIC_AUTH_APPLE: z.enum(["true", "false", ""]).optional(),
   // --- Payments ---
   STRIPE_SECRET_KEY: z.string().trim().regex(/^(sk|rk)_(test|live)_/, "must start with sk_test_/sk_live_").optional(),
   STRIPE_WEBHOOK_SECRET: z.string().trim().regex(/^whsec_/, "must start with whsec_").optional(),
@@ -105,7 +107,7 @@ export function checkEnv(source: Record<string, string | undefined> = process.en
     if (input.NEXT_PUBLIC_SITE_URL && !input.NEXT_PUBLIC_SITE_URL.startsWith("https://"))
       invalid.push({ name: "NEXT_PUBLIC_SITE_URL", issue: "must be https:// in production" });
     if (input.NEXT_PUBLIC_AUTH_PASSWORD_LOGIN === "true")
-      invalid.push({ name: "NEXT_PUBLIC_AUTH_PASSWORD_LOGIN", issue: "password sign-in is for staging/demo only" });
+      invalid.push({ name: "NEXT_PUBLIC_AUTH_PASSWORD_LOGIN", issue: "the /join password field is for staging/demo only" });
     if (input.EMAIL_TEST_REDIRECT) warnings.push("EMAIL_TEST_REDIRECT is set in production — every e-mail goes to the test address");
     if (!input.SENTRY_DSN) warnings.push("SENTRY_DSN not set — errors only go to logs");
   }

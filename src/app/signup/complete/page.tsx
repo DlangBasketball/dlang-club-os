@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { homeForRoles } from "@/lib/auth/roles";
+import { mfaGatePath } from "@/lib/auth/mfa-gate";
 import { SALES_EMAIL, getSignupPlans, pendingFromMetadata } from "@/lib/platform/signup-data";
 import { SignupForm } from "../signup-form";
 import { canUseSignup } from "@/lib/platform/signup-gate";
@@ -16,6 +17,8 @@ export const dynamic = "force-dynamic";
 export default async function SignupCompletePage() {
   const user = await getSessionUser();
   if (!user) redirect("/signup");
+  // A new club requires MFA for staff: the founder enrols a factor first.
+  if (user.mfaGate !== "ok") redirect(mfaGatePath(user.mfaGate, "/signup/plan"));
   if (user.roles.length > 0) {
     redirect(user.roles.includes("admin") ? "/signup/plan" : homeForRoles(user.roles));
   }

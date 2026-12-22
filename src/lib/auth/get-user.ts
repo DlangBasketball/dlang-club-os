@@ -7,6 +7,7 @@ import { type AppMode, MODE_HOME, effectiveRoles, isAppMode, modeOfPath, modesFo
 import { isSafeNextPath } from "./safe-next";
 import { getTenant } from "@/lib/tenant/server";
 import { WRONG_CLUB_PATH, decideHostAccess } from "@/lib/tenant/host-guard";
+import { type MfaGate, aalFromAccessToken, decideMfaGate, mfaGatePath } from "./mfa-gate";
 
 export type SessionUser = {
   id: string;
@@ -22,6 +23,13 @@ export type SessionUser = {
   /** Active mode (null when the person has a single mode). */
   mode: AppMode | null;
   onboardingCompleted: boolean;
+  /**
+   * Staff MFA gate (N10): "enrol" / "challenge" while the club requires MFA
+   * for staff and this admin / finance session is not AAL2. Until it is
+   * passed, admin and finance are left out of `roles` and `allRoles` (the
+   * database refuses those powers too, see has_role()).
+   */
+  mfaGate: MfaGate;
 };
 
 /**
@@ -78,6 +86,26 @@ async function loadSessionUser(): Promise<SessionUser | null> {
     if (isPlayer === true) roles.add("player");
   }
 
+  // Staff MFA (N10): only admin / finance of a club that requires it.
+  let mfaGate: MfaGate = "ok";
+  if (orgId && (roles.has("admin") || roles.has("finance"))) {
+    const { data: org } = await supabase.from("organizations").select("require_mfa_for_staff").eq("id", orgId).maybeSingle();
+    if ((org as { require_mfa_for_staff?: boolean } | null)?.require_mfa_for_staff) {
+      const { data: sess } = await supabase.auth.getSession();
+      mfaGate = decideMfaGate({
+        required: true,
+        staff: true,
+        // getUser() above already verified this token with Supabase Auth.
+        aal: aalFromAccessToken(sess.session?.access_token),
+        hasVerifiedFactor: (user.factors ?? []).some((f) => f.status === "verified"),
+      });
+    }
+    if (mfaGate !== "ok") {
+      roles.delete("admin");
+      roles.delete("finance");
+    }
+  }
+
   // Active mode (role switcher, 20250420107000/107100): stored in the database,
   // which enforces it in has_role(), current_coach_id() and the guardian
   // checks; a revoked mode is replaced by one still held. Staff members ask the
@@ -106,11 +134,14 @@ async function loadSessionUser(): Promise<SessionUser | null> {
     modes,
     mode,
     onboardingCompleted: Boolean(profile?.onboarding_completed_at),
+    mfaGate,
   };
 }
 
 /** Where to send a user immediately after authenticating. */
 export function postLoginDestination(user: SessionUser): string {
+  // Staff of a club that requires MFA: enrol or enter the code first.
+  if (user.mfaGate !== "ok") return mfaGatePath(user.mfaGate);
   // Parents who haven't finished onboarding go there first.
   if (
     user.allRoles.includes("parent") &&
@@ -131,6 +162,12 @@ export function postLoginDestination(user: SessionUser): string {
 export async function requireAuth(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  // N10: admin / finance at AAL1 in a club that requires MFA never render an
+  // app page; they enrol a factor or pass the challenge first (server side).
+  if (user.mfaGate !== "ok") {
+    const path = (await headers()).get("x-request-path") ?? "";
+    redirect(mfaGatePath(user.mfaGate, isSafeNextPath(path) ? path : null));
+  }
   const tenant = await getTenant();
   if (decideHostAccess({ sessionOrgId: user.orgId, tenant }).kind === "wrong_club") redirect(WRONG_CLUB_PATH);
   return user;

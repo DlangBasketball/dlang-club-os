@@ -279,8 +279,8 @@
     "heroBody": "One operating system for registrations, payments, training, coach workflow and parent communication.",
     "statusLabel": "Status",
     "statusOperational": "Operational",
-    "passwordLabel": "Password (demo accounts)",
-    "passwordHint": "Leave empty to receive a magic link instead.",
+    "passwordLabel": "Password (optional)",
+    "passwordHint": "Leave empty to get a one-time sign-in link by e-mail.",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "passwordError": "Email or password is incorrect.",
@@ -15441,7 +15441,7 @@
   },
   "adminInvitations": {
     "title": "Invitations",
-    "description": "Invite parents and staff by email. They are linked to their family or role automatically on first sign-in.",
+    "description": "Invite staff and families by e-mail. The link is valid for 7 days; the person signs in with the invited address and accepts.",
     "empty": "No invitations yet",
     "emptyHint": "Invite a parent to get started.",
     "colRole": "Role",
@@ -15461,15 +15461,34 @@
       "COACH_NOT_FOUND": "Coach not found.",
       "ALREADY_PENDING": "An invitation to this address is already open. Use \"Resend\" in the list below.",
       "NOT_FOUND": "This invitation is no longer open.",
-      "SEND_FAILED": "The invitation e-mail could not be sent, so no invitation was created. Check the address and try again; if it keeps failing, the club's e-mail sending needs to be checked.",
+      "SEND_FAILED": "The invitation was saved, but the e-mail could not be sent. Copy the link below and send it yourself, or press Resend later.",
       "LINK_FAILED": "This person already has an account, but it could not be linked. Please try again.",
-      "GENERIC": "The invitation could not be saved. Please try again."
+      "GENERIC": "The invitation could not be saved. Please try again.",
+      "TOO_SOON": "Just sent. Wait a few seconds before sending again.",
+      "INVALID_EMAIL": "Enter a valid e-mail address."
     },
     "resend": "Resend",
     "revoke": "Revoke",
-    "resent": "Invitation sent again.",
+    "resent": "New invitation sent. The previous link no longer works.",
     "revoked": "Invitation revoked.",
-    "revokeConfirm": "Revoke this invitation? The link in the e-mail will stop working."
+    "revokeConfirm": "Revoke this invitation? The link in the e-mail will stop working.",
+    "testButton": "Send a test invite to myself",
+    "testSent": "Test invitation sent to your own address. Open it to check the link.",
+    "testBadge": "Test",
+    "sendCount": "{count, plural, one {sent # time} other {sent # times}}",
+    "openedOn": "opened {date}",
+    "renewalRequested": "New invite requested",
+    "linkLabel": "Invitation link",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "state": {
+      "sent": "Sent",
+      "opened": "Opened",
+      "accepted": "Accepted",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "failed": "Send failed"
+    }
   },
   "adminNotifications": {
     "title": "Notifications",
@@ -16400,5 +16419,212 @@
       "cta": "Open the leads inbox",
       "footer": "Sent to the platform sales address."
     }
+  },
+  "authFlows": {
+    "backToSignIn": "Back to sign-in",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "email": "Enter a valid e-mail address.",
+      "sessionExpired": "Your session has ended. Please sign in again.",
+      "notAdmin": "Only club admins can do this."
+    },
+    "forgot": {
+      "link": "Forgot password?",
+      "title": "Reset your password",
+      "intro": "Enter the e-mail address you sign in with. If it has an account, we send a link to choose a new password.",
+      "submit": "Send the reset link",
+      "sent": "If this address has an account, a reset link is on its way. It works once and expires soon. Check your spam folder too.",
+      "again": "Use another address",
+      "linkFailed": {
+        "expired": "That reset link has expired. Ask for a new one below.",
+        "used": "That reset link was already used. Ask for a new one below.",
+        "invalid": "That reset link is not valid. Ask for a new one below."
+      }
+    },
+    "update": {
+      "title": "Choose a new password",
+      "intro": "You are signed in as {email}. Choose a password you do not use anywhere else.",
+      "expiredTitle": "Link expired",
+      "expiredBody": "This password link has expired or was already used. Ask for a new one: it takes a few seconds.",
+      "newLink": "Send me a new link"
+    },
+    "password": {
+      "sectionTitle": "Password",
+      "sectionBody": "Set a password to sign in without waiting for an e-mail. The e-mail link keeps working.",
+      "label": "Password",
+      "newLabel": "New password",
+      "confirmLabel": "Repeat the password",
+      "hint": "At least {min} characters. A short sentence is easy to remember.",
+      "set": "Save password",
+      "change": "Save new password",
+      "saved": "Password saved. You can now sign in with it.",
+      "errors": {
+        "tooShort": "The password is too short.",
+        "tooLong": "The password is too long.",
+        "mismatch": "The two passwords are not the same.",
+        "tooSimple": "This password is too easy to guess.",
+        "same": "This is already your password. Choose a new one.",
+        "weak": "This password is too weak. Use a longer one.",
+        "needsMfa": "Enter your two-step sign-in code first, then change the password."
+      }
+    },
+    "link": {
+      "expired": "This sign-in link has expired. Links work for a limited time only.",
+      "used": "This sign-in link was already used. Each link works once.",
+      "denied": "Sign-in was cancelled.",
+      "invalid": "This sign-in link is not valid.",
+      "resend": "Send a new link",
+      "resendTo": "Send a new link to {email}"
+    },
+    "oauth": {
+      "or": "or",
+      "google": "Continue with Google",
+      "apple": "Continue with Apple",
+      "failed": "Sign-in with this provider did not work. Use your e-mail instead, or try again."
+    },
+    "mfa": {
+      "sectionTitle": "Two-step sign-in",
+      "sectionBody": "After your password or e-mail link, enter a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…).",
+      "setUp": "Set up two-step sign-in",
+      "step1": "Open your authenticator app and add an account.",
+      "step2": "Scan the QR code, or type the key below.",
+      "step3": "Enter the 6-digit code the app shows.",
+      "qrAlt": "QR code to add this account to your authenticator app",
+      "manualKey": "Can't scan? Enter this key in the app:",
+      "copyKey": "Copy the key",
+      "copied": "Copied",
+      "codeLabel": "6-digit code",
+      "confirm": "Turn on two-step sign-in",
+      "enrolled": "Two-step sign-in is on.",
+      "factorName": "Authenticator app",
+      "addedOn": "Added on {date}",
+      "remove": "Remove",
+      "removeConfirm": "Remove this authenticator app? You will sign in without a code until you add one again.",
+      "removed": "Authenticator app removed.",
+      "challengeTitle": "Enter your code",
+      "challengeIntro": "Open your authenticator app and enter the 6-digit code for this club.",
+      "verify": "Continue",
+      "lostDevice": "Lost your phone? Ask an admin of your club to reset your two-step sign-in, then sign in again.",
+      "useOtherAccount": "Sign out and use another account",
+      "errors": {
+        "enrolFailed": "Two-step sign-in could not be set up. Please try again.",
+        "badCode": "That code did not work. Check the time on your phone and try the newest code.",
+        "noFactor": "No authenticator app is set up for this account.",
+        "verifyFirst": "Enter your two-step code first (sign out and in again), then remove the app."
+      }
+    },
+    "security": {
+      "menu": "Sign-in & security",
+      "title": "Sign-in & security",
+      "intro": "Account: {email}",
+      "cardBody": "Password, two-step sign-in and signing out of other devices.",
+      "open": "Open sign-in & security",
+      "back": "Back to the app",
+      "requiredBanner": "Your club requires two-step sign-in for admin and finance accounts. Set it up below to continue.",
+      "tab": "Security",
+      "settingTitle": "Two-step sign-in for staff",
+      "settingBody": "When this is on, admin and finance users must enter a code from an authenticator app at every sign-in. Coaches and families are not forced, but can turn it on for themselves.",
+      "stateOn": "Required for admin and finance",
+      "stateOff": "Not required",
+      "turnOn": "Require it",
+      "turnOff": "Stop requiring it",
+      "confirmOn": "Require two-step sign-in for every admin and finance user? Those without it will be asked to set it up at their next page.",
+      "confirmOff": "Stop requiring two-step sign-in for admin and finance users?",
+      "turnedOn": "Two-step sign-in is now required for staff.",
+      "turnedOff": "Two-step sign-in is no longer required.",
+      "enrolFirst": "To require it, first turn on two-step sign-in for your own account.",
+      "enrolLink": "Set it up now",
+      "staffTitle": "Staff accounts",
+      "staffBody": "Who uses two-step sign-in. If someone loses their phone, reset it: they sign in with their password or e-mail link and set it up again.",
+      "mfaOn": "Two-step on",
+      "mfaOff": "Two-step off",
+      "reset": "Reset two-step",
+      "resetConfirm": "Remove the authenticator app of {name}? They will set it up again at their next sign-in.",
+      "resetDone": "{count, plural, =0 {Nothing to reset.} one {# authenticator app removed.} other {# authenticator apps removed.}}",
+      "errors": {
+        "factorFirst": "Turn on two-step sign-in for your own account first.",
+        "notSelf": "Remove your own app in Sign-in & security.",
+        "notMember": "This person is not a member of your club."
+      }
+    },
+    "signOutAll": {
+      "title": "Sign out everywhere",
+      "body": "Ends your sessions on every phone, tablet and computer, including this one.",
+      "button": "Sign out of all devices",
+      "confirm": "Sign out of all devices now?"
+    }
+  },
+  "authInvite": {
+    "title": "Join {club}",
+    "intro": "{club} invites you to use the club app as {role}.",
+    "testTitle": "Test invite",
+    "testIntro": "This is a test of the club's invitation e-mail. Accepting it changes nothing.",
+    "testPassed": "Test passed: the invitation e-mail arrived and the link works. Nothing was changed.",
+    "expires": "Valid until {when}",
+    "signedInAs": "Signed in as {email}",
+    "accept": "Accept the invitation",
+    "signInFirst": "This invitation is for {hint}. Sign in with that address to accept it.",
+    "emailMeLink": "E-mail me a sign-in link",
+    "signInOther": "Sign in with a password, Google or Apple",
+    "linkSent": "If the invitation is still open, a sign-in link is on its way to the invited address. Open it, then accept here.",
+    "wrongAccount": "You are signed in as {email}, but this invitation is for {hint}. Sign out and sign in with the invited address.",
+    "switchAccount": "Sign out and switch account",
+    "privacy": "Accepting links your account to this club only. The club sees your name and e-mail.",
+    "notFoundTitle": "Invitation not found",
+    "notFoundBody": "This invitation link is no longer valid. It may have been replaced by a newer e-mail: use the latest one, or ask the club for a new invitation.",
+    "expiredTitle": "Invitation expired",
+    "expiredBody": "Invitations are valid for 7 days. Ask {club} for a new one.",
+    "revokedTitle": "Invitation withdrawn",
+    "revokedBody": "{club} withdrew this invitation. Ask the club if you think this is a mistake.",
+    "askNew": "Ask for a new invite",
+    "renewalAsked": "Done. The club has been told and can send you a new invitation.",
+    "renewalNotice": {
+      "title": "An invitation needs renewing",
+      "body": "Someone you invited as {role} opened an expired or withdrawn invitation and asks for a new one. Open Invitations and press Resend."
+    },
+    "acceptedTitle": "Invitation accepted",
+    "acceptedMine": "You already accepted this invitation to {club}.",
+    "acceptedOther": "This invitation to {club} was already accepted.",
+    "openApp": "Open the app",
+    "signIn": "Sign in",
+    "errors": {
+      "NOT_AUTHENTICATED": "Please sign in first.",
+      "NOT_FOUND": "This invitation link is no longer valid.",
+      "ALREADY_USED": "This invitation was already accepted by another account.",
+      "REVOKED": "This invitation was withdrawn by the club.",
+      "EXPIRED": "This invitation has expired. Ask the club for a new one.",
+      "WRONG_ACCOUNT": "This invitation is for another e-mail address. Sign in with the invited address.",
+      "ACCEPT_FAILED": "The invitation could not be accepted. Please try again."
+    },
+    "email": {
+      "title": "Invitation to {club}",
+      "testTitle": "Test invitation from {club}",
+      "subject": "{club} invites you to join as {role}",
+      "testSubject": "Test: your invitation e-mail from {club} works",
+      "heading": "You are invited to {club}",
+      "testHeading": "Test invitation",
+      "body": "{inviter} invites you to {club} as {role}.",
+      "line": "{inviter} invites you to use the {club} app as {role}.",
+      "testLine": "This test e-mail shows that invitations from your club arrive. Open the link to check that it works: nothing is changed.",
+      "expires": "The invitation is valid until {when}.",
+      "ignore": "If you did not expect this e-mail, you can ignore it.",
+      "cta": "Open the invitation"
+    }
+  },
+  "authLink": {
+    "signin": {
+      "title": "Sign in to {club}",
+      "subject": "Your sign-in link for {club}",
+      "body": "Use the button below to sign in. The link works once.",
+      "cta": "Sign in"
+    },
+    "recovery": {
+      "title": "Reset your password",
+      "subject": "Reset your {club} password",
+      "body": "Someone asked to reset the password of this account. Use the button below to choose a new one.",
+      "cta": "Choose a new password"
+    },
+    "validity": "For your security the link expires soon and works only once.",
+    "ignore": "If you did not ask for this, ignore this e-mail: nothing changes."
   }
 }

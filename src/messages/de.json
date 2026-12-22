@@ -279,8 +279,8 @@
     "heroBody": "Ein Betriebssystem für Anmeldungen, Zahlungen, Training, Trainerarbeit und Elternkommunikation.",
     "statusLabel": "Status",
     "statusOperational": "In Betrieb",
-    "passwordLabel": "Passwort (Demo-Konten)",
-    "passwordHint": "Leer lassen, um stattdessen einen Anmeldelink zu erhalten.",
+    "passwordLabel": "Passwort (optional)",
+    "passwordHint": "Leer lassen, um einen einmaligen Anmeldelink per E-Mail zu erhalten.",
     "signIn": "Anmelden",
     "signingIn": "Anmeldung läuft…",
     "passwordError": "E-Mail-Adresse oder Passwort ist falsch.",
@@ -15441,7 +15441,7 @@
   },
   "adminInvitations": {
     "title": "Einladungen",
-    "description": "Laden Sie Eltern und Mitarbeitende per E-Mail ein. Bei der ersten Anmeldung werden sie automatisch ihrer Familie oder Rolle zugeordnet.",
+    "description": "Laden Sie Staff und Familien per E-Mail ein. Der Link gilt 7 Tage; die Person meldet sich mit der eingeladenen Adresse an und nimmt an.",
     "empty": "Noch keine Einladungen",
     "emptyHint": "Laden Sie einen Elternteil ein, um zu beginnen.",
     "colRole": "Rolle",
@@ -15461,15 +15461,34 @@
       "COACH_NOT_FOUND": "Trainer nicht gefunden.",
       "ALREADY_PENDING": "Für diese Adresse ist bereits eine Einladung offen. Verwenden Sie «Erneut senden» in der Liste unten.",
       "NOT_FOUND": "Diese Einladung ist nicht mehr offen.",
-      "SEND_FAILED": "Die Einladungs-E-Mail konnte nicht gesendet werden, daher wurde keine Einladung erstellt. Prüfen Sie die Adresse und versuchen Sie es erneut; wenn es weiterhin fehlschlägt, muss der E-Mail-Versand des Clubs überprüft werden.",
+      "SEND_FAILED": "Die Einladung ist gespeichert, aber die E-Mail konnte nicht gesendet werden. Kopieren Sie den Link unten und senden Sie ihn selbst, oder klicken Sie später auf Erneut senden.",
       "LINK_FAILED": "Diese Person hat bereits ein Konto, es konnte aber nicht verknüpft werden. Bitte versuchen Sie es erneut.",
-      "GENERIC": "Die Einladung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+      "GENERIC": "Die Einladung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "TOO_SOON": "Gerade gesendet. Warten Sie einige Sekunden, bevor Sie erneut senden.",
+      "INVALID_EMAIL": "Geben Sie eine gültige E-Mail-Adresse ein."
     },
     "resend": "Erneut senden",
     "revoke": "Widerrufen",
-    "resent": "Einladung erneut gesendet.",
+    "resent": "Neue Einladung gesendet. Der vorherige Link funktioniert nicht mehr.",
     "revoked": "Einladung widerrufen.",
-    "revokeConfirm": "Diese Einladung widerrufen? Der Link in der E-Mail funktioniert dann nicht mehr."
+    "revokeConfirm": "Diese Einladung zurückziehen? Der Link in der E-Mail funktioniert dann nicht mehr.",
+    "testButton": "Test-Einladung an mich senden",
+    "testSent": "Test-Einladung an Ihre eigene Adresse gesendet. Öffnen Sie sie, um den Link zu prüfen.",
+    "testBadge": "Test",
+    "sendCount": "{count, plural, one {# Mal gesendet} other {# Mal gesendet}}",
+    "openedOn": "geöffnet am {date}",
+    "renewalRequested": "Neue Einladung angefragt",
+    "linkLabel": "Einladungslink",
+    "copyLink": "Link kopieren",
+    "copied": "Kopiert",
+    "state": {
+      "sent": "Gesendet",
+      "opened": "Geöffnet",
+      "accepted": "Angenommen",
+      "expired": "Abgelaufen",
+      "revoked": "Zurückgezogen",
+      "failed": "Senden fehlgeschlagen"
+    }
   },
   "adminNotifications": {
     "title": "Benachrichtigungen",
@@ -16400,5 +16419,212 @@
       "cta": "Anfragen öffnen",
       "footer": "An die Vertriebsadresse der Plattform gesendet."
     }
+  },
+  "authFlows": {
+    "backToSignIn": "Zurück zur Anmeldung",
+    "errors": {
+      "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "email": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+      "notAdmin": "Nur Club-Administratoren können das tun."
+    },
+    "forgot": {
+      "link": "Passwort vergessen?",
+      "title": "Passwort zurücksetzen",
+      "intro": "Geben Sie die E-Mail-Adresse ein, mit der Sie sich anmelden. Hat sie ein Konto, senden wir einen Link, um ein neues Passwort zu wählen.",
+      "submit": "Link senden",
+      "sent": "Hat diese Adresse ein Konto, ist ein Link zum Zurücksetzen unterwegs. Er funktioniert einmal und läuft bald ab. Prüfen Sie auch den Spam-Ordner.",
+      "again": "Andere Adresse verwenden",
+      "linkFailed": {
+        "expired": "Dieser Link ist abgelaufen. Fordern Sie unten einen neuen an.",
+        "used": "Dieser Link wurde bereits verwendet. Fordern Sie unten einen neuen an.",
+        "invalid": "Dieser Link ist ungültig. Fordern Sie unten einen neuen an."
+      }
+    },
+    "update": {
+      "title": "Neues Passwort wählen",
+      "intro": "Sie sind als {email} angemeldet. Wählen Sie ein Passwort, das Sie sonst nirgends verwenden.",
+      "expiredTitle": "Link abgelaufen",
+      "expiredBody": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Fordern Sie einen neuen an: Das dauert nur Sekunden.",
+      "newLink": "Neuen Link senden"
+    },
+    "password": {
+      "sectionTitle": "Passwort",
+      "sectionBody": "Legen Sie ein Passwort fest, um sich ohne Warten auf eine E-Mail anzumelden. Der E-Mail-Link funktioniert weiterhin.",
+      "label": "Passwort",
+      "newLabel": "Neues Passwort",
+      "confirmLabel": "Passwort wiederholen",
+      "hint": "Mindestens {min} Zeichen. Ein kurzer Satz ist leicht zu merken.",
+      "set": "Passwort speichern",
+      "change": "Neues Passwort speichern",
+      "saved": "Passwort gespeichert. Sie können sich jetzt damit anmelden.",
+      "errors": {
+        "tooShort": "Das Passwort ist zu kurz.",
+        "tooLong": "Das Passwort ist zu lang.",
+        "mismatch": "Die beiden Passwörter stimmen nicht überein.",
+        "tooSimple": "Dieses Passwort ist zu leicht zu erraten.",
+        "same": "Das ist bereits Ihr Passwort. Wählen Sie ein neues.",
+        "weak": "Dieses Passwort ist zu schwach. Wählen Sie ein längeres.",
+        "needsMfa": "Geben Sie zuerst Ihren Code der Zwei-Schritt-Anmeldung ein und ändern Sie dann das Passwort."
+      }
+    },
+    "link": {
+      "expired": "Dieser Anmeldelink ist abgelaufen. Links gelten nur kurze Zeit.",
+      "used": "Dieser Anmeldelink wurde bereits verwendet. Jeder Link funktioniert nur einmal.",
+      "denied": "Die Anmeldung wurde abgebrochen.",
+      "invalid": "Dieser Anmeldelink ist ungültig.",
+      "resend": "Neuen Link senden",
+      "resendTo": "Neuen Link an {email} senden"
+    },
+    "oauth": {
+      "or": "oder",
+      "google": "Weiter mit Google",
+      "apple": "Weiter mit Apple",
+      "failed": "Die Anmeldung mit diesem Anbieter hat nicht funktioniert. Verwenden Sie Ihre E-Mail oder versuchen Sie es erneut."
+    },
+    "mfa": {
+      "sectionTitle": "Zwei-Schritt-Anmeldung",
+      "sectionBody": "Nach Passwort oder E-Mail-Link geben Sie einen 6-stelligen Code aus einer Authenticator-App ein (Google Authenticator, Microsoft Authenticator, 1Password…).",
+      "setUp": "Zwei-Schritt-Anmeldung einrichten",
+      "step1": "Öffnen Sie Ihre Authenticator-App und fügen Sie ein Konto hinzu.",
+      "step2": "Scannen Sie den QR-Code oder geben Sie den Schlüssel unten ein.",
+      "step3": "Geben Sie den 6-stelligen Code aus der App ein.",
+      "qrAlt": "QR-Code, um dieses Konto in Ihre Authenticator-App aufzunehmen",
+      "manualKey": "Scannen nicht möglich? Geben Sie diesen Schlüssel in der App ein:",
+      "copyKey": "Schlüssel kopieren",
+      "copied": "Kopiert",
+      "codeLabel": "6-stelliger Code",
+      "confirm": "Zwei-Schritt-Anmeldung aktivieren",
+      "enrolled": "Die Zwei-Schritt-Anmeldung ist aktiv.",
+      "factorName": "Authenticator-App",
+      "addedOn": "Hinzugefügt am {date}",
+      "remove": "Entfernen",
+      "removeConfirm": "Diese Authenticator-App entfernen? Sie melden sich ohne Code an, bis Sie wieder eine hinzufügen.",
+      "removed": "Authenticator-App entfernt.",
+      "challengeTitle": "Code eingeben",
+      "challengeIntro": "Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code für diesen Club ein.",
+      "verify": "Weiter",
+      "lostDevice": "Telefon verloren? Bitten Sie einen Administrator Ihres Clubs, Ihre Zwei-Schritt-Anmeldung zurückzusetzen, und melden Sie sich dann erneut an.",
+      "useOtherAccount": "Abmelden und anderes Konto verwenden",
+      "errors": {
+        "enrolFailed": "Die Zwei-Schritt-Anmeldung konnte nicht eingerichtet werden. Bitte versuchen Sie es erneut.",
+        "badCode": "Dieser Code hat nicht funktioniert. Prüfen Sie die Uhrzeit Ihres Telefons und versuchen Sie den neuesten Code.",
+        "noFactor": "Für dieses Konto ist keine Authenticator-App eingerichtet.",
+        "verifyFirst": "Geben Sie zuerst Ihren Code ein (ab- und wieder anmelden) und entfernen Sie dann die App."
+      }
+    },
+    "security": {
+      "menu": "Anmeldung & Sicherheit",
+      "title": "Anmeldung & Sicherheit",
+      "intro": "Konto: {email}",
+      "cardBody": "Passwort, Zwei-Schritt-Anmeldung und Abmelden auf anderen Geräten.",
+      "open": "Anmeldung & Sicherheit öffnen",
+      "back": "Zurück zur App",
+      "requiredBanner": "Ihr Club verlangt die Zwei-Schritt-Anmeldung für Administrations- und Finanzkonten. Richten Sie sie unten ein, um fortzufahren.",
+      "tab": "Sicherheit",
+      "settingTitle": "Zwei-Schritt-Anmeldung für das Staff",
+      "settingBody": "Ist dies aktiv, geben Administrations- und Finanznutzer bei jeder Anmeldung einen Code aus einer Authenticator-App ein. Trainer und Familien werden nicht verpflichtet, können sie aber für sich aktivieren.",
+      "stateOn": "Für Administration und Finanzen verlangt",
+      "stateOff": "Nicht verlangt",
+      "turnOn": "Verlangen",
+      "turnOff": "Nicht mehr verlangen",
+      "confirmOn": "Zwei-Schritt-Anmeldung für alle Administrations- und Finanznutzer verlangen? Wer sie nicht hat, muss sie auf der nächsten Seite einrichten.",
+      "confirmOff": "Zwei-Schritt-Anmeldung für Administration und Finanzen nicht mehr verlangen?",
+      "turnedOn": "Die Zwei-Schritt-Anmeldung ist jetzt für das Staff verlangt.",
+      "turnedOff": "Die Zwei-Schritt-Anmeldung wird nicht mehr verlangt.",
+      "enrolFirst": "Um sie zu verlangen, aktivieren Sie zuerst die Zwei-Schritt-Anmeldung für Ihr eigenes Konto.",
+      "enrolLink": "Jetzt einrichten",
+      "staffTitle": "Staff-Konten",
+      "staffBody": "Wer die Zwei-Schritt-Anmeldung nutzt. Verliert jemand sein Telefon, setzen Sie sie zurück: Die Person meldet sich mit Passwort oder E-Mail-Link an und richtet sie neu ein.",
+      "mfaOn": "Zwei-Schritt aktiv",
+      "mfaOff": "Zwei-Schritt aus",
+      "reset": "Zurücksetzen",
+      "resetConfirm": "Die Authenticator-App von {name} entfernen? Die Person richtet sie bei der nächsten Anmeldung neu ein.",
+      "resetDone": "{count, plural, =0 {Nichts zurückzusetzen.} one {# Authenticator-App entfernt.} other {# Authenticator-Apps entfernt.}}",
+      "errors": {
+        "factorFirst": "Aktivieren Sie zuerst die Zwei-Schritt-Anmeldung für Ihr eigenes Konto.",
+        "notSelf": "Entfernen Sie Ihre eigene App unter Anmeldung & Sicherheit.",
+        "notMember": "Diese Person ist kein Mitglied Ihres Clubs."
+      }
+    },
+    "signOutAll": {
+      "title": "Überall abmelden",
+      "body": "Beendet Ihre Sitzungen auf allen Telefonen, Tablets und Computern, auch auf diesem.",
+      "button": "Auf allen Geräten abmelden",
+      "confirm": "Jetzt auf allen Geräten abmelden?"
+    }
+  },
+  "authInvite": {
+    "title": "{club} beitreten",
+    "intro": "{club} lädt Sie ein, die Club-App als {role} zu nutzen.",
+    "testTitle": "Test-Einladung",
+    "testIntro": "Dies ist ein Test der Einladungs-E-Mail des Clubs. Das Annehmen ändert nichts.",
+    "testPassed": "Test bestanden: Die Einladungs-E-Mail ist angekommen und der Link funktioniert. Nichts wurde geändert.",
+    "expires": "Gültig bis {when}",
+    "signedInAs": "Angemeldet als {email}",
+    "accept": "Einladung annehmen",
+    "signInFirst": "Diese Einladung ist für {hint}. Melden Sie sich mit dieser Adresse an, um sie anzunehmen.",
+    "emailMeLink": "Anmeldelink per E-Mail senden",
+    "signInOther": "Mit Passwort, Google oder Apple anmelden",
+    "linkSent": "Ist die Einladung noch offen, ist ein Anmeldelink an die eingeladene Adresse unterwegs. Öffnen Sie ihn und nehmen Sie hier an.",
+    "wrongAccount": "Sie sind als {email} angemeldet, aber diese Einladung ist für {hint}. Melden Sie sich ab und mit der eingeladenen Adresse an.",
+    "switchAccount": "Abmelden und Konto wechseln",
+    "privacy": "Das Annehmen verbindet Ihr Konto nur mit diesem Club. Der Club sieht Ihren Namen und Ihre E-Mail.",
+    "notFoundTitle": "Einladung nicht gefunden",
+    "notFoundBody": "Dieser Einladungslink ist nicht mehr gültig. Er wurde vielleicht durch eine neuere E-Mail ersetzt: Verwenden Sie die neueste oder bitten Sie den Club um eine neue Einladung.",
+    "expiredTitle": "Einladung abgelaufen",
+    "expiredBody": "Einladungen gelten 7 Tage. Bitten Sie {club} um eine neue.",
+    "revokedTitle": "Einladung zurückgezogen",
+    "revokedBody": "{club} hat diese Einladung zurückgezogen. Wenden Sie sich an den Club, wenn Sie einen Fehler vermuten.",
+    "askNew": "Neue Einladung anfordern",
+    "renewalAsked": "Erledigt. Der Club ist informiert und kann Ihnen eine neue Einladung senden.",
+    "renewalNotice": {
+      "title": "Eine Einladung muss erneuert werden",
+      "body": "Eine als {role} eingeladene Person hat eine abgelaufene oder zurückgezogene Einladung geöffnet und bittet um eine neue. Öffnen Sie Einladungen und klicken Sie auf Erneut senden."
+    },
+    "acceptedTitle": "Einladung angenommen",
+    "acceptedMine": "Sie haben diese Einladung zu {club} bereits angenommen.",
+    "acceptedOther": "Diese Einladung zu {club} wurde bereits angenommen.",
+    "openApp": "App öffnen",
+    "signIn": "Anmelden",
+    "errors": {
+      "NOT_AUTHENTICATED": "Bitte melden Sie sich zuerst an.",
+      "NOT_FOUND": "Dieser Einladungslink ist nicht mehr gültig.",
+      "ALREADY_USED": "Diese Einladung wurde bereits von einem anderen Konto angenommen.",
+      "REVOKED": "Diese Einladung wurde vom Club zurückgezogen.",
+      "EXPIRED": "Diese Einladung ist abgelaufen. Bitten Sie den Club um eine neue.",
+      "WRONG_ACCOUNT": "Diese Einladung ist für eine andere E-Mail-Adresse. Melden Sie sich mit der eingeladenen Adresse an.",
+      "ACCEPT_FAILED": "Die Einladung konnte nicht angenommen werden. Bitte versuchen Sie es erneut."
+    },
+    "email": {
+      "title": "Einladung zu {club}",
+      "testTitle": "Test-Einladung von {club}",
+      "subject": "{club} lädt Sie als {role} ein",
+      "testSubject": "Test: Die Einladungs-E-Mail von {club} funktioniert",
+      "heading": "Sie sind zu {club} eingeladen",
+      "testHeading": "Test-Einladung",
+      "body": "{inviter} lädt Sie als {role} zu {club} ein.",
+      "line": "{inviter} lädt Sie ein, die App von {club} als {role} zu nutzen.",
+      "testLine": "Diese Test-E-Mail zeigt, dass Einladungen Ihres Clubs ankommen. Öffnen Sie den Link, um zu prüfen, ob er funktioniert: Nichts wird geändert.",
+      "expires": "Die Einladung gilt bis {when}.",
+      "ignore": "Wenn Sie diese E-Mail nicht erwartet haben, können Sie sie ignorieren.",
+      "cta": "Einladung öffnen"
+    }
+  },
+  "authLink": {
+    "signin": {
+      "title": "Bei {club} anmelden",
+      "subject": "Ihr Anmeldelink für {club}",
+      "body": "Melden Sie sich mit der Schaltfläche unten an. Der Link funktioniert einmal.",
+      "cta": "Anmelden"
+    },
+    "recovery": {
+      "title": "Passwort zurücksetzen",
+      "subject": "Ihr {club}-Passwort zurücksetzen",
+      "body": "Für dieses Konto wurde das Zurücksetzen des Passworts angefordert. Wählen Sie mit der Schaltfläche unten ein neues.",
+      "cta": "Neues Passwort wählen"
+    },
+    "validity": "Zu Ihrer Sicherheit läuft der Link bald ab und funktioniert nur einmal.",
+    "ignore": "Wenn Sie nichts angefordert haben, ignorieren Sie diese E-Mail: Es ändert sich nichts."
   }
 }

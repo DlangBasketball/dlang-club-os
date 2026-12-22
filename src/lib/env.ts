@@ -22,6 +22,12 @@ export const env = {
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseAnonKey: () => required("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
   siteUrl: () => optional("NEXT_PUBLIC_SITE_URL") ?? "http://localhost:3000",
+  /**
+   * Social sign-in buttons on /login (N10). "true" only shows the button: the
+   * provider must also be enabled in Supabase Auth (docs/audit/2026-12-20/fixes/WAVE2-auth.md).
+   */
+  authGoogle: () => optional("NEXT_PUBLIC_AUTH_GOOGLE")?.trim().toLowerCase() === "true",
+  authApple: () => optional("NEXT_PUBLIC_AUTH_APPLE")?.trim().toLowerCase() === "true",
   // Server-only secrets
   serviceRoleKey: () => required("SUPABASE_SERVICE_ROLE_KEY"),
   resendApiKey: () => optional("RESEND_API_KEY"),

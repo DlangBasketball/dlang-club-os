@@ -419,6 +419,9 @@ export const SAME_AS_EN_OK = new Set([
   "fr:sportPacks.settings.tab", "fr:sportPacks.settings.version", "fr:sportPacks.settings.termKeys.guardian",
   "it:sportPacks.sessionTypes.camp", "it:sportPacks.positions.volleyball.libero",
   "es:termPresets.instructor.one",
+  // Sign-in & invites (N10 / N11): the same word in these languages.
+  "fr:adminInvitations.testBadge", "de:adminInvitations.testBadge",
+  "it:authFlows.password.sectionTitle", "it:authFlows.password.label", "it:authFlows.security.intro",
 ]);
 
 /** A value counts as translated when it differs from English, is allow-listed, or has no words. */

@@ -10,15 +10,28 @@ import { MailCheck } from "lucide-react";
 import { useTenant } from "@/lib/tenant/context";
 import { useT } from "@/lib/i18n/client";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { isSafeNextPath, safeRedirectPath } from "@/lib/auth/safe-next";
+import { isSafeNextPath } from "@/lib/auth/safe-next";
+import { loginErrorKey, FORGOT_PASSWORD_PATH } from "@/lib/auth/auth-paths";
+import { passwordSignIn } from "@/lib/actions/auth";
 
 /**
- * Optional email + password sign-in, for staging/demo deployments whose demo
- * accounts use reserved (undeliverable) addresses. OFF unless the deployment
- * sets NEXT_PUBLIC_AUTH_PASSWORD_LOGIN=true; production keeps magic links only.
+ * Sign-in (N10): a one-time e-mail link, or the account password when one is
+ * set ("Set a password" in the account security page), plus Google / Apple
+ * when the deployment enables them (NEXT_PUBLIC_AUTH_GOOGLE / _APPLE = "true"
+ * and the provider is configured in Supabase Auth). Password sign-in runs
+ * through a throttled server action with one generic error message.
  */
-const PASSWORD_LOGIN = process.env.NEXT_PUBLIC_AUTH_PASSWORD_LOGIN === "true";
+const OAUTH_GOOGLE = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "true";
+const OAUTH_APPLE = process.env.NEXT_PUBLIC_AUTH_APPLE === "true";
+const LAST_EMAIL_KEY = "clubos.lastLoginEmail";
 
+function rememberEmail(email: string) {
+  try {
+    window.localStorage.setItem(LAST_EMAIL_KEY, email);
+  } catch {
+    /* storage off */
+  }
+}
 
 export default function LoginPage() {
   // useSearchParams must be inside a Suspense boundary in Next 15.
@@ -34,45 +47,42 @@ function LoginInner() {
   const params = useSearchParams();
   const t = useT();
   const redirect = params.get("redirect");
+  const emailRef = React.useRef<HTMLInputElement>(null);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const usePassword = PASSWORD_LOGIN && password.trim().length > 0;
+  const usePassword = password.length > 0;
   const [status, setStatus] = React.useState<"idle" | "loading" | "sent" | "error">(
     "idle",
   );
-  // AUTH-15: /auth/callback sends an expired or invalid e-mail link here with ?error=link.
-  const [error, setError] = React.useState<string | null>(() =>
-    params.get("error") === "link" ? t("auth.linkExpired") : null,
-  );
+  // AUTH-15: /auth/callback sends a failed e-mail / OAuth link here with ?error=link&reason=… or ?error=oauth.
+  const linkErrorKey = loginErrorKey(params.get("error"), params.get("reason"));
+  const [error, setError] = React.useState<string | null>(() => (linkErrorKey ? t.dynamic(linkErrorKey, undefined, t("auth.linkExpired")) : null));
+  const [lastEmail, setLastEmail] = React.useState<string | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  React.useEffect(() => {
+    try {
+      const v = window.localStorage.getItem(LAST_EMAIL_KEY);
+      if (v) {
+        setLastEmail(v);
+        setEmail((e) => e || v);
+      }
+    } catch {
+      /* storage off */
+    }
+  }, []);
+
+  async function sendLink(address: string) {
     setStatus("loading");
     setError(null);
     // Loaded on submit, not with the page (PERF-09): keeps the Supabase
     // browser client out of the first-load bundle of this public page.
     const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
-    if (usePassword) {
-      const { error: pwError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        // Pasted passwords often carry stray whitespace (phones, docs).
-        password: password.trim(),
-      });
-      if (pwError) {
-        setError(t("auth.passwordError"));
-        setStatus("error");
-        return;
-      }
-      // Full navigation so the server sees the new session cookies.
-      window.location.assign(safeRedirectPath(redirect));
-      return;
-    }
     const emailRedirectTo = `${SITE_URL}/auth/callback${
       isSafeNextPath(redirect) ? `?redirect=${encodeURIComponent(redirect)}` : ""
     }`;
     const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
+      email: address.trim(),
       options: { emailRedirectTo },
     });
     if (error) {
@@ -81,7 +91,46 @@ function LoginInner() {
       setError(t(error.status === 429 ? "auth.errorRateLimited" : "auth.errorGeneric"));
       setStatus("error");
     } else {
+      rememberEmail(address.trim());
+      setEmail(address.trim());
       setStatus("sent");
+    }
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!usePassword) return sendLink(email);
+    setStatus("loading");
+    setError(null);
+    const res = await passwordSignIn({ email, password, redirect });
+    if (!res.ok) {
+      setError(res.error);
+      setStatus("error");
+      return;
+    }
+    rememberEmail(email.trim());
+    // Full navigation so the server sees the new session cookies.
+    window.location.assign(res.data.next);
+  }
+
+  /** One tap after a failed link: a new link to the last address, else focus the field. */
+  function resend() {
+    if (lastEmail) void sendLink(lastEmail);
+    else emailRef.current?.focus();
+  }
+
+  async function oauth(provider: "google" | "apple") {
+    setStatus("loading");
+    setError(null);
+    const { createClient } = await import("@/lib/supabase/client");
+    const supabase = createClient();
+    const q = new URLSearchParams({ flow: "oauth" });
+    if (isSafeNextPath(redirect)) q.set("redirect", redirect);
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${SITE_URL}/auth/callback?${q.toString()}` } });
+    if (error) {
+      console.warn("[auth] oauth not started:", error.status ?? "", error.message);
+      setError(t("authFlows.oauth.failed"));
+      setStatus("error");
     }
   }
 
@@ -161,6 +210,7 @@ function LoginInner() {
                     <Label htmlFor="email">{t("auth.emailLabel")}</Label>
                     <Input
                       id="email"
+                      ref={emailRef}
                       type="email"
                       autoComplete="email"
                       autoCapitalize="none"
@@ -174,9 +224,13 @@ function LoginInner() {
                       aria-describedby={error ? "email-error" : undefined}
                     />
                   </div>
-                  {PASSWORD_LOGIN && (
-                    <div>
-                      <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
+                  <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
+                        <a href={FORGOT_PASSWORD_PATH} className="text-xs font-medium text-brand-primary hover:underline">
+                          {t("authFlows.forgot.link")}
+                        </a>
+                      </div>
                       <Input
                         id="password"
                         type="password"
@@ -191,12 +245,16 @@ function LoginInner() {
                       <p id="password-hint" className="mt-1 text-xs text-text-muted">
                         {t("auth.passwordHint")}
                       </p>
-                    </div>
-                  )}
+                  </div>
                   {error && (
-                    <p id="email-error" role="alert" className="text-xs text-danger">
-                      {error}
-                    </p>
+                    <div id="email-error" role="alert" className="space-y-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
+                      <p>{error}</p>
+                      {linkErrorKey && (
+                        <button type="button" onClick={resend} className="font-semibold underline underline-offset-4">
+                          {lastEmail ? t("authFlows.link.resendTo", { email: lastEmail }) : t("authFlows.link.resend")}
+                        </button>
+                      )}
+                    </div>
                   )}
                   <Button type="submit" size="lg" className="w-full" loading={status === "loading"}>
                     {usePassword
@@ -208,6 +266,25 @@ function LoginInner() {
                         : t("auth.sendLink")}
                   </Button>
                 </form>
+                {(OAUTH_GOOGLE || OAUTH_APPLE) && (
+                  <div className="mt-5 space-y-2">
+                    <p className="flex items-center gap-3 text-xs uppercase tracking-[0.14em] text-text-muted">
+                      <span className="h-px flex-1 bg-border" aria-hidden />
+                      {t("authFlows.oauth.or")}
+                      <span className="h-px flex-1 bg-border" aria-hidden />
+                    </p>
+                    {OAUTH_GOOGLE && (
+                      <Button type="button" variant="secondary" size="lg" className="w-full" disabled={status === "loading"} onClick={() => void oauth("google")}>
+                        {t("authFlows.oauth.google")}
+                      </Button>
+                    )}
+                    {OAUTH_APPLE && (
+                      <Button type="button" variant="secondary" size="lg" className="w-full" disabled={status === "loading"} onClick={() => void oauth("apple")}>
+                        {t("authFlows.oauth.apple")}
+                      </Button>
+                    )}
+                  </div>
+                )}
                 {/* New club customers (no invitation needed): sign up and come back to the same page. */}
                 {tenant.id && (
                   <p className="mt-4 text-center text-sm text-text-muted">

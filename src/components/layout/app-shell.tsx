@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, LogOut, MoreHorizontal } from "lucide-react";
+import { Menu, X, LogOut, MoreHorizontal, ShieldCheck } from "lucide-react";
 import { NAV, type NavKey, type NavItem } from "./nav-config";
 import { BrandMark } from "./brand-mark";
 import type { SessionUser } from "@/lib/auth/get-user";
@@ -201,6 +201,24 @@ function SidebarLinks({
   return <AdminSidebarNav model={adminNav} userId={userId} onNavigate={onNavigate} />;
 }
 
+/** Account security (password, two-step sign-in, sign out everywhere): /auth/security. */
+function SecurityLink({ className }: { className?: string }) {
+  const t = useT();
+  return (
+    <Link
+      href="/auth/security"
+      aria-label={t("authFlows.security.menu")}
+      title={t("authFlows.security.menu")}
+      className={cn(
+        "touch-target inline-flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-none focus-visible:shadow-focus",
+        className,
+      )}
+    >
+      <ShieldCheck className="h-4 w-4" aria-hidden />
+    </Link>
+  );
+}
+
 function SignOutButton({ className }: { className?: string }) {
   const t = useT();
   return (
@@ -231,6 +249,7 @@ function UserMenu({ user, photoUrl }: { user: SessionUser; photoUrl?: string | n
         </div>
         <div className="truncate text-[11px] text-text-muted">{user.email}</div>
       </div>
+      <SecurityLink />
       <SignOutButton />
     </div>
   );
@@ -368,6 +387,7 @@ function BottomShell({
                 alt={profilePhotoUrl ? t("athletePhoto.alt", { name: user.fullName ?? user.email }) : undefined} />
             </span>
           )}
+          <SecurityLink />
           <SignOutButton />
         </div>
       </header>

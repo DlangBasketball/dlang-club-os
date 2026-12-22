@@ -40,19 +40,27 @@ function query(table: string) {
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: { id: "u1", email: "u1@example.test" } } }) },
+    auth: {
+      getUser: async () => ({ data: { user: { id: "u1", email: "u1@example.test", factors: mfa.factors } } }),
+      getSession: async () => ({ data: { session: { access_token: tokenWithAal(mfa.aal) } } }),
+    },
     from: (t: string) => query(t),
     rpc: async (fn: string) => ({ data: fn === "is_player" ? playerFlag : null, error: null }),
   }),
 }));
 
 let playerFlag = false;
+const mfa = { aal: "aal1", factors: [] as Array<{ status: string }> };
+const tokenWithAal = (aal: string) =>
+  `e30.${Buffer.from(JSON.stringify({ aal })).toString("base64url")}.sig`;
 const ORG_A = "org-a";
 const ORG_B = "org-b";
 
 describe("getSessionUser role scoping", () => {
   beforeEach(() => {
     playerFlag = false;
+    mfa.aal = "aal1";
+    mfa.factors = [];
     tables = {
       profiles: [{ id: "u1", org_id: ORG_A, full_name: "U One", email: "u1@example.test", onboarding_completed_at: null }],
       staff_roles: [],
@@ -80,6 +88,34 @@ describe("getSessionUser role scoping", () => {
     const { getSessionUser } = await import("@/lib/auth/get-user");
     const me = await getSessionUser();
     expect(me?.roles).toEqual(["finance"]);
+  });
+
+  it("N10: a club requiring MFA withholds admin / finance until AAL2, never coach", async () => {
+    tables.organizations = [{ id: ORG_A, require_mfa_for_staff: true }];
+    tables.staff_roles = [
+      { profile_id: "u1", org_id: ORG_A, role: "admin" },
+      { profile_id: "u1", org_id: ORG_A, role: "coach" },
+    ];
+    const { getSessionUser } = await import("@/lib/auth/get-user");
+    let me = await getSessionUser();
+    expect(me?.mfaGate).toBe("enrol");
+    expect(me?.roles).toEqual(["coach"]);
+
+    mfa.factors = [{ status: "verified" }];
+    me = await getSessionUser();
+    expect(me?.mfaGate).toBe("challenge");
+    expect(me?.roles).toEqual(["coach"]);
+
+    mfa.aal = "aal2";
+    me = await getSessionUser();
+    expect(me?.mfaGate).toBe("ok");
+    expect(me?.roles?.sort()).toEqual(["admin", "coach"]);
+
+    tables.organizations = [{ id: ORG_A, require_mfa_for_staff: false }];
+    mfa.aal = "aal1";
+    me = await getSessionUser();
+    expect(me?.mfaGate).toBe("ok");
+    expect(me?.roles?.sort()).toEqual(["admin", "coach"]);
   });
 
   it("derives parent only from families in the profile's org", async () => {

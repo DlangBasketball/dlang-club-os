@@ -289,6 +289,15 @@ export type Database = {
           accepted_by: string | null;
           created_at: string;
           updated_at: string;
+          // link invitations (20250420109300)
+          /** SHA-256 hex of the e-mailed link token; set = accepted through the link only. */
+          token_hash: string | null;
+          send_count: number;
+          last_sent_at: string | null;
+          send_status: "sent" | "failed" | null;
+          opened_at: string | null;
+          is_test: boolean;
+          renewal_requested_at: string | null;
         };
         Insert: {
           org_id: string | null;
@@ -299,11 +308,16 @@ export type Database = {
           relation?: string | null;
           athlete_id?: string | null;
           invited_by?: string | null;
+          token_hash?: string | null;
+          send_count?: number;
+          last_sent_at?: string | null;
+          is_test?: boolean;
         };
         Update: Partial<{
           status: "pending" | "accepted" | "revoked" | "expired";
           accepted_at: string | null;
           accepted_by: string | null;
+          send_status: "sent" | "failed" | null;
         }>;
         Relationships: [];
       };
@@ -768,6 +782,8 @@ export type Database = {
           plan: string; status: string; data_region: string;
           // club hub hero (20250420101100)
           cover_path: string | null; cover_focal_x: number; cover_focal_y: number;
+          // staff MFA (20250420109300); changed only through set_require_mfa_for_staff()
+          require_mfa_for_staff: boolean;
         };
         Insert: Record<string, unknown>; Update: Record<string, unknown>; Relationships: [];
       };
@@ -1273,6 +1289,13 @@ export type Database = {
       booking_orders_to_invoice: { Args: { p_limit?: number }; Returns: Json };
       // ---- Team attendance (migration 20250420104000); contract: docs/team-attendance.md
       is_player: { Args: Record<string, never>; Returns: boolean };
+      // ---- Staff MFA and link invitations (20250420109300)
+      staff_mfa_state: { Args: Record<string, never>; Returns: Json };
+      set_require_mfa_for_staff: { Args: { p_on: boolean }; Returns: Json };
+      staff_invite_view: { Args: { p_token_hash: string; p_profile?: string | null }; Returns: Json };
+      staff_invite_accept: { Args: { p_token_hash: string }; Returns: Json };
+      staff_invite_renew: { Args: { p_id: string; p_token_hash: string }; Returns: Json };
+      staff_invite_request_renewal: { Args: { p_token_hash: string }; Returns: Json };
       current_player_athlete_id: { Args: Record<string, never>; Returns: string | null };
       team_roster_on: {
         Args: { p_team: string; p_on?: string | null };

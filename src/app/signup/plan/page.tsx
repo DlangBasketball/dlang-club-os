@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { CheckCircle2, CreditCard, PartyPopper } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { getSessionUser } from "@/lib/auth/get-user";
+import { mfaGatePath } from "@/lib/auth/mfa-gate";
 import { homeForRoles } from "@/lib/auth/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPublicPlans } from "@/lib/platform/data";
@@ -28,6 +29,7 @@ export default async function SignupPlanPage({
   const sp = await searchParams;
   const me = await getSessionUser();
   if (!me) redirect("/login?redirect=/signup/plan");
+  if (me.mfaGate !== "ok") redirect(mfaGatePath(me.mfaGate, "/signup/plan"));
   if (!me.orgId || !me.roles.includes("admin")) redirect(me.roles.length ? homeForRoles(me.roles) : "/signup");
 
   const [ent, plans, athletes, staff, { data: sub }, { data: org }] = await Promise.all([
