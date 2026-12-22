@@ -24,7 +24,7 @@ const saveSchema = z.object({
 
 function errorKey(message: string | undefined): string {
   const m = message ?? "";
-  if (/NOT_AUTHORIZED|permission denied|row-level security/.test(m)) return "sportPacks.settings.errors.forbidden";
+  if (/NOT_AUTHORIZED|ORG_SUSPENDED|permission denied|row-level security/.test(m)) return "sportPacks.settings.errors.forbidden";
   if (/UNKNOWN_SPORT_PACK|SPORT_PACK_INACTIVE/.test(m)) return "sportPacks.settings.errors.unknown";
   if (/INVALID_PRIMARY_PACK/.test(m)) return "sportPacks.settings.errors.primary";
   if (/INVALID_SPORT_PACKS/.test(m)) return "sportPacks.settings.errors.count";

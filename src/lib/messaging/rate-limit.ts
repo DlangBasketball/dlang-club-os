@@ -1,4 +1,5 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 
 /**
  * Spam protection for the public "Questions? Contact us" form, captcha-free:
@@ -26,18 +27,68 @@ export function leadRateDecision(c: LeadCounts, limits: typeof LEAD_LIMITS = LEA
   return { allowed: true };
 }
 
-/** First client address from proxy headers ("x-forwarded-for: client, proxy1"). */
-export function clientIpFrom(get: (name: string) => string | null): string | null {
-  const fwd = get("x-forwarded-for")?.split(",")[0]?.trim();
-  const real = get("x-real-ip")?.trim();
-  const ip = fwd || real || "";
-  return ip && ip.length <= 64 ? ip : null;
+/**
+ * Client IP for rate limiting. Only headers set by the hosting platform are
+ * trusted:
+ *   - on Vercel (env VERCEL set): `x-vercel-forwarded-for`, then `x-real-ip`.
+ *     Both are written by Vercel's edge; a client-sent `x-forwarded-for`
+ *     first entry is NOT used there (it can be spoofed).
+ *   - elsewhere (local dev, self-hosting behind one proxy): `x-real-ip`, then
+ *     the first `x-forwarded-for` entry.
+ * Anything that is not a valid IPv4/IPv6 address reads as "no IP" (the caller
+ * then uses the shared no-IP bucket).
+ */
+export function clientIpFrom(
+  get: (name: string) => string | null,
+  opts: { onVercel?: boolean } = {},
+): string | null {
+  const onVercel = opts.onVercel ?? Boolean(process.env.VERCEL);
+  const first = (v: string | null | undefined) => v?.split(",")[0]?.trim() || "";
+  const candidates = onVercel
+    ? [first(get("x-vercel-forwarded-for")), first(get("x-real-ip"))]
+    : [first(get("x-real-ip")), first(get("x-forwarded-for"))];
+  for (const c of candidates) {
+    if (c && c.length <= 64 && isIP(c) !== 0) return c;
+  }
+  return null;
 }
 
-/** HMAC-SHA256(secret, orgId|ip) as hex; null without an IP. */
-export function hashClientIp(ip: string | null, orgId: string, secret: string): string | null {
-  if (!ip) return null;
-  return createHmac("sha256", secret || "contact-form").update(`${orgId}|${ip}`).digest("hex");
+/**
+ * HMAC-SHA256(secret, scope|ip) as hex. Null without an IP or without a
+ * secret: no hash is stored then (fail closed; the database puts the request
+ * in the shared no-IP bucket).
+ */
+export function hashClientIp(ip: string | null, orgId: string, secret: string | null | undefined): string | null {
+  if (!ip || !secret) return null;
+  return createHmac("sha256", secret).update(`${orgId}|${ip}`).digest("hex");
+}
+
+/** Lifetime of a signed form timestamp. */
+export const MAX_FORM_AGE_MS = 1000 * 60 * 60 * 24;
+
+function renderedMac(ts: number, scope: string, secret: string): string {
+  return createHmac("sha256", secret).update(`rendered-at|${scope}|${ts}`).digest("base64url");
+}
+
+/**
+ * Server-issued form timestamp: "<epoch ms>.<HMAC>". The page renders it, the
+ * form posts it back unchanged, so a bot cannot pick its own render time.
+ */
+export function signRenderedAt(ts: number, scope: string, secret: string): string {
+  return `${Math.trunc(ts)}.${renderedMac(Math.trunc(ts), scope, secret)}`;
+}
+
+/** Epoch ms of a valid token, else null (missing, malformed, forged, no secret). */
+export function verifyRenderedAt(token: string | null | undefined, scope: string, secret: string | null | undefined): number | null {
+  if (!secret || typeof token !== "string" || token.length > 128) return null;
+  const m = /^(\d{1,16})\.([A-Za-z0-9_-]{20,64})$/.exec(token);
+  if (!m) return null;
+  const ts = Number(m[1]);
+  if (!Number.isSafeInteger(ts)) return null;
+  const expected = Buffer.from(renderedMac(ts, scope, secret));
+  const given = Buffer.from(m[2]);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  return ts;
 }
 
 /**
@@ -48,5 +99,5 @@ export function looksLikeBot(honeypot: string | null | undefined, renderedAt: nu
   if (honeypot && honeypot.trim() !== "") return true;
   if (typeof renderedAt !== "number" || !Number.isFinite(renderedAt)) return true;
   const elapsed = now - renderedAt;
-  return elapsed < MIN_FILL_MS || elapsed > 1000 * 60 * 60 * 24;
+  return elapsed < MIN_FILL_MS || elapsed > MAX_FORM_AGE_MS;
 }

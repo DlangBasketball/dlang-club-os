@@ -4,12 +4,21 @@ import { asPlatform } from "./types";
 import { getPlatformAdmin } from "./auth";
 
 /**
- * Self-serve signup gate (roadmap N13, migration 20250420108700). Signup is
- * open only when BOTH switches are on:
- *   - env PUBLIC_SIGNUP_ENABLED=true (per deployment: on for staging / demo)
- *   - platform_settings.public_signup_enabled (database; provision_tenant()
- *     enforces it, so a stale page or a direct RPC call cannot get around it)
- * Default: closed. Any error reads as closed.
+ * Self-serve signup gate (roadmap N13, migrations 20250420108700 and
+ * 20250420109000).
+ *
+ * THE GATE is the database setting platform_settings.public_signup_enabled:
+ * provision_tenant() refuses with SIGNUP_CLOSED while it is off (platform
+ * admins excepted), whatever the app shows, so a stale page or a direct RPC
+ * call with the public anon key cannot get around it. Platform admins switch it
+ * in the console (/platform/leads, audited).
+ *
+ * The env flag PUBLIC_SIGNUP_ENABLED is UI ONLY: per deployment it decides
+ * whether /signup shows the form or "Book a demo" (and lets the server action
+ * fail early with a friendly message). Setting it to true opens nothing by
+ * itself; leaving it false only hides the form on that deployment.
+ *
+ * The form is shown when both are on. Default: closed. Any error reads as closed.
  */
 export function signupEnvEnabled(value: string | undefined = process.env.PUBLIC_SIGNUP_ENABLED): boolean {
   return (value ?? "").trim().toLowerCase() === "true";

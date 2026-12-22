@@ -16348,7 +16348,7 @@
         "180_400": "180 to 400",
         "gt400": "More than 400"
       },
-      "consent": "I agree to be contacted about a demo. My details are used only for this request and deleted when they are no longer needed.",
+      "consent": "I agree to be contacted about a demo. My details are used only for this request and deleted at the latest 12 months after it is closed.",
       "submit": "Request a demo",
       "thanksTitle": "Thank you!",
       "thanks": "We received your request and will get back to you within two working days.",
@@ -16357,7 +16357,8 @@
         "invalid": "Please check your name, email and club name.",
         "rateLimited": "Too many requests. Please try again later.",
         "generic": "Your request could not be sent. Please try again."
-      }
+      },
+      "privacyLink": "Privacy notice"
     }
   },
   "commandCentre": {
@@ -16375,5 +16376,19 @@
     "attendanceRisk": "Attendance risk",
     "attendanceRiskHint": "Unexcused absences, last 14 days",
     "familiesHint": "{count, plural, one {# active family} other {# active families}}"
+  },
+  "platformLeads": {
+    "email": {
+      "subject": "New demo request on {platform}",
+      "heading": "New demo request",
+      "intro": "A club asked for a demo. The contact details are in the platform console.",
+      "club": "Club name: {club}",
+      "sport": "Sport: {sport}",
+      "country": "Country: {country}",
+      "size": "Athletes: {size}",
+      "none": "not given",
+      "cta": "Open the leads inbox",
+      "footer": "Sent to the platform sales address."
+    }
   }
 }

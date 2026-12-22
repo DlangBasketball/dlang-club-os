@@ -21,6 +21,10 @@ function authorized(req: Request): boolean {
  * Call from a scheduler (e.g. Vercel Cron) with `Authorization: Bearer $CRON_SECRET`.
  * Runs as the service role; capture_all_usage_snapshots() permits callers
  * with no user session (service role) or platform admins only.
+ * Also applies the platform_leads retention rule (platform_leads_purge(),
+ * migration 20250420109000): closed leads 12 months after closing, never
+ * closed leads 24 months after they arrived. A purge failure is logged and
+ * does not fail the usage capture.
  */
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -29,5 +33,7 @@ export async function GET(req: Request) {
     console.error("[platform] usage capture failed:", error.message);
     return NextResponse.json({ error: "Capture failed" }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, tenants: data });
+  const purge = await asPlatform(createAdminClient()).rpc("platform_leads_purge");
+  if (purge.error) console.error("[platform] lead retention purge failed:", purge.error.code ?? "error");
+  return NextResponse.json({ ok: true, tenants: data, leadsPurged: purge.error ? null : purge.data });
 }

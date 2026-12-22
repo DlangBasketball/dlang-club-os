@@ -34,6 +34,24 @@ export const env = {
   // and src/lib/plans/autopay-gate.ts). Defaults: Connect required, autopay off.
   stripeConnectRequired: () => optional("STRIPE_CONNECT_REQUIRED")?.trim().toLowerCase() !== "false",
   autopayEnabled: () => optional("AUTOPAY_ENABLED")?.trim().toLowerCase() === "true",
+  /**
+   * Key for the client-IP HMAC of the public forms and for signing form
+   * timestamps. Required in production: when it is missing there, this returns
+   * undefined, no IP hash is stored (fail closed) and the demo form refuses.
+   * Outside production CRON_SECRET may stand in, for local development only.
+   * Never the service-role key, never a constant.
+   */
+  contactFormSecret: (): string | undefined => {
+    const own = optional("CONTACT_FORM_SECRET");
+    if (own) return own;
+    if (process.env.NODE_ENV === "production") return undefined;
+    return optional("CRON_SECRET");
+  },
+  /** Where new "Book a demo" requests are announced; unset = no email. */
+  platformSalesEmail: (): string | undefined => {
+    const v = optional("PLATFORM_SALES_EMAIL")?.trim();
+    return v && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? v : undefined;
+  },
 };
 
 /** Fail fast at boot if critical secrets are absent or obviously misplaced. */

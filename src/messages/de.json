@@ -16348,7 +16348,7 @@
         "180_400": "180 bis 400",
         "gt400": "Über 400"
       },
-      "consent": "Ich bin einverstanden, wegen einer Demo kontaktiert zu werden. Meine Angaben werden nur für diese Anfrage verwendet und gelöscht, sobald sie nicht mehr nötig sind.",
+      "consent": "Ich bin einverstanden, wegen einer Demo kontaktiert zu werden. Meine Angaben werden nur für diese Anfrage verwendet und spätestens 12 Monate nach ihrem Abschluss gelöscht.",
       "submit": "Demo anfragen",
       "thanksTitle": "Vielen Dank!",
       "thanks": "Wir haben Ihre Anfrage erhalten und melden uns innerhalb von zwei Arbeitstagen.",
@@ -16357,7 +16357,8 @@
         "invalid": "Bitte prüfen Sie Name, E-Mail und Vereinsnamen.",
         "rateLimited": "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
         "generic": "Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
-      }
+      },
+      "privacyLink": "Datenschutzerklärung"
     }
   },
   "commandCentre": {
@@ -16375,5 +16376,19 @@
     "attendanceRisk": "Abwesenheitsrisiko",
     "attendanceRiskHint": "Unentschuldigte Absenzen, letzte 14 Tage",
     "familiesHint": "{count, plural, one {# aktive Familie} other {# aktive Familien}}"
+  },
+  "platformLeads": {
+    "email": {
+      "subject": "Neue Demo-Anfrage auf {platform}",
+      "heading": "Neue Demo-Anfrage",
+      "intro": "Ein Verein möchte eine Demo. Die Kontaktdaten finden Sie in der Plattform-Konsole.",
+      "club": "Vereinsname: {club}",
+      "sport": "Sportart: {sport}",
+      "country": "Land: {country}",
+      "size": "Athletinnen und Athleten: {size}",
+      "none": "nicht angegeben",
+      "cta": "Anfragen öffnen",
+      "footer": "An die Vertriebsadresse der Plattform gesendet."
+    }
   }
 }

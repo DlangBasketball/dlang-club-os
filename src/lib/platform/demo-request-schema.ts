@@ -22,8 +22,8 @@ export const demoRequestSchema = z.object({
   consent: z.literal(true),
   /** honeypot (must stay empty) */
   website: z.string().max(500).optional().default(""),
-  /** epoch ms when the form rendered (time trap) */
-  renderedAt: z.number().int().nonnegative().optional(),
+  /** server-signed render time "<epoch ms>.<HMAC>" (time trap; see demo-request-token.ts) */
+  renderedToken: z.string().max(128).nullable().optional(),
 });
 export type DemoRequestInput = z.input<typeof demoRequestSchema>;
 

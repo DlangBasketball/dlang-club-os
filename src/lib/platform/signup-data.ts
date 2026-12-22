@@ -1,9 +1,26 @@
 import "server-only";
+import { getTenant } from "@/lib/tenant/server";
 import { getPublicPlans } from "./data";
 import { CURRENCIES } from "./catalog";
 import type { Currency, SignupPlan, SignupValues } from "./types";
 
-export const SALES_EMAIL = process.env.PLATFORM_SALES_EMAIL ?? "sales@example.com";
+export const SALES_EMAIL = process.env.PLATFORM_SALES_EMAIL || "sales@example.com";
+
+/**
+ * Privacy notice linked from the "Book a demo" consent: env
+ * PLATFORM_PRIVACY_URL (the operator's own notice) when set, else the legal
+ * page of the tenant that serves the request host.
+ */
+export async function platformPrivacyHref(): Promise<string> {
+  const own = process.env.PLATFORM_PRIVACY_URL?.trim();
+  if (own && (/^https:\/\//.test(own) || /^\/(?!\/)/.test(own))) return own;
+  try {
+    const tenant = await getTenant();
+    return `/legal/${encodeURIComponent(tenant.slug)}/privacy`;
+  } catch {
+    return "/legal";
+  }
+}
 
 export async function getSignupPlans(): Promise<SignupPlan[]> {
   const plans = await getPublicPlans();
