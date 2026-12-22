@@ -13,6 +13,7 @@ import { NextUpRsvp } from "@/components/schedule/next-up-rsvp";
 import { getActiveAthleteState, type MyAthlete } from "@/lib/participants/my-athletes";
 import { ALL_ATHLETES } from "@/lib/participants/active-athlete";
 import { photoUrlsForAthletes } from "@/lib/people/server";
+import { PlayerAccessHomeCard } from "@/components/player-access/home-card";
 
 /** The team shown on the hero: the first team with a jersey number, else the first team. */
 function heroTeam(a: MyAthlete) {
@@ -67,6 +68,9 @@ export default async function ParentHomePage() {
           </ul>
         </section>
       )}
+
+      {/* Player portal: approvals, new-login notices, children's requests (renders nothing with the flag off). */}
+      <PlayerAccessHomeCard />
 
       <NextUpRsvp athleteId={activeId} />
 

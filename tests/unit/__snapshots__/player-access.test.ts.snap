@@ -1,0 +1,46 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`player portal e-mails > player_account_approval: snapshot of subject / title / body (en) 1`] = `
+{
+  "body": "Zoélie has a player login waiting for your approval.",
+  "link": "/parent/children/00000000-0000-0000-0000-00000000a001/player",
+  "subject": "A player account is waiting for your approval (Test Club)",
+  "title": "Approve Zoélie's player account",
+}
+`;
+
+exports[`player portal e-mails > player_account_notice: snapshot of subject / title / body (en) 1`] = `
+{
+  "body": "Zoélie can now use the player app. You can revoke it at any time.",
+  "link": "/parent/children/00000000-0000-0000-0000-00000000a001/player",
+  "subject": "New player login in your family (Test Club)",
+  "title": "Zoélie now has a player login",
+}
+`;
+
+exports[`player portal e-mails > player_account_revoked: snapshot of subject / title / body (en) 1`] = `
+{
+  "body": "A guardian revoked Zoélie's player access.",
+  "link": "/parent/children/00000000-0000-0000-0000-00000000a001/player",
+  "subject": "Player access revoked (Test Club)",
+  "title": "Player access revoked for Zoélie",
+}
+`;
+
+exports[`player portal e-mails > player_request_decided: snapshot of subject / title / body (en) 1`] = `
+{
+  "body": "Your parent declined Winter Camp: Next time",
+  "link": "/parent/children/00000000-0000-0000-0000-00000000a001/player",
+  "subject": "Your request was declined (Test Club)",
+  "title": "Your request was declined",
+}
+`;
+
+exports[`player portal e-mails > player_request_received: snapshot of subject / title / body (en) 1`] = `
+{
+  "body": "Zoélie asks to join Winter Camp.",
+  "link": "/parent/children/00000000-0000-0000-0000-00000000a001/player",
+  "subject": "New request from the player app (Test Club)",
+  "title": "Zoélie sent a request",
+}
+`;

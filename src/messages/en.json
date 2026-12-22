@@ -16694,6 +16694,266 @@
     "copyFrom": "saved copy from {time}",
     "rejectedHint": "You no longer have access to that session. Nothing was saved for these marks."
   },
+  "playerAccess": {
+    "common": {
+      "playerApp": "Player app",
+      "status": {
+        "none": "No player login",
+        "pending": "Waiting for approval",
+        "active": "Active",
+        "revoked": "Revoked"
+      },
+      "method": {
+        "email": "Own e-mail",
+        "device": "Phone set up by a parent",
+        "legacy": "Existing login",
+        "self_join": "Signed up themselves"
+      },
+      "allowsTitle": "What the player account allows",
+      "allows": {
+        "schedule": "See practices, games and booked sessions, and answer RSVPs",
+        "requests": "Ask to join camps or personal training: a parent approves and pays",
+        "messages": "Talk with their coaches: parents can read every conversation",
+        "noMoney": "No prices, no payments, no medical or contact data"
+      },
+      "consentVersion": "Consent text version {version}",
+      "loadError": "Could not load the player app details.",
+      "genericError": "Something went wrong. Please try again."
+    },
+    "card": {
+      "approveTitle": "Approve {child}'s player account",
+      "approveBody": "{child} has a player login waiting for your approval. Until you approve, the app shows nothing.",
+      "approve": "Approve",
+      "review": "Review",
+      "noticeTitle": "{child} now has a player login",
+      "noticeBody": "You can revoke it at any time. It takes effect at once.",
+      "requestsTitle": "{count, plural, one {# request from your child} other {# requests from your children}}",
+      "requestsLink": "Open requests",
+      "setupLink": "Player app"
+    },
+    "child": {
+      "title": "{child}'s player app",
+      "intro": "Give {child} their own login on their phone: schedule, RSVPs, requests and messages with coaches. No money and no medical data.",
+      "back": "Back to {child}",
+      "statusTitle": "Account",
+      "noAccount": "{child} has no player login yet.",
+      "pendingHint": "{child} can sign in but sees nothing until a guardian approves.",
+      "revokedHint": "The player login is locked. {child} cannot see anything.",
+      "approve": "Approve account",
+      "approveConfirm": "Approve {child}'s player account? Your approval is recorded with the consent text version.",
+      "approved": "Account approved.",
+      "restore": "Restore access",
+      "restored": "Access restored.",
+      "options": "Choose how {child} signs in",
+      "approvedOn": "Approved on {when}",
+      "revokedOn": "Revoked on {when}",
+      "pendingUntil": "The request ends on {when} without an approval.",
+      "revokedByOther": "Another guardian revoked this account. Only they or the club can restore it."
+    },
+    "pair": {
+      "title": "Set up my child's phone",
+      "intro": "No e-mail needed. You approve here, then {child} scans the QR code or types the code on their phone.",
+      "consentTitle": "Your approval",
+      "consentCheck": "I am a parent or legal guardian of {child} and I approve this player account.",
+      "approveAndShow": "Approve and show the code",
+      "codeLabel": "Pairing code",
+      "qrAlt": "QR code to set up {child}'s phone",
+      "expiresIn": "Expires in {time}",
+      "expired": "This code has expired. Create a new one.",
+      "newCode": "New code",
+      "used": "Phone connected. {child} is signed in.",
+      "steps": {
+        "one": "On {child}'s phone, open {url}",
+        "two": "Scan the QR code or type the code",
+        "three": "The code works once, for 10 minutes"
+      },
+      "copy": "Copy code",
+      "copied": "Code copied",
+      "minutesLeft": "{count, plural, one {# minute left} other {# minutes left}}",
+      "notAvailable": "A phone can only be set up when {child} has no player login yet, or for a login set up on a phone."
+    },
+    "invite": {
+      "title": "Invite by e-mail",
+      "intro": "If {child} has their own e-mail address, we send them a sign-in link.",
+      "email": "{child}'s e-mail",
+      "send": "Send invitation",
+      "sent": "Invitation sent.",
+      "pendingNote": "If {child} is under the club's approval age, the account waits until a guardian approves.",
+      "invalidEmail": "Enter a valid e-mail address."
+    },
+    "revoke": {
+      "title": "Revoke access",
+      "body": "{child} is signed out at once on every phone. Pending requests are cancelled. The club keeps its records.",
+      "button": "Revoke player access",
+      "confirm": "Revoke {child}'s player access now?",
+      "reason": "Reason (optional, only the club sees it)",
+      "done": "Access revoked. {child} is signed out.",
+      "onlyYou": "Only you or the club can restore it."
+    },
+    "devices": {
+      "title": "Phones and sessions",
+      "empty": "No phone is signed in.",
+      "device": "Phone",
+      "lastSeen": "Last active {when}",
+      "signOut": "Sign out this phone",
+      "signOutConfirm": "Sign this phone out? {child} will need a new code from you.",
+      "signedOut": "The phone is signed out."
+    },
+    "consentPage": {
+      "title": "Player account for {child}",
+      "intro": "{club} asks a parent or legal guardian to approve {child}'s player account.",
+      "noticeIntro": "{child} now has a player login at {club}. If you do not agree, revoke it here.",
+      "approve": "Approve",
+      "revoke": "Revoke access",
+      "revokeConfirm": "Revoke {child}'s player access now?",
+      "signInToApprove": "Sign in to approve",
+      "signInHint": "Sign in with the e-mail address this message was sent to, or with your parent account.",
+      "signedInAs": "Signed in as {email}",
+      "notFound": "This link is not valid or has expired. Ask the club or open the parent app.",
+      "done": {
+        "active": "The account is approved. Thank you.",
+        "revoked": "Access is revoked. {child} cannot see anything.",
+        "expired": "This request has expired. The club or the parent app can send a new one."
+      },
+      "openApp": "Open the parent app",
+      "privacy": "Approval is recorded with the time, who approved and the consent text version. We show only the first name here.",
+      "titleAnonymous": "Player account approval",
+      "introAnonymous": "{club} asks a parent or legal guardian to approve or review a player account. Sign in to see who it is for.",
+      "notGuardian": "This link is for a parent or legal guardian of the child. Sign in with that account."
+    },
+    "requests": {
+      "title": "Requests",
+      "intro": "Camps and personal training your children asked for. Approve to get the invoice and pay, or decline.",
+      "empty": "No requests",
+      "emptyHint": "When your child asks to join a camp or book a training in the player app, it appears here.",
+      "kind": {
+        "camp": "Camp",
+        "training": "Personal training"
+      },
+      "status": {
+        "awaiting": "Waiting for you",
+        "approved": "Approved",
+        "declined": "Declined",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "heldUntil": "Place held until {when}",
+      "price": "Price",
+      "approvePay": "Approve and pay",
+      "approve": "Approve",
+      "decline": "Decline",
+      "declineNote": "Note to {child} (optional)",
+      "declineConfirm": "Decline this request? The place is released.",
+      "approved": "Approved. The invoice is ready.",
+      "declined": "Request declined.",
+      "payNow": "Pay the invoice",
+      "payHint": "Card, TWINT or QR-bill. The invoice goes to the family's billing contact.",
+      "history": "Earlier requests",
+      "forms": "Consents for this activity",
+      "requiredHint": "Tick the required consents to approve.",
+      "required": "Required",
+      "optional": "Optional",
+      "cancel": "Cancel"
+    },
+    "settings": {
+      "tab": "Player app",
+      "title": "Player app",
+      "intro": "Player logins for your athletes: who must approve, what players can do and how long messages are kept.",
+      "featureOff": "The player app is not part of your plan yet. These settings apply once it is enabled.",
+      "approvalAge": "Guardian approval needed under age",
+      "approvalAgeHint": "Below this age a guardian must approve the account. From this age to 17, guardians are notified and can revoke.",
+      "floors": "Legal minimum: {floor} for your region. US clubs: 13 (COPPA). EU clubs: the member-state age (13 to 16).",
+      "requests": "Players can request camps and personal training",
+      "requestsHint": "A guardian approves and pays every request.",
+      "messaging": "Players can message their coaches",
+      "messagingHint": "Guardians are copied on every direct conversation.",
+      "replies": "Players can reply in team channels",
+      "quiet": "Quiet hours for minors",
+      "quietHint": "Coach messages are delivered, but push and e-mail wait until the end of quiet hours.",
+      "quietStart": "From",
+      "quietEnd": "Until",
+      "retention": "Keep conversations with minors (months)",
+      "retentionHint": "Counted from the last message. Minimum 12.",
+      "save": "Save",
+      "saved": "Settings saved.",
+      "accountsTitle": "Accounts",
+      "featuresTitle": "What players can do",
+      "retentionTitle": "Message retention",
+      "belowFloor": "The approval age cannot be lower than {floor} in your region.",
+      "aboveCeiling": "The approval age cannot be higher than 18.",
+      "quietInvalid": "Enter two different times (HH:MM).",
+      "retentionInvalid": "Enter a number of months between 12 and 120.",
+      "switchTitle": "Player app switch",
+      "portalEnabled": "Turn on the player app for this club",
+      "portalEnabledHint": "Nothing changes for families until this is on. Then guardians can set up phones and approve accounts."
+    },
+    "email": {
+      "allows": "The player account shows the schedule and RSVPs, lets your child ask for camps and training (you approve and pay) and talk with coaches. It shows no prices, payments, medical or contact data.",
+      "parentsCopied": "Parents can read every conversation with a coach.",
+      "approval": {
+        "title": "Approve {child}'s player account",
+        "body": "{child} has a player login waiting for your approval.",
+        "subject": "A player account is waiting for your approval ({club})",
+        "heading": "Your approval is needed",
+        "line": "{club} created a player login for {child}. It stays locked until a parent or legal guardian approves it.",
+        "expires": "Without an answer the request ends on {when} and the login is removed.",
+        "ignore": "If you did not expect this, ignore this e-mail: nothing is unlocked.",
+        "cta": "Review and approve"
+      },
+      "notice": {
+        "title": "{child} now has a player login",
+        "body": "{child} can now use the player app. You can revoke it at any time.",
+        "subject": "New player login in your family ({club})",
+        "heading": "A new player login",
+        "line": "{child} now has a player login at {club}.",
+        "revokeHint": "If you do not agree, revoke it with one click. It takes effect at once.",
+        "cta": "Review or revoke"
+      },
+      "revoked": {
+        "title": "Player access revoked for {child}",
+        "body": "A guardian revoked {child}'s player access.",
+        "subject": "Player access revoked ({club})",
+        "heading": "Player access revoked",
+        "line": "A guardian revoked {child}'s player access. The phone is signed out.",
+        "undo": "Only that guardian or the club can restore it.",
+        "cta": "Open the parent app"
+      },
+      "request": {
+        "title": "{child} sent a request",
+        "body": {
+          "camp": "{child} asks to join {activity}.",
+          "training": "{child} asks to book {activity}."
+        },
+        "subject": "New request from the player app ({club})",
+        "heading": "A request to approve",
+        "line": {
+          "camp": "{child} asks to join {activity}. A place is held for now.",
+          "training": "{child} asks to book {activity}. The slot is held for now."
+        },
+        "dates": "Dates: {when}",
+        "expires": "The place is held until {when}; without your answer it is released.",
+        "pay": "If you approve, you get the invoice and pay by card, TWINT or QR-bill.",
+        "cta": "Approve or decline"
+      },
+      "decided": {
+        "approved": {
+          "title": "Your request was approved",
+          "body": "Your parent approved {activity}.",
+          "subject": "Your request was approved ({club})",
+          "line": "Your parent approved {activity}. It is confirmed once everything is settled."
+        },
+        "declined": {
+          "title": "Your request was declined",
+          "body": "Your parent declined {activity}.",
+          "bodyNote": "Your parent declined {activity}: {note}",
+          "subject": "Your request was declined ({club})",
+          "line": "Your parent declined {activity}.",
+          "note": "Their note: {note}"
+        },
+        "cta": "Open the player app"
+      }
+    }
+  },
   "playerPortal": {
     "common": {
       "loadError": "We couldn't load this. Pull to refresh or try again in a moment.",
