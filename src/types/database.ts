@@ -1199,8 +1199,11 @@ export type Database = {
           message: string | null; locale: string | null; source: string | null; consent_contact: boolean; consent_at: string;
           ip_hash: string | null; status: "new" | "contacted" | "qualified" | "closed"; handled_by: string | null;
           created_at: string; updated_at: string;
+          /** 20250420109000: set when closed (retention clock), set when anonymised. */
+          closed_at: string | null; anonymised_at: string | null;
         };
-        Insert: never; Update: { status?: "new" | "contacted" | "qualified" | "closed"; handled_by?: string | null }; Relationships: [];
+        // Clients only read; changes go through platform_lead_* RPCs (20250420109000).
+        Insert: never; Update: never; Relationships: [];
       };
     };
     Views: Record<string, never>;
@@ -1658,6 +1661,11 @@ export type Database = {
         };
         Returns: string;
       };
+      // ---- Leads inbox + signup switch (migration 20250420109000): platform admins only
+      platform_lead_set_status: { Args: { p_lead: string; p_status: string }; Returns: Json };
+      platform_lead_erase: { Args: { p_lead: string; p_mode?: string }; Returns: Json };
+      platform_leads_purge: { Args: Record<string, never>; Returns: number };
+      platform_set_public_signup: { Args: { p_enabled: boolean }; Returns: boolean };
     };
     Enums: {
       app_role: AppRole;

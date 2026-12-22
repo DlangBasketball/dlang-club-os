@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { homeForRoles } from "@/lib/auth/roles";
 import { COUNTRIES, PLATFORM_NAME, TRIAL_DAYS } from "@/lib/platform/catalog";
-import { SALES_EMAIL, getSignupPlans } from "@/lib/platform/signup-data";
+import { SALES_EMAIL, getSignupPlans, platformPrivacyHref } from "@/lib/platform/signup-data";
+import { issueDemoFormToken } from "@/lib/platform/demo-request-token";
 import { SignupForm } from "./signup-form";
 import { getTranslations } from "@/lib/i18n/server";
 import { canUseSignup } from "@/lib/platform/signup-gate";
@@ -75,7 +76,7 @@ export default async function SignupPage() {
 
 /** Shown instead of the signup form while self-serve signup is closed. */
 async function BookDemo() {
-  const [t, packs] = await Promise.all([getTranslations(), listSportPackCatalogue()]);
+  const [t, packs, privacyHref] = await Promise.all([getTranslations(), listSportPackCatalogue(), platformPrivacyHref()]);
   return (
     <div className="animate-fade-up space-y-8 pt-4">
       <div>
@@ -86,6 +87,8 @@ async function BookDemo() {
         <DemoRequestForm
           sports={packs.map((p) => ({ code: p.code, name: p.name }))}
           countries={COUNTRIES.map((c) => c.code)}
+          renderedToken={issueDemoFormToken()}
+          privacyHref={privacyHref}
         />
       </div>
       <p className="text-center text-xs text-ink-3">

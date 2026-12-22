@@ -16334,7 +16334,7 @@
         "180_400": "Da 180 a 400",
         "gt400": "Più di 400"
       },
-      "consent": "Accetto di essere contattato/a per una demo. I miei dati sono usati solo per questa richiesta e cancellati quando non servono più.",
+      "consent": "Accetto di essere contattato/a per una demo. I miei dati sono usati solo per questa richiesta e cancellati al più tardi 12 mesi dopo la sua chiusura.",
       "submit": "Richiedi una demo",
       "thanksTitle": "Grazie!",
       "thanks": "Abbiamo ricevuto la vostra richiesta e vi risponderemo entro due giorni lavorativi.",
@@ -16343,7 +16343,8 @@
         "invalid": "Controllate nome, e-mail e nome del club.",
         "rateLimited": "Troppe richieste. Riprovate più tardi.",
         "generic": "Non è stato possibile inviare la richiesta. Riprovate."
-      }
+      },
+      "privacyLink": "Informativa sulla privacy"
     }
   },
   "commandCentre": {
@@ -16361,5 +16362,19 @@
     "attendanceRisk": "Rischio assenze",
     "attendanceRiskHint": "Assenze non giustificate, ultimi 14 giorni",
     "familiesHint": "{count, plural, one {# famiglia attiva} other {# famiglie attive}}"
+  },
+  "platformLeads": {
+    "email": {
+      "subject": "Nuova richiesta di demo su {platform}",
+      "heading": "Nuova richiesta di demo",
+      "intro": "Un club ha chiesto una demo. I dati di contatto sono nella console della piattaforma.",
+      "club": "Nome del club: {club}",
+      "sport": "Disciplina: {sport}",
+      "country": "Paese: {country}",
+      "size": "Atleti: {size}",
+      "none": "non indicato",
+      "cta": "Apri le richieste",
+      "footer": "Inviato all'indirizzo commerciale della piattaforma."
+    }
   }
 }

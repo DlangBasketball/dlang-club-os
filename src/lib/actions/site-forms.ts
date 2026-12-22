@@ -7,6 +7,7 @@ import { logError } from "@/lib/log";
 import { LOCALES } from "@/lib/i18n/config";
 import type { Locale } from "@/lib/i18n/config";
 import { getTranslator } from "@/lib/i18n/messages";
+import { env } from "@/lib/env";
 import { clientIpFrom, hashClientIp } from "@/lib/messaging/rate-limit";
 import { notifyNewLead } from "@/lib/messaging/notify";
 import { createRateLimiter } from "@/lib/website/rate-limit";
@@ -44,7 +45,7 @@ export async function submitSiteForm(input: SiteFormInput): Promise<SiteFormResu
   const hdrs = await headers();
   const ip = clientIpFrom((n) => hdrs.get(n));
   if (!limiter.check(`${site.orgId}:${ip}`).ok) return { ok: false, error: t("site.form.errors.rateLimited") };
-  const secret = process.env.CONTACT_FORM_SECRET || process.env.CRON_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const secret = env.contactFormSecret();
   const ipHash = hashClientIp(ip, site.orgId, secret);
   const db = websiteDb();
 

@@ -14,6 +14,7 @@ import { logError } from "@/lib/log";
 import { msgAdminDb, msgDb } from "@/lib/messaging/db";
 import { messagingEmailHtml } from "@/lib/messaging/email";
 import { notifyNewLead } from "@/lib/messaging/notify";
+import { env } from "@/lib/env";
 import { clientIpFrom, hashClientIp, leadRateDecision, looksLikeBot } from "@/lib/messaging/rate-limit";
 import { contactFormSchema, leadReplySchema, leadStatusSchema, messagingErrorKey, uuid, type ContactFormInput } from "@/lib/messaging/validation";
 
@@ -52,7 +53,7 @@ export async function submitContactForm(input: ContactFormInput): Promise<Action
 
   const hdrs = await headers();
   const ip = clientIpFrom((n) => hdrs.get(n));
-  const secret = process.env.CONTACT_FORM_SECRET || process.env.CRON_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const secret = env.contactFormSecret();
   const ipHash = hashClientIp(ip, orgId, secret);
   const now = Date.now();
   const iso = (ms: number) => new Date(now - ms).toISOString();

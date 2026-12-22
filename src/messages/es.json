@@ -16334,7 +16334,7 @@
         "180_400": "De 180 a 400",
         "gt400": "Más de 400"
       },
-      "consent": "Acepto que me contacten sobre una demostración. Mis datos solo se usan para esta solicitud y se eliminan cuando ya no son necesarios.",
+      "consent": "Acepto que me contacten sobre una demostración. Mis datos solo se usan para esta solicitud y se eliminan, como máximo, 12 meses después de cerrarla.",
       "submit": "Solicitar una demostración",
       "thanksTitle": "¡Gracias!",
       "thanks": "Hemos recibido su solicitud y le responderemos en un plazo de dos días laborables.",
@@ -16343,7 +16343,8 @@
         "invalid": "Revise su nombre, correo electrónico y nombre del club.",
         "rateLimited": "Demasiadas solicitudes. Inténtelo más tarde.",
         "generic": "No se pudo enviar su solicitud. Inténtelo de nuevo."
-      }
+      },
+      "privacyLink": "Aviso de privacidad"
     }
   },
   "commandCentre": {
@@ -16361,5 +16362,19 @@
     "attendanceRisk": "Riesgo de ausencias",
     "attendanceRiskHint": "Ausencias injustificadas, últimos 14 días",
     "familiesHint": "{count, plural, one {# familia activa} other {# familias activas}}"
+  },
+  "platformLeads": {
+    "email": {
+      "subject": "Nueva solicitud de demostración en {platform}",
+      "heading": "Nueva solicitud de demostración",
+      "intro": "Un club ha pedido una demostración. Los datos de contacto están en la consola de la plataforma.",
+      "club": "Nombre del club: {club}",
+      "sport": "Deporte: {sport}",
+      "country": "País: {country}",
+      "size": "Deportistas: {size}",
+      "none": "no indicado",
+      "cta": "Abrir las solicitudes",
+      "footer": "Enviado a la dirección comercial de la plataforma."
+    }
   }
 }

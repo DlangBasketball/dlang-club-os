@@ -8,9 +8,20 @@ import { submitDemoRequest } from "@/lib/platform/demo-request";
 import { ATHLETE_BANDS } from "@/lib/platform/demo-request-schema";
 
 /** "Book a demo" form, shown on /signup while self-serve signup is closed. */
-export function DemoRequestForm({ sports, countries }: { sports: { code: string; name: string }[]; countries: string[] }) {
+export function DemoRequestForm({
+  sports,
+  countries,
+  renderedToken,
+  privacyHref,
+}: {
+  sports: { code: string; name: string }[];
+  countries: string[];
+  /** Server-signed render time (fill-time trap); posted back unchanged. */
+  renderedToken: string | null;
+  /** Privacy notice that covers demo requests. */
+  privacyHref: string;
+}) {
   const t = useT();
-  const [renderedAt] = useState(() => Date.now());
   const [form, setForm] = useState({
     name: "", email: "", organization: "", phone: "", role: "", sport: "", country: "", athletesBand: "", message: "", website: "",
   });
@@ -40,7 +51,7 @@ export function DemoRequestForm({ sports, countries }: { sports: { code: string;
     e.preventDefault();
     setMsg(null);
     start(async () => {
-      const r = await submitDemoRequest({ ...form, consent: consent as true, renderedAt });
+      const r = await submitDemoRequest({ ...form, consent: consent as true, renderedToken });
       setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error });
     });
   };
@@ -109,7 +120,12 @@ export function DemoRequestForm({ sports, countries }: { sports: { code: string;
       </div>
       <label className="flex items-start gap-3 text-sm text-ink-2">
         <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--brand-primary)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>{t("signupGate.demo.consent")}</span>
+        <span>
+          {t("signupGate.demo.consent")}{" "}
+          <a href={privacyHref} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
+            {t("signupGate.demo.privacyLink")}
+          </a>
+        </span>
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" loading={pending} disabled={!consent}>
