@@ -21,10 +21,14 @@ export type ConversationRow = {
   id: string; org_id: string; kind: "direct" | "channel"; subject: string | null; family_id: string | null; office: boolean;
   team_id: string | null; program_id: string | null; camp_edition_id: string | null; allow_replies: boolean; sensitive: boolean;
   status: "open" | "closed"; closed_at: string | null; closed_by: string | null; created_by: string | null; last_message_at: string;
+  /** Player portal (20250420109820): the athlete a coach / office <-> player thread is about. */
+  athlete_id?: string | null;
   created_at: string; updated_at: string;
 };
 export type ParticipantRow = {
-  id: string; org_id: string; conversation_id: string; profile_id: string; side: "staff" | "family"; muted: boolean;
+  id: string; org_id: string; conversation_id: string; profile_id: string; side: "staff" | "family" | "player"; muted: boolean;
+  /** Player portal: set by msg_block() only (the player or a guardian blocked the thread). */
+  blocked_at?: string | null; blocked_by?: string | null;
   created_at: string; updated_at: string;
 };
 export type MessageRow = {
@@ -66,7 +70,7 @@ export type InboxRow = {
   scope_name: string | null; last_message_at: string; unread: number; is_member: boolean; has_family_side: boolean;
   last_sender_side: "staff" | "family" | null; people: string | null;
 };
-export type PeopleRow = { profile_id: string; display_name: string | null; side: "staff" | "family"; is_participant: boolean; last_read_at: string | null };
+export type PeopleRow = { profile_id: string; display_name: string | null; side: "staff" | "family" | "player"; is_participant: boolean; last_read_at: string | null };
 export type ContactRow = { profile_id: string; display_name: string | null; kind: "office" | "coach" | "guardian"; family_id: string | null; family_name: string | null };
 
 type MsgTables = {
@@ -96,7 +100,7 @@ type MsgFunctions = {
   msg_contacts: { Args: Record<string, never>; Returns: ContactRow[] };
   msg_can_post: { Args: { p_conv: string }; Returns: boolean };
   msg_is_member: { Args: { p_conv: string }; Returns: boolean };
-  msg_conversation_audience: { Args: { p_conv: string }; Returns: { profile_id: string; side: "staff" | "family" }[] };
+  msg_conversation_audience: { Args: { p_conv: string }; Returns: { profile_id: string; side: "staff" | "family" | "player" }[] };
   club_alert_for_me: { Args: { p_audience: string; p_team: string | null; p_program: string | null; p_edition: string | null }; Returns: boolean };
   club_alert_recipients: { Args: { p_alert: string }; Returns: { profile_id: string }[] };
   contact_lead_submit: {

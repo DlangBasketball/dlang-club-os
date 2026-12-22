@@ -241,6 +241,8 @@ begin
   perform pp.ok((select approval_required and expires_at > now() + interval '13 days' from public.player_accounts where athlete_id = pp.get('MATEO')),
                 'approval: approval_required, expires in 14 days');
   perform pp.ok(pp.run(pp.get('P1'), 'select public.is_player()::text') = 'OK:false', 'pending: is_player() false');
+  perform pp.ok(pp.run(pp.get('P1'), 'select public.has_player_login()::text') = 'OK:true', 'pending: keeps the player app (has_player_login)');
+  perform pp.ok(pp.run(pp.get('CARLA'), 'select public.has_player_login()::text') = 'OK:false', 'has_player_login: false for a guardian');
   perform pp.ok(pp.j(pp.run(pp.get('P1'), 'select public.player_account_state()::text'))->>'status' = 'pending',
                 'pending: player_account_state() says pending (waiting screen)');
   perform pp.ok(pp.run(pp.get('P1'), format('select count(*)::text from public.events where id = %L', pp.get('E'))) = 'OK:0', 'pending: reads 0 events');
@@ -288,6 +290,9 @@ begin
   perform pp.ok(pp.j(r)->>'status' = 'revoked', 'revoke: guardian 1 revokes');
   perform pp.ok(pp.run(pp.get('P1'), format('select count(*)::text from public.events where id = %L', pp.get('E'))) = 'OK:0', 'revoked: reads 0 events at once');
   perform pp.ok(pp.run(pp.get('P1'), 'select count(*)::text from public.msg_inbox()') = 'OK:0', 'revoked: 0 threads');
+  perform pp.ok(pp.run(pp.get('P1'), 'select public.has_player_login()::text') = 'OK:true'
+                and pp.j(pp.run(pp.get('P1'), 'select public.player_account_state()::text'))->>'status' = 'revoked',
+                'revoked: keeps the player app, which shows "access turned off"');
   perform pp.ok(pp.run(pp.get('G2'), format('select public.player_account_approve(%L)::text', pp.get('MATEO'))) like 'ERR:%REVOKED_BY_OTHER%',
                 'most protective wins: guardian 2 cannot undo guardian 1''s revoke');
   perform pp.ok(pp.run(pp.get('G2'), format('select public.player_pair_create(%L, %L)::text', pp.get('MATEO'), pp.hash('x-g2'))) like 'ERR:%REVOKED_BY_OTHER%',
@@ -445,6 +450,15 @@ begin
   perform pp.ok(exists (select 1 from jsonb_array_elements(pp.j(r)) o where (o->>'edition_id')::uuid = pp.get('ED')),
                 'camps: the open edition is offered');
   perform pp.ok(position('250' in r) = 0 and position('price' in r) = 0, 'camps: no price in the player offer');
+  insert into public.camp_price_options (id, org_id, program_id, edition_id, label, days_count, includes_lunch, price)
+  values ('00000000-0000-0000-0000-00000000aac5', pp.get('ORGA'), pp.get('CAMP'), null, 'Two days', 2, false, 120);
+  perform pp.ok(pp.run(pp.get('P14'), format('select public.player_request_camp(%L::jsonb, gen_random_uuid())::text',
+                jsonb_build_object('program_id', pp.get('CAMP'), 'edition_id', pp.get('ED'), 'price_option_id', '00000000-0000-0000-0000-00000000aac5',
+                                   'token_hash', pp.hash('t-days')))) like 'ERR:%DAYS_REQUIRED%',
+                'request: a day-pick option without days -> DAYS_REQUIRED');
+  perform pp.ok((pp.j(pp.run(pp.get('P14'), 'select public.player_account_state()::text'))->>'quiet_start') = '21:00'
+                and (pp.j(pp.run(pp.get('P14'), 'select public.player_account_state()::text'))->>'quiet_end') = '07:00',
+                'state: quiet hours (founder default 21:00-07:00)');
   r := pp.run(pp.get('P14'), format('select public.player_request_camp(%L::jsonb, gen_random_uuid())::text',
               jsonb_build_object('program_id', pp.get('CAMP'), 'edition_id', pp.get('ED'), 'token_hash', pp.hash('pp-camp-token'))));
   v := pp.j(r);
@@ -602,6 +616,31 @@ begin
                 'purge: after 24 months (and report closed 24+ months) the thread is deleted');
   perform pp.ok(exists (select 1 from public.audit_logs where action = 'message.thread.purged' and target_id = v_conv), 'purge: audited');
   perform pp.ok(exists (select 1 from public.msg_conversations where id = v_ch), 'purge: channels are not touched');
+end $$;
+
+-- ===========================================================================
+-- 8b. Guardian e-mail invite = approval (consent at invite time)
+-- ===========================================================================
+do $$
+declare r text;
+begin
+  update public.athletes set player_profile_id = null where id = pp.get('A9');
+  perform pp.ok(pp.run(pp.get('OP'), format('select public.player_invite_create(%L, ''pp-lea@example.test'', %L)::text', pp.get('A9'), pp.hash('inv-x'))) like 'ERR:%NOT_AUTHORIZED%',
+                'invite: another parent cannot invite');
+  perform pp.ok(pp.run(pp.get('BA'), format('select public.player_invite_create(%L, ''pp-lea@example.test'', %L)::text', pp.get('A9'), pp.hash('inv-y'))) like 'ERR:%',
+                'cross-tenant: org-B admin cannot invite an org-A child');
+  perform pp.ok(pp.run(pp.get('CARLA'), format('select public.player_invite_create(%L, ''pp-guardian2@example.test'', %L)::text', pp.get('A9'), pp.hash('inv-z'))) like 'ERR:%PLAYER_IS_GUARDIAN%',
+                'invite: a guardian''s address is refused');
+  perform pp.ok(pp.run(pp.get('CARLA'), format('select public.player_invite_create(%L, ''x@players.invalid'', %L)::text', pp.get('A9'), pp.hash('inv-w'))) like 'ERR:%INVALID_INPUT%',
+                'invite: a placeholder address is refused');
+  r := pp.run(pp.get('CARLA'), format('select public.player_invite_create(%L, ''pp-lea@example.test'', %L)::text', pp.get('A9'), pp.hash('inv-ok')));
+  perform pp.ok(pp.j(r)->>'invitation_id' is not null, 'invite: the guardian invites the child''s own address');
+  insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+  values ('00000000-0000-0000-0000-00000000aa45', 'pp-lea@example.test', now(), '{"full_name":"Synthetic Lea"}');
+  update public.profiles set org_id = pp.get('ORGA') where id = '00000000-0000-0000-0000-00000000aa45';
+  perform public.ta_link_player(pp.get('A9'), '00000000-0000-0000-0000-00000000aa45', pp.get('ORGA'));
+  perform pp.ok((select status = 'active' and approved_by = pp.get('CARLA') and consent_version = 1 from public.player_accounts where athlete_id = pp.get('A9')),
+                'invite: the 9-year-old is active on acceptance (approved by the inviting guardian)');
 end $$;
 
 -- ===========================================================================

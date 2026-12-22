@@ -9796,6 +9796,11 @@
         "name": "Ex giocatori & piazzamenti",
         "description": "Ex giocatori piazzati in scuole, accademie, college e squadre pro: percorso dei piazzamenti, registro dei contatti, promemoria, e-mail dal club e vetrina pubblica con consenso.",
         "pitch": "Resta in contatto con ogni giocatore piazzato e mostra i tuoi risultati."
+      },
+      "player_portal": {
+        "name": "Portale giocatori",
+        "description": "I giocatori accedono dal telefono: calendario, presenze, richieste di camp e allenamenti, messaggi con gli allenatori (genitori in copia).",
+        "pitch": "I giocatori rispondono da soli; i genitori mantengono il controllo."
       }
     }
   },
@@ -16688,5 +16693,41 @@
     "allSynced": "Tutte le presenze sono sincronizzate",
     "copyFrom": "copia salvata il {time}",
     "rejectedHint": "Non hai più accesso a questa sessione. Queste presenze non sono state salvate."
+  },
+  "playerPortal": {
+    "errors": {
+      "NOT_AUTHENTICATED": "Effettua di nuovo l'accesso.",
+      "NOT_AUTHORIZED": "Non sei autorizzato a farlo.",
+      "NOT_GUARDIAN": "Solo un genitore o un tutore di questo bambino può farlo.",
+      "NOT_FOUND": "Elemento non trovato.",
+      "NOT_ALLOWED": "Non puoi contattare questa persona.",
+      "NOT_ACTIVE": "Il tuo account giocatore non è ancora attivo.",
+      "FEATURE_OFF": "Il portale giocatori non è attivo per questo club.",
+      "INVALID_INPUT": "Controlla i dati e riprova.",
+      "CODE_INVALID": "Questo codice non è valido. Controllalo e riprova.",
+      "CODE_EXPIRED": "Questo codice è scaduto o è già stato usato. Chiedine uno nuovo ai tuoi genitori.",
+      "CODE_LOCKED": "Troppi codici errati. Attendi 15 minuti.",
+      "RATE_LIMITED": "Troppi tentativi. Riprova più tardi.",
+      "ALREADY_LINKED": "Questo giocatore ha già un accesso.",
+      "PLAYER_IS_GUARDIAN": "L'account di un genitore non può essere usato come accesso del giocatore.",
+      "REVOKED_BY_OTHER": "Un altro tutore ha disattivato questo account. Chiedi a lui o al club di riattivarlo.",
+      "NO_GUARDIAN": "Un genitore deve far parte di questa conversazione, ma nessuno ha ancora un accesso.",
+      "BLOCKED": "Questa conversazione è bloccata.",
+      "REQUESTS_OFF": "Le richieste dei giocatori sono disattivate in questo club.",
+      "MESSAGING_OFF": "La messaggistica non è disponibile per questo account.",
+      "AGE_OUT_OF_RANGE": "Questa attività non è aperta alla tua fascia d'età.",
+      "DAYS_REQUIRED": "Scegli i giorni in cui vuoi partecipare.",
+      "PROGRAM_NOT_OPEN": "Questa attività non accetta richieste.",
+      "FULL": "Questa attività è al completo.",
+      "SLOT_UNAVAILABLE": "Questo orario non è più disponibile.",
+      "CONSENT_REQUIRED": "Accetta prima i consensi richiesti.",
+      "CONSENT_NOT_PENDING": "Questa richiesta ha già ricevuto una risposta.",
+      "EXPIRED": "Questa richiesta è scaduta.",
+      "APPROVAL_AGE_BELOW_FLOOR": "L'età di approvazione non può essere inferiore al minimo legale del paese del club.",
+      "APPROVAL_AGE_ABOVE_CEILING": "L'età di approvazione non può superare i 18 anni.",
+      "INVALID_QUIET_HOURS": "Inserisci le ore di silenzio nel formato HH:MM.",
+      "RETENTION_TOO_SHORT": "Conserva i messaggi almeno 12 mesi (al massimo 120).",
+      "UNKNOWN": "Si è verificato un errore. Riprova."
+    }
   }
 }

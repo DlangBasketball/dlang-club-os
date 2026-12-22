@@ -440,14 +440,18 @@ begin
   select * into v_opt from public.camp_price_options o
    where o.program_id = v_ed.program_id and o.org_id = v_org and o.is_active and (o.edition_id is null or o.edition_id = v_ed.id)
      and (nullif(p_payload->>'price_option_id', '') is null or o.id = (p_payload->>'price_option_id')::uuid)
-   order by o.sort, o.days_count desc limit 1;
+   order by o.days_count desc, o.sort limit 1;   -- no option chosen: the whole camp
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
   v_days := p_payload->'days';
   if v_days is null or jsonb_typeof(v_days) <> 'array' or jsonb_array_length(v_days) = 0 then
-    -- Default: the first weekdays of the week, as many as the option has.
-    select coalesce(jsonb_agg(d), '[]'::jsonb) into v_days from (
+    -- No days picked: the whole camp (every weekday). A day-pick option
+    -- (fewer days than the camp) needs the player's choice: DAYS_REQUIRED.
+    select coalesce(jsonb_agg(d order by d), '[]'::jsonb) into v_days from (
       select to_char(d, 'YYYY-MM-DD') as d from generate_series(v_ed.starts_on, v_ed.ends_on, interval '1 day') d
-       where extract(isodow from d) < 6 order by d limit v_opt.days_count) x;
+       where extract(isodow from d) < 6) x;
+    if v_opt.days_count is not null and v_opt.days_count < jsonb_array_length(v_days) then
+      raise exception 'DAYS_REQUIRED' using errcode = 'P0001';
+    end if;
   end if;
   perform public.player_request_prepare(v_org, v_me, a);
   v_res := public.third_party_camp_hold(jsonb_build_object(

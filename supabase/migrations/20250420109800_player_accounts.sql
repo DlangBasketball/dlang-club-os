@@ -31,7 +31,8 @@
 -- 1) Feature key
 -- ---------------------------------------------------------------------------
 insert into public.platform_features (key, category, is_core, default_tier, requires, sort_order, label)
-values ('player_portal', 'family', false, null, '{}'::text[], 455, 'Player portal: schedule, requests, coach messages')
+values
+  ('player_portal', 'family', false, null, '{}'::text[], 455, 'Player portal: schedule, requests, coach messages')
 on conflict (key) do nothing;
 
 update public.plans set features = features || jsonb_build_object('player_portal', false)
@@ -296,6 +297,21 @@ begin
   v_on := public.player_portal_on(new.org_id);
   v_age := public.player_age_on(new.dob, public.ta_today(new.org_id));
   v_need := v_on and (v_age is null or v_age < public.player_guardian_approval_age(new.org_id));
+  -- A guardian who invited this address (player_invite_create, consent given
+  -- then) has already approved: accepting the invitation makes it active.
+  if v_need and v_approver is null then
+    select i.invited_by into v_approver
+      from public.invitations i
+      join public.profiles pf on pf.id = new.player_profile_id
+     where i.org_id = new.org_id and i.athlete_id = new.id and i.role::text = 'player'
+       and lower(i.email::text) = lower(pf.email::text) and i.created_at > now() - interval '30 days'
+       and i.status::text in ('pending', 'accepted') and public.player_is_guardian(new.id, i.invited_by)
+     order by i.created_at desc limit 1;
+    if v_approver is not null then
+      v_method := coalesce(v_method, 'email');
+      v_cv := coalesce(v_cv, (select f.version from public.consent_forms f where f.org_id = new.org_id and f.key = 'player_account'));
+    end if;
+  end if;
   v_status := case when not v_on or not v_need or v_approver is not null then 'active' else 'pending' end;
 
   insert into public.player_accounts as pa
@@ -369,8 +385,21 @@ begin
                          and not (public.org_requires_vpc(v_org) and coalesce(v_age < 13, true)),
     'requests_allowed', v_on and public.player_setting_bool(v_org, 'player_requests_enabled', true),
     'replies_in_channels', public.player_setting_bool(v_org, 'player_replies_in_channels', true),
+    'quiet_start', to_char((select q.quiet_start from public.player_quiet_hours(v_org) q), 'HH24:MI'),
+    'quiet_end', to_char((select q.quiet_end from public.player_quiet_hours(v_org) q), 'HH24:MI'),
     'timezone', public.ta_tz(v_org));
 end $$;
+
+-- Session role: a login linked to an athlete of the caller's club, whatever
+-- the account status (pending / revoked keep the player app, which shows the
+-- waiting screen). Data access still goes through current_player_athlete_id()
+-- (active only) and is_player() (unchanged).
+create or replace function public.has_player_login()
+returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (
+    select 1 from public.athletes a
+     where a.player_profile_id = auth.uid() and a.org_id = public.current_org_id() and a.archived_at is null);
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 6) Consent form 'player_account' (versioned per org). Created lazily and
@@ -866,6 +895,9 @@ begin
   insert into public.invitations (org_id, email, role, athlete_id, invited_by, token_hash, send_count, last_sent_at)
   values (v_org, v_email, 'player', p_athlete, v_me, p_token_hash, 1, now())
   returning id, expires_at into v_id, v_exp;
+  -- Inviting is the guardian's approval: the consent is recorded now (form
+  -- version, who, when) and the account is active when the child accepts.
+  perform public.player_record_consent(v_org, p_athlete, v_me);
   perform public.ca_audit(v_org, 'player.invite', 'invitations', v_id, jsonb_build_object('athlete_id', p_athlete));
   return jsonb_build_object('invitation_id', v_id, 'expires_at', v_exp);
 end $$;
@@ -1025,7 +1057,7 @@ begin
   end loop;
   -- Signed-in entry points (caller checked inside).
   foreach f in array array[
-    'public.player_account_state()', 'public.player_pair_create(uuid, text)',
+    'public.player_account_state()', 'public.has_player_login()', 'public.player_pair_create(uuid, text)',
     'public.player_account_approve(uuid)', 'public.player_account_revoke(uuid, text)',
     'public.player_account_view(text)', 'public.player_account_approve_token(text)',
     'public.guardian_player_accounts()', 'public.player_devices(uuid)', 'public.player_sign_out_sessions(uuid)',

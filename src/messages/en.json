@@ -9796,6 +9796,11 @@
         "name": "Alumni & placements",
         "description": "Former players placed in schools, academies, colleges and pro teams: placement timeline, contact log, follow-ups, emails from the club and a consented website showcase.",
         "pitch": "Keep in touch with every player you placed and show your track record."
+      },
+      "player_portal": {
+        "name": "Player portal",
+        "description": "Players sign in on their phone: schedule, RSVPs, camp and training requests, messages with coaches (parents copied).",
+        "pitch": "Players answer for themselves; parents keep control."
       }
     }
   },
@@ -16688,5 +16693,41 @@
     "allSynced": "All marks synced",
     "copyFrom": "saved copy from {time}",
     "rejectedHint": "You no longer have access to that session. Nothing was saved for these marks."
+  },
+  "playerPortal": {
+    "errors": {
+      "NOT_AUTHENTICATED": "Please sign in again.",
+      "NOT_AUTHORIZED": "You are not allowed to do this.",
+      "NOT_GUARDIAN": "Only a parent or guardian of this child can do this.",
+      "NOT_FOUND": "We could not find this item.",
+      "NOT_ALLOWED": "You cannot contact this person.",
+      "NOT_ACTIVE": "Your player account is not active yet.",
+      "FEATURE_OFF": "The player portal is not switched on for this club.",
+      "INVALID_INPUT": "Please check the details and try again.",
+      "CODE_INVALID": "This code is not valid. Check it and try again.",
+      "CODE_EXPIRED": "This code has expired or was already used. Ask your parent for a new one.",
+      "CODE_LOCKED": "Too many wrong codes. Please wait 15 minutes.",
+      "RATE_LIMITED": "Too many attempts. Please try again later.",
+      "ALREADY_LINKED": "This player already has a login.",
+      "PLAYER_IS_GUARDIAN": "A parent's account cannot be used as the player's login.",
+      "REVOKED_BY_OTHER": "Another guardian turned this account off. Ask them or the club to turn it back on.",
+      "NO_GUARDIAN": "A parent must be included in this conversation, and none has a login yet.",
+      "BLOCKED": "This conversation is blocked.",
+      "REQUESTS_OFF": "Requests from players are switched off at this club.",
+      "MESSAGING_OFF": "Messaging is not available on this account.",
+      "AGE_OUT_OF_RANGE": "This activity is not open to your age group.",
+      "DAYS_REQUIRED": "Please pick the days you want to attend.",
+      "PROGRAM_NOT_OPEN": "This activity is not open for requests.",
+      "FULL": "This activity is full.",
+      "SLOT_UNAVAILABLE": "This time is no longer available.",
+      "CONSENT_REQUIRED": "Please accept the required consents first.",
+      "CONSENT_NOT_PENDING": "This request has already been answered.",
+      "EXPIRED": "This request has expired.",
+      "APPROVAL_AGE_BELOW_FLOOR": "The approval age cannot be lower than the legal minimum for this club's country.",
+      "APPROVAL_AGE_ABOVE_CEILING": "The approval age cannot be above 18.",
+      "INVALID_QUIET_HOURS": "Please enter quiet hours as HH:MM.",
+      "RETENTION_TOO_SHORT": "Keep messages for at least 12 months (at most 120).",
+      "UNKNOWN": "Something went wrong. Please try again."
+    }
   }
 }

@@ -10,6 +10,7 @@ import { appFor, threadPath, APP_HOME, type MessagingApp } from "./paths";
 import type { MessagingRole } from "./permissions";
 import { parseChannels, resolveDelivery, type NotificationCategory } from "./preferences";
 import { deliverPush } from "@/lib/push/send";
+import { playerThreadPath } from "@/lib/player/contract";
 import type { FamilyClient } from "@/lib/family/db";
 import { orgsWithFeature } from "@/lib/upgrades/server";
 
@@ -22,7 +23,32 @@ import { orgsWithFeature } from "@/lib/upgrades/server";
  * Email sending is skipped by the Resend client when no key is configured.
  */
 
-type Recipient = { id: string; email: string | null; locale: string | null; app: MessagingApp };
+type Recipient = {
+  id: string;
+  email: string | null;
+  locale: string | null;
+  app: MessagingApp;
+  /** Player portal: the recipient reads in the player app. */
+  player?: boolean;
+  /** Player portal quiet hours: in-app now, push / e-mail deferred to this instant. */
+  deferUntil?: string | null;
+};
+
+/** Managed (device) player logins have a placeholder address that is never mailed. */
+function mailable(email: string | null): email is string {
+  return Boolean(email) && !String(email).toLowerCase().endsWith(".invalid");
+}
+
+type DeferClient = {
+  rpc: (fn: "msg_quiet_recipients", args: { p_conv: string; p_sender: string }) => Promise<{ data: unknown; error: { message: string } | null }>;
+  from: (t: "msg_deferred_notifications") => {
+    upsert: (rows: Record<string, unknown>[], o: { onConflict: string; ignoreDuplicates: boolean }) => Promise<{ error: { message: string } | null }>;
+    select: (c: string) => {
+      is: (c: string, v: null) => { lte: (c: string, v: string) => { order: (c: string) => { limit: (n: number) => Promise<{ data: unknown; error: { message: string } | null }> } } };
+    };
+    update: (v: Record<string, unknown>) => { in: (c: string, ids: string[]) => Promise<{ error: { message: string } | null }> };
+  };
+};
 
 type Built = {
   title: string;
@@ -130,9 +156,9 @@ async function deliver(opts: {
         notificationId = (data as { id: string } | null)?.id ?? null;
       }
     }
-    if (d.push) pushes.push({ profileId: r.id, title: built.title, body: built.body, path: built.path, urgent: opts.urgent, tag: opts.type });
+    if (d.push && !r.deferUntil) pushes.push({ profileId: r.id, title: built.title, body: built.body, path: built.path, urgent: opts.urgent, tag: opts.type });
 
-    if ((opts.email ?? true) && d.email && r.email) {
+    if ((opts.email ?? true) && d.email && mailable(r.email) && !r.deferUntil && !r.player) {
       const html = messagingEmailHtml({
         brand: org.brand,
         heading: built.heading,
@@ -191,7 +217,18 @@ export async function notifyNewMessage(opts: { orgId: string; conversationId: st
     const { data: muted } = await db.from("msg_participants").select("profile_id").eq("conversation_id", conv.id).eq("muted", true);
     const mutedIds = new Set((muted ?? []).map((m) => m.profile_id));
     const ids = (audience ?? []).map((a) => a.profile_id).filter((id) => id !== opts.senderId && !mutedIds.has(id));
-    const recipients = await loadRecipients(db, opts.orgId, ids);
+    // Player portal: players read in the player app; minors get no push in
+    // the club's quiet hours (deferred, delivered by the messaging cron).
+    const playerIds = new Set(((audience ?? []) as { profile_id: string; side?: string }[]).filter((a) => a.side === "player").map((a) => a.profile_id));
+    const deferred = new Map<string, string>();
+    if (playerIds.size) {
+      const { data: q, error: qErr } = await (db as unknown as DeferClient).rpc("msg_quiet_recipients", { p_conv: conv.id, p_sender: opts.senderId });
+      if (qErr) logError("messaging.notify.quiet", qErr);
+      for (const row of (q ?? []) as { profile_id: string; deliver_at: string }[]) deferred.set(row.profile_id, row.deliver_at);
+    }
+    const recipients = (await loadRecipients(db, opts.orgId, ids)).map((r) =>
+      playerIds.has(r.id) ? { ...r, player: true, deferUntil: deferred.get(r.id) ?? null } : r,
+    );
     const name = (await senderName(db, opts.orgId, opts.senderId)) ?? null;
     await deliver({
       orgId: opts.orgId,
@@ -205,7 +242,7 @@ export async function notifyNewMessage(opts: { orgId: string; conversationId: st
         return {
           title: sensitive ? t("messaging.notify.newMessageTitleGeneric") : t("messaging.notify.newMessageTitle", { name: who }),
           body: sensitive ? t("messaging.notify.newMessageBodySensitive") : excerpt(opts.body, 160),
-          path: threadPath(r.app, conv.id),
+          path: r.player ? playerThreadPath(conv.id) : threadPath(r.app, conv.id),
           subject: t("messaging.email.newMessage.subject", { club: ctx.clubName ?? "" }),
           heading: t("messaging.email.newMessage.heading"),
           lines: [sensitive ? t("messaging.email.newMessage.sensitive") : t("messaging.email.newMessage.from", { name: who })],
@@ -214,9 +251,64 @@ export async function notifyNewMessage(opts: { orgId: string; conversationId: st
         };
       },
     });
+    const later = recipients.filter((r) => r.deferUntil);
+    if (later.length) {
+      const { error: dErr } = await (db as unknown as DeferClient).from("msg_deferred_notifications").upsert(
+        later.map((r) => ({ org_id: opts.orgId, conversation_id: conv.id, profile_id: r.id, deliver_after: r.deferUntil })),
+        { onConflict: "conversation_id,profile_id,deliver_after", ignoreDuplicates: true },
+      );
+      if (dErr) logError("messaging.notify.defer", dErr);
+    }
   } catch (e) {
     logError("messaging.notifyNewMessage", e);
   }
+}
+
+/**
+ * Player portal quiet hours: send the pushes held back during the club's
+ * quiet hours (one generic push per thread and person, never the text).
+ * Called by the messaging cron. Rows are org-scoped; each push goes through
+ * deliverPush(org) for that row's own club.
+ */
+export async function deliverDeferredMessagePushes(limit = 200): Promise<number> {
+  const db = msgAdminDb();
+  const dz = db as unknown as DeferClient;
+  const { data, error } = await dz
+    .from("msg_deferred_notifications")
+    .select("id,org_id,conversation_id,profile_id")
+    .is("delivered_at", null)
+    .lte("deliver_after", new Date().toISOString())
+    .order("deliver_after")
+    .limit(Math.min(Math.max(limit, 1), 500));
+  if (error) {
+    logError("messaging.deferred.load", error);
+    return 0;
+  }
+  const rows = (data ?? []) as { id: string; org_id: string; conversation_id: string; profile_id: string }[];
+  if (!rows.length) return 0;
+  let sent = 0;
+  const byOrg = new Map<string, typeof rows>();
+  for (const r of rows) byOrg.set(r.org_id, [...(byOrg.get(r.org_id) ?? []), r]);
+  for (const [orgId, list] of byOrg) {
+    try {
+      const { data: orgRow } = await db.from("organizations").select("default_locale,country,currency,timezone").eq("id", orgId).maybeSingle();
+      const recips = await loadRecipients(db, orgId, list.map((r) => r.profile_id));
+      const known = new Map(recips.map((r) => [r.id, r]));
+      const o = orgRow as { default_locale: string | null; country: string | null; currency: string | null; timezone: string | null } | null;
+      const items = list
+        .filter((r) => known.has(r.profile_id))
+        .map((r) => {
+          const { t } = getStandaloneI18n({ locale: known.get(r.profile_id)?.locale ?? o?.default_locale ?? null, country: o?.country, currency: o?.currency, timeZone: o?.timezone });
+          return { profileId: r.profile_id, title: t("messaging.notify.newMessageTitleGeneric"), body: t("messaging.notify.newMessageBodySensitive"), path: playerThreadPath(r.conversation_id), tag: "message" };
+        });
+      sent += await deliverPush(orgId, items);
+    } catch (e) {
+      logError("messaging.deferred.push", e);
+    }
+    const { error: uErr } = await dz.from("msg_deferred_notifications").update({ delivered_at: new Date().toISOString() }).in("id", list.map((r) => r.id));
+    if (uErr) logError("messaging.deferred.mark", uErr);
+  }
+  return sent;
 }
 
 /** Send one alert to its audience (in-app + optional email), then mark it dispatched. */

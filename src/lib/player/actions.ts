@@ -1,100 +1,436 @@
 "use server";
 
+import { after } from "next/server";
+import { revalidatePath } from "next/cache";
+import { logError } from "@/lib/log";
+import { writeAudit } from "@/lib/people/server";
+import { msgDb } from "@/lib/messaging/db";
+import { notifyNewMessage } from "@/lib/messaging/notify";
+import { notifyConsentOutcome, sendConsentRequest } from "@/lib/public-entry/notify";
+import { newConsentToken } from "@/lib/public-entry/token";
+import { INVITE_PATH_PREFIX } from "@/lib/auth/auth-paths";
+import { dispatchNotification } from "@/lib/notifications/dispatch";
 import type * as C from "./contract";
+import { playerAdminDb, playerDb } from "./db";
+import {
+  createManagedLogin,
+  currentDeviceHash,
+  deleteManagedLogin,
+  failRpc,
+  failWith,
+  hashApprovalToken,
+  loginEmail,
+  notifyGuardians,
+  playerSession,
+  signInDevice,
+} from "./server";
+import {
+  approveRequestSchema,
+  approveSchema,
+  blockSchema,
+  createPairingSchema,
+  hashPairingCode,
+  invitePlayerSchema,
+  mapSettings,
+  newPairingCode,
+  normalizePairingCode,
+  reportSchema,
+  requestCampSchema,
+  requestTrainingSchema,
+  revokeSchema,
+  rsvpSchema,
+  sendMessageSchema,
+  settingsSchema,
+  startDirectSchema,
+  uuid,
+} from "./validation";
 
-/* Player portal server actions (contract: ./contract.ts PlayerActionsApi). Stubs until stream A lands the implementation. */
+/**
+ * Player portal server actions (contract: ./contract.ts PlayerActionsApi).
+ * Every action: session user -> zod -> one SQL function that re-checks the
+ * caller, the club (current_org_id()) and the account status. No org id,
+ * role or athlete id from the client is trusted: the player's athlete is
+ * resolved in SQL (current_player_athlete_id()).
+ */
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+type J = Record<string, unknown>;
+const ok = <T>(data: T, message?: string): C.PlayerResult<T> => ({ ok: true, data, message });
+
+function statusOf(data: unknown): C.PlayerAccountStatus {
+  const s = (data as J | null)?.status;
+  return s === "active" || s === "revoked" ? s : "pending";
+}
+
+function revalidatePlayer(): void {
+  revalidatePath("/player", "layout");
+}
+function revalidateGuardian(): void {
+  revalidatePath("/parent", "layout");
+}
+
+// ---------------------------------------------------------------------------
+// Player
+// ---------------------------------------------------------------------------
 export async function setPlayerRsvp(input: { eventId: string; status: C.PlayerRsvp; note?: string | null }): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = rsvpSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const db = await playerDb();
+  const { data: st, error: sErr } = await db.rpc("player_account_state");
+  const s = (st ?? {}) as J;
+  if (sErr || s.status !== "active" || typeof s.athlete_id !== "string") return failWith(t, "NOT_ACTIVE");
+  // set_event_rsvp checks the athlete is the caller's own (player) and on the event's roster.
+  const { error } = await db.rpc("set_event_rsvp", { p_event: p.data.eventId, p_athlete: s.athlete_id, p_status: p.data.status, p_note: p.data.note ?? null });
+  if (error) return failRpc(t, error);
+  revalidatePlayer();
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function requestCamp(input: C.RequestCampInput): Promise<C.PlayerResult<{ consentRequestId: string; itemId: string; expiresAt: string | null }>> {
-  throw new Error("NOT_IMPLEMENTED");
+async function myAthleteId(): Promise<string | null> {
+  const { data } = await (await playerDb()).rpc("player_account_state");
+  const id = (data as J | null)?.athlete_id;
+  return typeof id === "string" ? id : null;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function requestTraining(input: C.RequestTrainingInput): Promise<C.PlayerResult<{ consentRequestId: string; itemId: string; expiresAt: string | null }>> {
-  throw new Error("NOT_IMPLEMENTED");
+type RequestOut = { consentRequestId: string; itemId: string; expiresAt: string | null };
+
+async function afterRequest(orgId: string, athleteId: string | null, r: J, token: string): Promise<void> {
+  if (r.replayed === true || typeof r.consent_request_id !== "string") return;
+  await sendConsentRequest(orgId, r.consent_request_id, token);
+  if (athleteId) await notifyGuardians("player_request", orgId, athleteId, { portal_path: "/parent/requests" });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function requestCamp(input: C.RequestCampInput): Promise<C.PlayerResult<RequestOut>> {
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = requestCampSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const { token, hash } = newConsentToken();
+  const db = await playerDb();
+  const { data, error } = await db.rpc("player_request_camp", {
+    p_payload: {
+      program_id: p.data.programId,
+      edition_id: p.data.editionId,
+      age_group_id: p.data.ageGroupId,
+      price_option_id: p.data.priceOptionId,
+      days: p.data.days ?? null,
+      token_hash: hash,
+    },
+    p_request_id: p.data.requestId,
+  });
+  if (error) return failRpc(t, error);
+  const r = (data ?? {}) as J;
+  const athleteId = await myAthleteId();
+  after(() => afterRequest(me.orgId, athleteId, r, token));
+  revalidatePlayer();
+  return ok({ consentRequestId: String(r.consent_request_id), itemId: String(r.item_id), expiresAt: (r.expires_at as string) ?? null });
+}
+
+export async function requestTraining(input: C.RequestTrainingInput): Promise<C.PlayerResult<RequestOut>> {
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = requestTrainingSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const { token, hash } = newConsentToken();
+  const db = await playerDb();
+  const { data, error } = await db.rpc("player_request_training", {
+    p_payload: {
+      service_id: p.data.serviceId,
+      coach_id: p.data.coachId ?? null,
+      session_id: p.data.sessionId ?? null,
+      starts_at: p.data.startsAt ?? null,
+      notes: p.data.notes ?? null,
+      token_hash: hash,
+    },
+    p_request_id: p.data.requestId,
+  });
+  if (error) return failRpc(t, error);
+  const r = (data ?? {}) as J;
+  const athleteId = await myAthleteId();
+  after(() => afterRequest(me.orgId, athleteId, r, token));
+  revalidatePlayer();
+  return ok({ consentRequestId: String(r.consent_request_id), itemId: String(r.item_id), expiresAt: (r.expires_at as string) ?? null });
+}
+
 export async function cancelPlayerRequest(consentRequestId: string): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  if (!uuid.safeParse(consentRequestId).success) return failWith(t, "INVALID_INPUT");
+  const { error } = await (await playerDb()).rpc("player_request_cancel", { p_request: consentRequestId });
+  if (error) return failRpc(t, error);
+  revalidatePlayer();
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// ---------------------------------------------------------------------------
+// Messages
+// ---------------------------------------------------------------------------
 export async function startPlayerDirect(input: C.StartPlayerDirectInput): Promise<C.PlayerResult<{ conversationId: string }>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = startDirectSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  // msg_start_direct dispatches to the player rules (guardians added for minors).
+  const { data, error } = await (await playerDb()).rpc("msg_start_direct", { p_target: p.data.targetId, p_body: p.data.body });
+  if (error || typeof data !== "string") return failRpc(t, error);
+  await writeAudit(me, "message.player.start", "msg_conversations", data);
+  after(() => notifyNewMessage({ orgId: me.orgId, conversationId: data, senderId: me.id, body: p.data.body }));
+  revalidatePlayer();
+  return ok({ conversationId: data });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function sendPlayerMessage(input: C.SendPlayerMessageInput): Promise<C.PlayerResult<{ messageId: string }>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = sendMessageSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const supabase = await msgDb();
+  const { data: canPost } = await (await playerDb()).rpc("msg_can_post", { p_conv: p.data.conversationId });
+  if (canPost !== true) return failWith(t, "NOT_ALLOWED");
+  // org_id = the session's club; RLS (msg_can_post + msg_same_org_guard) re-checks it.
+  const { data, error } = await supabase
+    .from("msg_messages")
+    .insert({ org_id: me.orgId, conversation_id: p.data.conversationId, sender_id: me.id, body: p.data.body })
+    .select("id")
+    .single();
+  if (error || !data) return failRpc(t, error);
+  await writeAudit(me, "message.send", "msg_messages", data.id, { conversation_id: p.data.conversationId, player: true });
+  after(() => notifyNewMessage({ orgId: me.orgId, conversationId: p.data.conversationId, senderId: me.id, body: p.data.body }));
+  revalidatePlayer();
+  return ok({ messageId: data.id });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function markPlayerThreadRead(conversationId: string): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  if (!uuid.safeParse(conversationId).success) return failWith(t, "INVALID_INPUT");
+  const { error } = await (await playerDb()).rpc("msg_mark_read", { p_conv: conversationId });
+  if (error) return failRpc(t, error);
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function blockThread(input: C.BlockThreadInput): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = blockSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  // msg_block: the player or a guardian blocks; only they or an admin lift it (audited in SQL).
+  const { error } = await (await playerDb()).rpc("msg_block", { p_conv: p.data.conversationId, p_blocked: p.data.blocked });
+  if (error) return failRpc(t, error);
+  revalidatePlayer();
+  revalidateGuardian();
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function reportPlayerMessage(input: C.ReportMessageInput): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = reportSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const supabase = await msgDb();
+  const { data: msg } = await supabase.from("msg_messages").select("id,conversation_id").eq("id", p.data.messageId).maybeSingle();
+  if (!msg) return failWith(t, "NOT_FOUND");
+  const { error } = await supabase.from("msg_reports").insert({
+    org_id: me.orgId,
+    conversation_id: msg.conversation_id,
+    message_id: msg.id,
+    reporter_id: me.id,
+    reason: p.data.reason,
+  });
+  if (error) return failRpc(t, error);
+  await writeAudit(me, "message.report", "msg_messages", msg.id, { player: true });
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// ---------------------------------------------------------------------------
+// Pairing (device) — the player side is signed OUT: the code decides the club.
+// ---------------------------------------------------------------------------
 export async function redeemPairingCode(input: C.RedeemPairingInput): Promise<C.PlayerResult<C.RedeemPairingResult>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  const code = normalizePairingCode(String(input?.code ?? ""));
+  if (!code) return failWith(t, "CODE_INVALID");
+  const device = await currentDeviceHash();
+  const admin = playerAdminDb();
+  const codeHash = hashPairingCode(code);
+  const { data: peek, error: pErr } = await admin.rpc("player_pair_peek", { p_code_hash: codeHash, p_device_hash: device });
+  if (pErr) return failRpc(t, pErr);
+  const pk = (peek ?? {}) as J;
+  if (typeof pk.error === "string") return failRpc(t, pk.error);
+  const orgId = String(pk.org_id);
+  // A signed-in guardian / staff member must never become the player.
+  if (me) return failWith(t, "PLAYER_IS_GUARDIAN");
+  let profileId = typeof pk.reuse_profile_id === "string" ? pk.reuse_profile_id : null;
+  let created = false;
+  if (!profileId) {
+    const login = await createManagedLogin(orgId, `${pk.first_name ?? ""} ${pk.last_initial ?? ""}`.trim());
+    if (!login) return failWith(t, "UNKNOWN");
+    profileId = login.id;
+    created = true;
+  }
+  const { data: red, error: rErr } = await admin.rpc("player_pair_redeem", { p_code_hash: codeHash, p_profile: profileId, p_device_hash: device });
+  if (rErr) {
+    if (created) await deleteManagedLogin(profileId);
+    return failRpc(t, rErr);
+  }
+  const email = await loginEmail(profileId);
+  if (!email || !(await signInDevice(email))) return failWith(t, "UNKNOWN");
+  const r = (red ?? {}) as J;
+  const athleteId = String(r.athlete_id);
+  after(() => notifyGuardians("player_account_notice", orgId, athleteId, { portal_path: `/parent/children/${athleteId}/player` }).then(() => undefined));
+  return ok({ athleteId, redirectTo: "/player" });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// ---------------------------------------------------------------------------
+// Guardian
+// ---------------------------------------------------------------------------
 export async function createPairingCode(input: C.CreatePairingInput): Promise<C.PlayerResult<C.PairingCode>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = createPairingSchema.safeParse(input);
+  if (!p.success) return failWith(t, p.error.issues.some((i) => i.path[0] === "acceptConsent") ? "CONSENT_REQUIRED" : "INVALID_INPUT");
+  const code = newPairingCode();
+  const { data, error } = await (await playerDb()).rpc("player_pair_create", { p_athlete: p.data.athleteId, p_code_hash: hashPairingCode(code) });
+  if (error) return failRpc(t, error);
+  const r = (data ?? {}) as J;
+  return ok({ code, expiresAt: String(r.expires_at), consentVersion: typeof r.consent_version === "number" ? r.consent_version : null });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function invitePlayerByEmail(input: C.InvitePlayerInput): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = invitePlayerSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const { token, hash } = newConsentToken();
+  const { data, error } = await (await playerDb()).rpc("player_invite_create", { p_athlete: p.data.athleteId, p_email: p.data.email, p_token_hash: hash });
+  if (error) return failRpc(t, error);
+  const r = (data ?? {}) as J;
+  const expiresAt = typeof r.expires_at === "string" ? r.expires_at : null;
+  after(async () => {
+    try {
+      const res = await dispatchNotification({
+        orgId: me.orgId,
+        type: "staff_invitation",
+        recipientProfileId: null,
+        toEmail: p.data.email,
+        vars: { role: "player", is_test: false, booker_name: me.fullName ?? "", expires_at: expiresAt ?? undefined, portal_path: `${INVITE_PATH_PREFIX}${token}` },
+      });
+      if (!res.emailOk) logError("player.invite.email", "not sent");
+    } catch (e) {
+      logError("player.invite", e);
+    }
+  });
+  revalidateGuardian();
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function approvePlayerAccount(input: C.ApproveAccountInput): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = approveSchema.safeParse(input);
+  if (!p.success) return failWith(t, "CONSENT_REQUIRED");
+  const { data, error } = await (await playerDb()).rpc("player_account_approve", { p_athlete: p.data.athleteId });
+  if (error) return failRpc(t, error);
+  revalidateGuardian();
+  return ok({ status: statusOf(data) });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function approvePlayerAccountByToken(input: { token: string; acceptConsent: true }): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus; athleteId: string }>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  if (input?.acceptConsent !== true) return failWith(t, "CONSENT_REQUIRED");
+  const token = String(input?.token ?? "");
+  if (token.length < 20 || token.length > 200) return failWith(t, "NOT_FOUND");
+  const { data, error } = await (await playerDb()).rpc("player_account_approve_token", { p_token_hash: hashApprovalToken(token) });
+  if (error) return failRpc(t, error);
+  revalidateGuardian();
+  return ok({ status: statusOf(data), athleteId: String((data as J | null)?.athlete_id ?? "") });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function revokePlayerAccount(input: C.RevokeAccountInput): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = revokeSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const db = await playerDb();
+  const { data, error } = await db.rpc("player_account_revoke", { p_athlete: p.data.athleteId, p_reason: p.data.reason ?? null });
+  if (error) return failRpc(t, error);
+  // The choke point already blocks every read; also end the device sessions now.
+  const { error: sErr } = await db.rpc("player_sign_out_sessions", { p_athlete: p.data.athleteId });
+  if (sErr) logError("player.revoke.signOut", sErr);
+  if ((data as J | null)?.replayed !== true) {
+    after(() => notifyGuardians("player_account_revoked", me.orgId, p.data.athleteId, { portal_path: `/parent/children/${p.data.athleteId}/player` }).then(() => undefined));
+  }
+  revalidateGuardian();
+  return ok({ status: statusOf(data) });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function signOutPlayerDevices(athleteId: string): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  if (!uuid.safeParse(athleteId).success) return failWith(t, "INVALID_INPUT");
+  const { error } = await (await playerDb()).rpc("player_sign_out_sessions", { p_athlete: athleteId });
+  if (error) return failRpc(t, error);
+  revalidateGuardian();
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function approveRequest(input: C.ApproveRequestInput): Promise<C.PlayerResult<C.ApproveRequestResult>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = approveRequestSchema.safeParse(input);
+  if (!p.success) return failWith(t, "INVALID_INPUT");
+  const { data, error } = await (await playerDb()).rpc("guardian_consent_accept_in_app", {
+    p_request: p.data.consentRequestId,
+    p_payload: { accepted_keys: p.data.acceptedKeys },
+  });
+  if (error) return failRpc(t, error);
+  const r = (data ?? {}) as J;
+  const invoiceIds = Array.isArray(r.invoice_ids) ? (r.invoice_ids as unknown[]).map(String) : [];
+  after(() => notifyConsentOutcome(me.orgId, p.data.consentRequestId));
+  revalidateGuardian();
+  revalidatePlayer();
+  return ok({ status: "accepted", invoiceIds, payPath: invoiceIds.length === 1 ? `/parent/invoices/${invoiceIds[0]}` : invoiceIds.length ? "/parent/invoices" : null });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function declineRequest(consentRequestId: string): Promise<C.PlayerResult> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  if (!uuid.safeParse(consentRequestId).success) return failWith(t, "INVALID_INPUT");
+  const { error } = await (await playerDb()).rpc("guardian_consent_decline_in_app", { p_request: consentRequestId });
+  if (error) return failRpc(t, error);
+  after(() => notifyConsentOutcome(me.orgId, consentRequestId));
+  revalidateGuardian();
+  revalidatePlayer();
+  return ok(undefined);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
 export async function updatePlayerPortalSettings(input: C.PlayerPortalSettingsInput): Promise<C.PlayerResult<C.PlayerPortalSettings>> {
-  throw new Error("NOT_IMPLEMENTED");
+  const { me, t } = await playerSession();
+  if (!me) return failWith(t, "NOT_AUTHENTICATED");
+  const p = settingsSchema.safeParse(input);
+  if (!p.success) {
+    const field = p.error.issues[0]?.path[0];
+    return failWith(t, field === "quietStart" || field === "quietEnd" ? "INVALID_QUIET_HOURS" : field === "retentionMonths" ? "RETENTION_TOO_SHORT" : "INVALID_INPUT");
+  }
+  const s = p.data;
+  const { data, error } = await (await playerDb()).rpc("player_portal_settings_save", {
+    p: {
+      portal_enabled: s.portalEnabled,
+      approval_age: s.approvalAge,
+      requests_enabled: s.requestsEnabled,
+      messaging_enabled: s.messagingEnabled,
+      replies_in_channels: s.repliesInChannels,
+      quiet_start: s.quietStart,
+      quiet_end: s.quietEnd,
+      retention_months: s.retentionMonths,
+    },
+  });
+  if (error) return failRpc(t, error);
+  await writeAudit(me, "player.settings.save", "app_settings", me.orgId);
+  revalidatePath("/admin/settings", "layout");
+  return ok(mapSettings((data ?? {}) as J));
 }

@@ -9796,6 +9796,11 @@
         "name": "Ehemalige & Platzierungen",
         "description": "Ehemalige an Schulen, Akademien, Colleges und Profiteams: Platzierungsverlauf, Kontaktprotokoll, Nachfassen, E-Mails vom Verein und eine öffentliche Anzeige mit Einwilligung.",
         "pitch": "Bleiben Sie mit allen vermittelten Spielern in Kontakt und zeigen Sie Ihre Erfolge."
+      },
+      "player_portal": {
+        "name": "Spielerportal",
+        "description": "Spielerinnen und Spieler melden sich auf dem Handy an: Plan, Zusagen, Anfragen für Camps und Trainings, Nachrichten mit Coaches (Eltern in Kopie).",
+        "pitch": "Die Spieler antworten selbst, die Eltern behalten die Kontrolle."
       }
     }
   },
@@ -16688,5 +16693,41 @@
     "allSynced": "Alle Einträge synchronisiert",
     "copyFrom": "gespeicherte Kopie vom {time}",
     "rejectedHint": "Du hast keinen Zugriff mehr auf diese Einheit. Diese Einträge wurden nicht gespeichert."
+  },
+  "playerPortal": {
+    "errors": {
+      "NOT_AUTHENTICATED": "Bitte melden Sie sich erneut an.",
+      "NOT_AUTHORIZED": "Dafür haben Sie keine Berechtigung.",
+      "NOT_GUARDIAN": "Nur ein Elternteil oder eine erziehungsberechtigte Person dieses Kindes kann dies tun.",
+      "NOT_FOUND": "Dieser Eintrag wurde nicht gefunden.",
+      "NOT_ALLOWED": "Sie können diese Person nicht kontaktieren.",
+      "NOT_ACTIVE": "Dein Spielerkonto ist noch nicht aktiv.",
+      "FEATURE_OFF": "Das Spielerportal ist für diesen Club nicht aktiviert.",
+      "INVALID_INPUT": "Bitte prüfen Sie die Angaben und versuchen Sie es erneut.",
+      "CODE_INVALID": "Dieser Code ist ungültig. Prüfe ihn und versuche es erneut.",
+      "CODE_EXPIRED": "Dieser Code ist abgelaufen oder wurde schon verwendet. Bitte deine Eltern um einen neuen.",
+      "CODE_LOCKED": "Zu viele falsche Codes. Bitte warte 15 Minuten.",
+      "RATE_LIMITED": "Zu viele Versuche. Bitte später erneut versuchen.",
+      "ALREADY_LINKED": "Diese Spielerin bzw. dieser Spieler hat bereits einen Zugang.",
+      "PLAYER_IS_GUARDIAN": "Das Konto eines Elternteils kann nicht als Spielerzugang verwendet werden.",
+      "REVOKED_BY_OTHER": "Eine andere erziehungsberechtigte Person hat dieses Konto deaktiviert. Bitten Sie sie oder den Club, es wieder zu aktivieren.",
+      "NO_GUARDIAN": "Ein Elternteil muss an diesem Gespräch teilnehmen, aber noch keiner hat einen Zugang.",
+      "BLOCKED": "Dieses Gespräch ist blockiert.",
+      "REQUESTS_OFF": "Anfragen von Spielerinnen und Spielern sind in diesem Club deaktiviert.",
+      "MESSAGING_OFF": "Nachrichten sind für dieses Konto nicht verfügbar.",
+      "AGE_OUT_OF_RANGE": "Dieses Angebot ist für deine Altersgruppe nicht offen.",
+      "DAYS_REQUIRED": "Bitte wähle die Tage, an denen du teilnehmen möchtest.",
+      "PROGRAM_NOT_OPEN": "Für dieses Angebot sind keine Anfragen möglich.",
+      "FULL": "Dieses Angebot ist ausgebucht.",
+      "SLOT_UNAVAILABLE": "Dieser Termin ist nicht mehr verfügbar.",
+      "CONSENT_REQUIRED": "Bitte zuerst die erforderlichen Einwilligungen akzeptieren.",
+      "CONSENT_NOT_PENDING": "Diese Anfrage wurde bereits beantwortet.",
+      "EXPIRED": "Diese Anfrage ist abgelaufen.",
+      "APPROVAL_AGE_BELOW_FLOOR": "Das Freigabealter darf nicht unter dem gesetzlichen Minimum im Land des Clubs liegen.",
+      "APPROVAL_AGE_ABOVE_CEILING": "Das Freigabealter darf nicht über 18 liegen.",
+      "INVALID_QUIET_HOURS": "Bitte Ruhezeiten im Format HH:MM eingeben.",
+      "RETENTION_TOO_SHORT": "Nachrichten mindestens 12 Monate aufbewahren (höchstens 120).",
+      "UNKNOWN": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+    }
   }
 }
