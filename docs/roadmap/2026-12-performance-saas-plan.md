@@ -301,3 +301,9 @@ Prerequisites: N02, N03 and the Stripe test keys done by you; D1 and D5 answered
 | L06 | SCALE-06 |
 | L10 | SCALE-19 |
 | Later, product-manager to decide | OPS-17 (EYBL travel), ENG-16 (camp recommendations), AUTH-06 ("management" role) |
+
+## Founder decisions recorded 2026-12-22
+- **D1 Stripe:** one Stripe account, for the Sàrl (Swiss Prep Sports Academy). Card/TWINT only for Sàrl services: camps, personal training, EYBL programmes (already active in the live app). DLang Club membership (Association, all teams) is paid by QR-bill only, never card/TWINT.
+- **D3 Sports:** no single second sport. Ship a mix of sport packs to test across sports, and cover the full range within each sport (clubs, academies, camps, schools).
+- **D4 Native:** web app (PWA) only in 2027.
+- **Signup:** close public "Create your club" on production until gate 4.2 (show "Book a demo"); goes out with the next approved release.
