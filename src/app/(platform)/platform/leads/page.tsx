@@ -2,7 +2,9 @@ import { Badge, PageHeader } from "@/components/ui";
 import { getPlatformLeads, getPublicSignupSetting } from "@/lib/platform/leads";
 import { signupEnvEnabled } from "@/lib/platform/signup-gate";
 import { fmtDateTime } from "../../_components/ui";
-import { LeadEraseButtons, LeadStatusSelect, SignupSwitch } from "./lead-controls";
+import { DemoAccessDraft, LeadEraseButtons, LeadStatusSelect, SignupSwitch, type DemoAccessLabels } from "./lead-controls";
+import { getTranslations } from "@/lib/i18n/server";
+import { draftLocaleFor } from "@/lib/platform/demo-access";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,16 @@ export const dynamic = "force-dynamic";
  * change goes through a checked, audited RPC (migration 20250420109000).
  */
 export default async function LeadsPage() {
-  const [leads, signupOpen] = await Promise.all([getPlatformLeads(), getPublicSignupSetting()]);
+  const [leads, signupOpen, t] = await Promise.all([getPlatformLeads(), getPublicSignupSetting(), getTranslations()]);
+  const demoLabels: DemoAccessLabels = {
+    open: t("platformLeads.demoAccess.ui.open"),
+    language: t("platformLeads.demoAccess.ui.language"),
+    draft: t("platformLeads.demoAccess.ui.draft"),
+    copy: t("platformLeads.demoAccess.ui.copy"),
+    copied: t("platformLeads.demoAccess.ui.copied"),
+    note: t("platformLeads.demoAccess.ui.note"),
+    subject: t("platformLeads.demoAccess.ui.subject"),
+  };
   const envOpen = signupEnvEnabled();
   const open = leads.filter((l) => l.status !== "closed").length;
 
@@ -92,6 +103,11 @@ export default async function LeadsPage() {
                 <td className="px-4 py-3">
                   <LeadStatusSelect leadId={l.id} status={l.status} />
                   {l.closed_at && <div className="mt-1 text-[11px] text-ink-3">closed {fmtDateTime(l.closed_at)}</div>}
+                  {!l.anonymised_at && (
+                    <div className="mt-2">
+                      <DemoAccessDraft leadId={l.id} defaultLocale={draftLocaleFor(l.country)} labels={demoLabels} />
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <LeadEraseButtons leadId={l.id} anonymised={Boolean(l.anonymised_at)} />

@@ -7,7 +7,7 @@ import { DonateForm } from "@/components/operations/donate-form";
 import { getI18n, getTranslations } from "@/lib/i18n/server";
 import { getTenant } from "@/lib/tenant/server";
 import { getOrgPaymentProfile } from "@/lib/payments/settings";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import { zonedDayKey } from "@/lib/staff/hours";
 import { opsAdminDb } from "@/lib/operations/db";
 import { campaignOpen, campaignProgress } from "@/lib/operations/fundraising";
@@ -46,7 +46,7 @@ export default async function DonatePage({ params, searchParams }: Props) {
     .eq("org_id", orgId).eq("campaign_id", c.id).eq("status", "received").limit(10000);
   const p = campaignProgress(Number(c.goal_amount), c.currency, (gifts ?? []).map((g) => ({ amount: Number(g.amount), currency: g.currency, status: g.status, donorId: g.donor_id, donatedOn: g.donated_on })));
   const open = campaignOpen({ status: c.status, startsOn: c.starts_on, endsOn: c.ends_on }, zonedDayKey(new Date(), f.timeZone));
-  const online = open && Boolean(getStripe()) && (await getOrgPaymentProfile(orgId)).stripeReady;
+  const online = open && Boolean(await getStripeForOrg(orgId)) && (await getOrgPaymentProfile(orgId)).stripeReady;
 
   return (
     <div className="grain min-h-dvh bg-bg text-text">

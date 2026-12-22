@@ -1,4 +1,6 @@
 import { PLATFORM_NAME } from "@/lib/brand";
+import { isDemoOrg } from "@/lib/demo/guard";
+import { SUPPRESSED_DEMO } from "@/lib/demo/policy";
 /**
  * Minimal Resend client over fetch — no SDK dependency.
  * If RESEND_API_KEY is unset (e.g. local dev) it logs and no-ops so the
@@ -6,10 +8,30 @@ import { PLATFORM_NAME } from "@/lib/brand";
  */
 type SendArgs = {
   to: string; subject: string; html: string; replyTo?: string; fromName?: string | null;
+  /**
+   * The club the e-mail is sent for (null only for platform e-mails such as
+   * the operator's lead alerts). Required so the demo guard can never be
+   * skipped: nothing is sent for a demo club (organizations.is_demo).
+   */
+  orgId: string | null;
   /** Resend tags (letters, digits, "_" and "-"); webhooks echo them (e.g. the org id). */
   tags?: { name: string; value: string }[];
 };
-export type SendResult = { ok: boolean; error?: string; /** Resend e-mail id (webhooks refer to it). */ id?: string };
+export type SendResult = {
+  ok: boolean; error?: string; /** Resend e-mail id (webhooks refer to it). */ id?: string;
+  /** Not sent on purpose: the club is a demo sandbox (logged as "suppressed (demo)"). */
+  suppressed?: boolean;
+};
+
+/** email_logs status for a send result. */
+export function emailLogStatus(r: SendResult): "sent" | "failed" | "suppressed" {
+  return r.suppressed ? "suppressed" : r.ok ? "sent" : "failed";
+}
+
+/** email_logs error text for a send result. */
+export function emailLogError(r: SendResult): string | null {
+  return r.suppressed ? SUPPRESSED_DEMO : r.ok ? null : r.error ?? "unknown";
+}
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -35,7 +57,20 @@ export function fromHeader(fromName?: string | null): string {
   return name ? `${name} <${addr}>` : addr;
 }
 
-export async function sendEmail({ to: requestedTo, subject, html, replyTo, fromName, tags }: SendArgs): Promise<SendResult> {
+export async function sendEmail({ to: requestedTo, subject, html, replyTo, fromName, tags, orgId }: SendArgs): Promise<SendResult> {
+  // Demo sandbox clubs never send real e-mail (N21). Unknown = not sent, retried later.
+  if (orgId) {
+    let demo: boolean;
+    try {
+      demo = await isDemoOrg(orgId);
+    } catch {
+      return { ok: false, error: "demo-check-failed" };
+    }
+    if (demo) {
+      console.info(`[email] ${SUPPRESSED_DEMO}: org ${orgId} (“${subject.slice(0, 80)}”)`);
+      return { ok: true, suppressed: true, error: SUPPRESSED_DEMO };
+    }
+  }
   const apiKey = process.env.RESEND_API_KEY;
   const from = fromHeader(fromName);
   const to = testRedirect() ?? requestedTo;

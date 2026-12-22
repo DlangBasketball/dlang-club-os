@@ -1,6 +1,6 @@
 import "server-only";
 import type Stripe from "stripe";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { toMinorUnits } from "@/lib/payments/currency";
 import { stripeMethodTypes, type AvailableMethod } from "@/lib/payments/methods";
@@ -43,7 +43,7 @@ function expressCapabilitiesFor(country: string) {
 
 /** Returns the org's connected account id, creating the account on first use. */
 export async function ensureConnectAccount(profile: OrgPaymentProfile, email?: string | null): Promise<string> {
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(profile.orgId);
   if (profile.stripeAccountId) {
     // Express accounts created before TWINT was requested: ask again (no-op
     // for capabilities already requested). Best effort; never blocks onboarding.
@@ -82,7 +82,7 @@ export async function ensureConnectAccount(profile: OrgPaymentProfile, email?: s
 
 /** Hosted onboarding link (expires after a few minutes; regenerate on refresh). */
 export async function createOnboardingLink(accountId: string, orgId: string): Promise<string> {
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(orgId);
   if (!stripe) throw new Error("Stripe isn't configured (STRIPE_SECRET_KEY)");
   const origin = await orgReturnOrigin(orgId);
   const link = await stripe.accountLinks.create({
@@ -161,7 +161,7 @@ export function connectOptions(profile: OrgPaymentProfile, idempotencyKey?: stri
  * back to Stripe's dynamic (automatic) payment methods.
  */
 export async function createInvoiceCheckout(input: InvoiceChargeInput): Promise<string> {
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(input.profile.orgId);
   if (!stripe) throw new Error("Online payments aren't configured yet");
   // Entity routing: re-resolved here from the database, whatever the caller passed.
   const profile = await routedFor(input.profile, input.invoiceId);
@@ -347,7 +347,7 @@ export function assertClubAccount(profile: OrgPaymentProfile): void {
 export async function createInvoicePaymentIntent(
   input: Omit<InvoiceChargeInput, "methods">,
 ): Promise<{ clientSecret: string; paymentIntentId: string; stripeAccount: string | null }> {
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(input.profile.orgId);
   if (!stripe) throw new Error("Online payments aren't configured yet");
   const profile = await routedFor(input.profile, input.invoiceId);
   assertClubAccount(profile);

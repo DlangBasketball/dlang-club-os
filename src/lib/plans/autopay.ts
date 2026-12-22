@@ -1,7 +1,7 @@
 import "server-only";
 import { autopayPlatformEnabled } from "./autopay-gate";
 import type Stripe from "stripe";
-import { getStripe } from "@/lib/stripe";
+import { getStripeForOrg } from "@/lib/stripe";
 import { applicationFee, connectOptions } from "@/lib/stripe-connect";
 import { toMinorUnits } from "@/lib/payments/currency";
 import { classifyOffSession } from "@/lib/payments/plans";
@@ -32,7 +32,7 @@ import { plansAdminDb } from "./db";
 export async function createAutopaySetupSession(input: {
   profile: OrgPaymentProfile; mandateId: string; familyId: string; customerId: string | null; email: string | null; returnPath: string;
 }): Promise<string> {
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(input.profile.orgId);
   if (!stripe) throw new Error("Stripe isn't configured");
   const { profile } = input;
   if (profile.offlineOnly || !profile.stripeAccountId) throw new Error("ENTITY_OFFLINE_ONLY: no card can be saved for a bank / QR-bill-only club or plan");
@@ -83,7 +83,7 @@ export async function chargeOffSession(input: {
 }): Promise<OffSessionResult> {
   // PAY-27 defence in depth: never an off-session charge while the platform switch is off.
   if (!autopayPlatformEnabled()) throw new Error("AUTOPAY_DISABLED: off-session charges are switched off (AUTOPAY_ENABLED)");
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(input.profile.orgId);
   if (!stripe) return { outcome: "failed", paymentIntentId: null, code: "stripe_not_configured", declineCode: null };
   const { profile } = input;
   // Entity routing, re-checked right before the charge (defence in depth: the
@@ -135,7 +135,7 @@ export async function chargeOffSession(input: {
 
 /** Removes a saved card from the club's Stripe account (best effort). */
 export async function detachPaymentMethod(profile: OrgPaymentProfile, paymentMethodId: string | null | undefined): Promise<void> {
-  const stripe = getStripe();
+  const stripe = await getStripeForOrg(profile.orgId);
   if (!stripe || !paymentMethodId) return;
   try {
     await stripe.paymentMethods.detach(paymentMethodId, connectOptions(profile));

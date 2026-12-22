@@ -1,4 +1,5 @@
 import "server-only";
+import { isDemoOrg } from "@/lib/demo/guard";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLATFORM_NAME } from "./catalog";
@@ -120,6 +121,8 @@ async function ensureCustomer(
 export async function createCheckoutSession(input: CheckoutInput): Promise<BillingResult> {
   const stripe = getBillingStripe();
   if (!stripe) return { ok: false, status: 503, error: "Billing is not configured" };
+  // Demo sandbox clubs are never billed by the platform (N21). Unknown = refuse.
+  if (await isDemoOrg(input.orgId).catch(() => true)) return { ok: false, status: 409, error: "Demo clubs are not billed" };
 
   const db = asPlatform(createAdminClient());
   const [{ data: sub }, { data: plan }] = await Promise.all([

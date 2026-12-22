@@ -113,7 +113,8 @@
     "bounced": "Bounced",
     "issued": "Issued",
     "written_off": "Written off",
-    "pending_approval": "Pending admin approval"
+    "pending_approval": "Pending admin approval",
+    "suppressed": "Not sent (demo)"
   },
   "roles": {
     "admin": "Administrator",
@@ -16418,6 +16419,26 @@
       "none": "not given",
       "cta": "Open the leads inbox",
       "footer": "Sent to the platform sales address."
+    },
+    "demoAccess": {
+      "subject": "Your {platform} demo access: {club}",
+      "greeting": "Hello {name},",
+      "intro": "Thank you for your interest in {platform}. You can explore a demo club with invented data: {club}.",
+      "link": "Open the demo: {url}",
+      "login": "Sign-in e-mail: {email}",
+      "loginMissing": "Sign-in e-mail: [to be added]",
+      "password": "Password: [to be added]",
+      "reset": "The demo resets every night, so feel free to try everything. It sends no e-mails and takes no real payments.",
+      "signoff": "Kind regards,",
+      "ui": {
+        "open": "Send demo access",
+        "language": "Language",
+        "draft": "Draft e-mail",
+        "copy": "Copy text",
+        "copied": "Copied",
+        "note": "Draft only: nothing is sent. Copy it into your own e-mail and add the password from the demo login sheet.",
+        "subject": "Subject"
+      }
     }
   },
   "authFlows": {

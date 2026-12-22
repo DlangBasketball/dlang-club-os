@@ -348,14 +348,19 @@ begin
   r := public.dunning_run('00000000-0000-0000-0000-000000000001', current_date);
   perform me.ok((r->>'created')::int = 1 and (select level from public.dunning_cases where invoice_id = v_inv) = 1, 'run 1: friendly reminder first (35 days late)');
   perform me.ok(jsonb_array_length(r->'notices') = 1 and (r->'notices'->0->>'level')::int = 1, 'unsent notice returned for e-mailing');
+  -- N08 (migration 20250420109500): the next level waits for the gap between
+  -- thresholds (30 - 10 = 20 days), so a second run the same day sends nothing.
   r := public.dunning_run('00000000-0000-0000-0000-000000000001', current_date);
+  perform me.ok((r->>'created')::int = 0 and (select level from public.dunning_cases where invoice_id = v_inv) = 1,
+                'run 2 the same day: no second reminder (spacing)');
+  r := public.dunning_run('00000000-0000-0000-0000-000000000001', current_date + 20);
   perform me.ok((select level from public.dunning_cases where invoice_id = v_inv) = 2
                 and exists (select 1 from public.invoice_adjustments where invoice_id = v_inv and kind = 'debit_note' and amount = 20 and reason = 'dunning_fee:2'),
-                'run 2: reminder 2 with a 20 fee as a debit note');
+                'run 20 days later: reminder 2 with a 20 fee as a debit note');
   perform me.ok(public.invoice_amount_due(v_inv) = 120, 'amount due includes the fee');
-  r := public.dunning_run('00000000-0000-0000-0000-000000000001', current_date);
-  perform me.ok((r->>'created')::int = 0 and (select count(*) from public.dunning_notices where invoice_id = v_inv) = 2, 'run 3 the same day: nothing new (idempotent)');
   r := public.dunning_run('00000000-0000-0000-0000-000000000001', current_date + 20);
+  perform me.ok((r->>'created')::int = 0 and (select count(*) from public.dunning_notices where invoice_id = v_inv) = 2, 'run 3 the same day: nothing new (idempotent)');
+  r := public.dunning_run('00000000-0000-0000-0000-000000000001', current_date + 40);
   perform me.ok((select level from public.dunning_cases where invoice_id = v_inv) = 3 and public.invoice_amount_due(v_inv) = 150, 'final notice adds the level-3 fee');
   r := public.dunning_run('00000000-0000-0000-0000-000000000001', current_date + 50);
   perform me.ok((select status from public.dunning_cases where invoice_id = v_inv) = 'collection', 'then flagged for collection (no external call)');

@@ -344,7 +344,7 @@ export async function sendFormReminders(formId: string | null): Promise<FormsRes
       if (error) logError("forms.reminder.notify", error);
       if (g.email) {
         const html = `<p>${escapeHtml(body)}</p><p><a href="${escapeHtml(link)}">${escapeHtml(t("forms.reminder.cta"))}</a></p>`;
-        const r = await sendEmail({ to: g.email, subject: t("forms.reminder.subject", { club: org.clubName }), html, fromName: org.senderName ?? org.clubName });
+        const r = await sendEmail({ orgId: me.orgId, to: g.email, subject: t("forms.reminder.subject", { club: org.clubName }), html, fromName: org.senderName ?? org.clubName });
         if (!r.ok) logError("forms.reminder.email", r.error ?? "send failed");
       }
     }

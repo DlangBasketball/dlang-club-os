@@ -1,5 +1,6 @@
 import "server-only";
 import { orgCanWrite } from "@/lib/platform/org-entitlements";
+import { demoOrgIds } from "@/lib/demo/guard";
 import { getOrgPaymentProfile, type OrgPaymentProfile } from "@/lib/payments/settings";
 import { invoiceOnlineAccount } from "@/lib/payments/invoice-settings";
 import { todayIn } from "@/lib/payments/plans";
@@ -199,7 +200,10 @@ export async function runOrgBilling(orgId: string, opts: { today?: string; gener
 /** Every club with plans / autopay (or one club for "run now"). */
 export async function runBillingCron(opts: { orgId?: string; today?: string } = {}): Promise<CronSummary> {
   const total: CronSummary = { orgs: 0, invoices: 0, reminders: 0, charges: 0, failed: 0, overdue: 0, expiring: 0, errors: 0 };
-  for (const orgId of await orgIds(opts.orgId)) {
+  // Demo sandbox clubs: no period invoices, reminders or card charges (N21).
+  // A failed lookup does not stop real clubs; the per-org guards (SQL, e-mail, Stripe) still hold.
+  const demo = await demoOrgIds().catch((e) => { logError("billing.cron.demo", e); return new Set<string>(); });
+  for (const orgId of (await orgIds(opts.orgId)).filter((id) => !demo.has(id))) {
     try {
       const s = await runOrgBilling(orgId, { today: opts.today });
       for (const k of Object.keys(total) as (keyof CronSummary)[]) total[k] += s[k];

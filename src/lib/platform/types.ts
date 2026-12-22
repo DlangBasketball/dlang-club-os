@@ -141,6 +141,8 @@ export type PlatformOrgRow = {
   suspended_reason: string | null;
   created_at: string;
   updated_at: string;
+  /** Demo sandbox club (N21, platform-managed). */
+  is_demo: boolean;
 };
 
 export type TenantOverviewRow = {

@@ -2,6 +2,10 @@
 
 Status: 12 Nov 2026. **Synthetic data only.** All people, families, addresses, phone numbers and emails in the demo are invented. Emails use the reserved `example.com` domain.
 
+## Demo sandbox clubs (N21, 22 Dec 2026)
+
+Four more fictional clubs for sales demos (basketball FR, football DE, volleyball IT, tennis EN) are flagged `organizations.is_demo`, can never send real e-mail or push or take real money, and are rebuilt every night. See `scripts/demo/README.md`. The DLang and FC Seeblick staging tenants below are not demo-flagged and are not reset.
+
 ## URLs
 
 | Front door | URL | Tenant shown before sign-in |

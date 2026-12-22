@@ -113,7 +113,8 @@
     "bounced": "Unzustellbar",
     "issued": "Ausgestellt",
     "written_off": "Abgeschrieben",
-    "pending_approval": "Wartet auf Freigabe"
+    "pending_approval": "Wartet auf Freigabe",
+    "suppressed": "Nicht gesendet (Demo)"
   },
   "roles": {
     "admin": "Administrator:in",
@@ -16418,6 +16419,26 @@
       "none": "nicht angegeben",
       "cta": "Anfragen öffnen",
       "footer": "An die Vertriebsadresse der Plattform gesendet."
+    },
+    "demoAccess": {
+      "subject": "Ihr {platform}-Demozugang: {club}",
+      "greeting": "Guten Tag {name}",
+      "intro": "Vielen Dank für Ihr Interesse an {platform}. Sie können einen Demoverein mit erfundenen Daten ausprobieren: {club}.",
+      "link": "Demo öffnen: {url}",
+      "login": "Anmelde-E-Mail: {email}",
+      "loginMissing": "Anmelde-E-Mail: [wird ergänzt]",
+      "password": "Passwort: [wird ergänzt]",
+      "reset": "Die Demo wird jede Nacht zurückgesetzt, probieren Sie also alles aus. Sie versendet keine E-Mails und nimmt keine echten Zahlungen an.",
+      "signoff": "Freundliche Grüsse",
+      "ui": {
+        "open": "Demozugang senden",
+        "language": "Sprache",
+        "draft": "E-Mail-Entwurf",
+        "copy": "Text kopieren",
+        "copied": "Kopiert",
+        "note": "Nur ein Entwurf: Es wird nichts gesendet. Kopieren Sie ihn in Ihre eigene E-Mail und ergänzen Sie das Passwort aus der Liste der Demozugänge.",
+        "subject": "Betreff"
+      }
     }
   },
   "authFlows": {

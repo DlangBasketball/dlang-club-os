@@ -113,7 +113,8 @@
     "bounced": "Non recapitato",
     "issued": "Emessa",
     "written_off": "Stralciata",
-    "pending_approval": "In attesa di approvazione"
+    "pending_approval": "In attesa di approvazione",
+    "suppressed": "Non inviato (demo)"
   },
   "roles": {
     "admin": "Amministratore",
@@ -16418,6 +16419,26 @@
       "none": "non indicato",
       "cta": "Apri le richieste",
       "footer": "Inviato all'indirizzo commerciale della piattaforma."
+    },
+    "demoAccess": {
+      "subject": "Il tuo accesso demo a {platform}: {club}",
+      "greeting": "Buongiorno {name},",
+      "intro": "Grazie per l'interesse per {platform}. Può esplorare un club dimostrativo con dati inventati: {club}.",
+      "link": "Apri la demo: {url}",
+      "login": "E-mail di accesso: {email}",
+      "loginMissing": "E-mail di accesso: [da completare]",
+      "password": "Password: [da completare]",
+      "reset": "La demo viene ripristinata ogni notte, quindi può provare tutto. Non invia e-mail e non incassa pagamenti reali.",
+      "signoff": "Cordiali saluti,",
+      "ui": {
+        "open": "Invia accesso demo",
+        "language": "Lingua",
+        "draft": "Bozza dell'e-mail",
+        "copy": "Copia testo",
+        "copied": "Copiato",
+        "note": "Solo una bozza: non viene inviato nulla. Copiala nella tua e-mail e aggiungi la password dall'elenco degli accessi demo.",
+        "subject": "Oggetto"
+      }
     }
   },
   "authFlows": {

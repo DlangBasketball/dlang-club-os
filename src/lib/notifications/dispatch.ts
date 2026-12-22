@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email/resend";
+import { sendEmail, emailLogStatus, emailLogError } from "@/lib/email/resend";
 import { getOrgEmailContext } from "@/lib/email/org-context";
 import { render, ENUM_FOR, type NotifType, type NotifVars } from "./templates";
 import { pushOnly } from "@/lib/family/notify";
@@ -69,12 +69,12 @@ export async function dispatchNotification(opts: {
     const logId = (logRow as { id: string } | null)?.id ?? null;
     result.emailLogId = logId;
 
-    const sent = await sendEmail({ to: opts.toEmail, subject: r.subject, html: r.html, fromName: org.senderName ?? clubName });
+    const sent = await sendEmail({ orgId: opts.orgId, to: opts.toEmail, subject: r.subject, html: r.html, fromName: org.senderName ?? clubName });
     result.emailOk = sent.ok;
     if (logId) {
       await admin
         .from("email_logs")
-        .update({ status: sent.ok ? "sent" : "failed", attempts: 1, error: sent.ok ? null : sent.error ?? "unknown", sent_at: sent.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+        .update({ status: emailLogStatus(sent), attempts: 1, error: emailLogError(sent), sent_at: sent.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
         .eq("id", logId);
     }
   }
@@ -84,15 +84,15 @@ export async function dispatchNotification(opts: {
 /** Re-send a previously failed email and bump its attempt count. */
 export async function retryEmailLog(logId: string): Promise<{ ok: boolean; error?: string }> {
   const admin = createAdminClient();
-  const { data } = await admin.from("email_logs").select("id,to_email,subject,html,attempts,status").eq("id", logId).maybeSingle();
-  const log = data as { id: string; to_email: string; subject: string | null; html: string | null; attempts: number; status: string } | null;
+  const { data } = await admin.from("email_logs").select("id,org_id,to_email,subject,html,attempts,status").eq("id", logId).maybeSingle();
+  const log = data as { id: string; org_id: string; to_email: string; subject: string | null; html: string | null; attempts: number; status: string } | null;
   if (!log) return { ok: false, error: "Log not found" };
   if (!log.html || !log.subject) return { ok: false, error: "Nothing to resend (no stored body)" };
 
-  const sent = await sendEmail({ to: log.to_email, subject: log.subject, html: log.html });
+  const sent = await sendEmail({ orgId: log.org_id, to: log.to_email, subject: log.subject, html: log.html });
   await admin
     .from("email_logs")
-    .update({ status: sent.ok ? "sent" : "failed", attempts: (log.attempts ?? 0) + 1, error: sent.ok ? null : sent.error ?? "unknown", sent_at: sent.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+    .update({ status: emailLogStatus(sent), attempts: (log.attempts ?? 0) + 1, error: emailLogError(sent), sent_at: sent.ok ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
     .eq("id", logId);
   return { ok: sent.ok, error: sent.ok ? undefined : sent.error };
 }

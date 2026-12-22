@@ -218,7 +218,7 @@ describe("Resend helpers (safe test mode)", () => {
       return new Response(JSON.stringify({ id: "re_abc" }), { status: 200 });
     });
     vi.stubGlobal("fetch", fetchMock);
-    const r = await sendEmail({ to: "real.person@example.test", subject: "s", html: "<p>h</p>", tags: [{ name: "org", value: "org-a" }] });
+    const r = await sendEmail({ orgId: null, to: "real.person@example.test", subject: "s", html: "<p>h</p>", tags: [{ name: "org", value: "org-a" }] });
     expect(r).toEqual({ ok: true, id: "re_abc" });
     expect(fetchMock).toHaveBeenCalledOnce();
   });
