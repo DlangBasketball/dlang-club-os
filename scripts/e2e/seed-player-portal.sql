@@ -23,14 +23,14 @@
 
 \set ON_ERROR_STOP on
 -- ---------------------------------------------------------------------------
--- Production guard (security review round 2, S2): this file writes to the
+-- Production guard (security review rounds 2-3, S2): this file writes to the
 -- DLang org id, so it refuses to run unless
 --   1. psql was given -v local_ok=1 (the .mjs driver passes it), AND
---   2. the server is local: inet_server_addr() is null (unix socket) or
---      loopback, or the docker bridge of the local Supabase stack (server in
---      172.16.0.0/12 reached from its x.x.0.1 gateway) AND the database holds
---      the synthetic local-stack marker user admin@dlang.test.
--- A hosted database fails 2 even with local_ok set.
+--   2. the connection is local to the database server: inet_server_addr() is
+--      null (unix socket) or loopback. The driver runs psql INSIDE the local
+--      Supabase db container (docker exec ... psql, unix socket), so this
+--      holds locally; a TCP connection from outside (the 54322 port, a hosted
+--      project, a pooler) is refused even with local_ok set.
 -- ---------------------------------------------------------------------------
 \if :{?local_ok}
 \else
@@ -38,19 +38,14 @@
 \endif
 select set_config('seed.local_ok', :'local_ok', false);
 do $guard$
-declare s inet := inet_server_addr(); c inet := inet_client_addr();
+declare s inet := inet_server_addr();
 begin
   if current_setting('seed.local_ok', true) is distinct from '1' then
     raise exception 'seed-player-portal.sql refused: pass -v local_ok=1 (local stack only)';
   end if;
-  if s is null or host(s)::inet <<= '127.0.0.0/8'::inet or host(s)::inet = '::1'::inet then return; end if;
-  if host(s)::inet <<= '172.16.0.0/12'::inet and c is not null
-     and host(c)::inet = (host(set_masklen(s, 16)::cidr)::inet + 1)
-     and to_regclass('auth.users') is not null
-     and exists (select 1 from auth.users where email = 'admin@dlang.test') then
-    return;
+  if s is not null and not (host(s)::inet <<= '127.0.0.0/8'::inet or host(s)::inet = '::1'::inet) then
+    raise exception 'seed-player-portal.sql refused: % is not a local connection (run it through the .mjs driver: docker exec ... psql)', host(s);
   end if;
-  raise exception 'seed-player-portal.sql refused: % is not a local server', host(s);
 end $guard$;
 
 \if :{?mode}
@@ -128,6 +123,17 @@ delete from public.athlete_medical where athlete_id in (select id from qa_ath);
 -- Managed (device) logins created by pairing one of our athletes: the profile
 -- goes here, the auth user is deleted by the .mjs driver (it lists them first).
 update public.athletes set player_profile_id = null where id in (select id from qa_ath);
+-- A paused account cannot be deleted (20250420109880): the local seed lifts
+-- the pause of its own synthetic athletes first (sanctioned-restore flag).
+do $undo$
+declare r record;
+begin
+  for r in select pa.athlete_id from public.player_accounts pa where pa.athlete_id in (select id from qa_ath) and pa.status = 'revoked' loop
+    perform set_config('app.player_restore_ok', r.athlete_id::text, true);
+    update public.player_accounts set status = 'pending' where athlete_id = r.athlete_id;
+  end loop;
+  perform set_config('app.player_restore_ok', '', true);
+end $undo$;
 delete from public.player_accounts where athlete_id in (select id from qa_ath);
 -- Athletes and the family are kept (archived) rather than deleted: consent
 -- acceptances are immutable by design (trg_consent_immutable), and pairing /

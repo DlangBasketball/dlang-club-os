@@ -43,3 +43,52 @@ Branch `wave2/pp-sec2` (based on 262f1af). The full description is in `WAVE2-pla
 - **Removed revoker:** if the guardian who paused the account is removed from the family, the account stays paused. Nobody can lift it in the app. Resolving it (for example after a court order) needs a platform-level process.
 - **Residual risk:** an admin can still create a duplicate athlete record for the same child and set up a new login. The safeguard notice goes to every guardian, including the one who paused, with a pause link, and the action is audit-logged. The database cannot prevent this case.
 - **Seed guard:** the local docker stack shows server address `172.18.x.x`, so a loopback-only check would refuse it. The guard also accepts the docker bridge when the synthetic `admin@dlang.test` marker user exists.
+
+## Round 3 (migration `20250420109880_player_revoke_protection_2.sql`)
+The round-3 review was NO-GO. Its PoCs were `r2/q5` and `r2/q6`. On 109870:
+- q5 re-activated a paused login through a copy of the child: new family, fake backdated "guardian" (the finance user), link the login to the copy, assisted approve. Only the fake guardian was notified.
+- q6 let the service role delete a paused account.
+
+On 109880:
+- q5 stops at "link P1 to the copy: `RESTORE_REQUIRED`".
+- q6 delete gets `RESTORE_REQUIRED`; the account stays revoked.
+
+Both are now tests R6/R7 in `tests/db/player_revoke_protection.sql` (134 assertions). They fail on 109870 and pass on 109880.
+
+### Changes
+- **(a) Carry-forward per login.** `player_accounts.revoked_profile_id` records the paused login at revoke time. It survives an unlink, is immutable while the account is revoked, and is cleared on restore. Backfill: the attached login, else the last unlink audit.
+  - `player_accounts_sync` is the trigger every link path goes through (admin link, invitation, self-join, pairing). It refuses (`RESTORE_REQUIRED`) to link a login that a guardian or the contact link paused on another athlete. The assisted approve re-checks this.
+  - Re-linking the same athlete still carries the revoke forward.
+  - Pairing and invites are refused when they redeem or accept, through the same trigger. They are not refused when created.
+- **(b) 24-hour rule.** API inserts into `family_members` (authenticated / anon) get `created_at = now()`. A `family_id` change resets it for any role.
+- **(c)** `GUARDIAN_IS_STAFF`: staff of the club (admin / finance / coach) are never the confirming guardian. A real parent who is also staff approves in their own parent app.
+- **(d)** `DUPLICATE_OF_PAUSED`: the assisted approve refuses when another athlete of the club with the same normalised name and date of birth has a protective revoke. The admin panel flags it and hides the form.
+- **S1.**
+  - A BEFORE DELETE guard refuses to delete a protective revoke (any role), except in the cascade when the athlete or the club is deleted.
+  - TRUNCATE is revoked on the player tables from authenticated, anon and service_role.
+- **S2, seed.**
+  - The docker-bridge and `admin@dlang.test` branch is removed. The guard now needs `-v local_ok=1` AND a unix-socket or loopback connection.
+  - `seed-player-portal.mjs` runs psql through `docker exec <supabase_db_*> psql` (unix socket).
+  - Shown:
+    - TCP 54322 with `local_ok=1`: refused ("172.18.0.5 is not a local connection");
+    - docker exec without `local_ok`: refused;
+    - docker exec with `local_ok=1`: passes.
+  - The seed's undo now lifts the pause of its own synthetic accounts before deleting them, using the sanctioned flag.
+- i18n: `GUARDIAN_IS_STAFF`, `DUPLICATE_OF_PAUSED` and `playerAccess.admin.duplicateOfPaused` in all 5 catalogs.
+
+### Tests
+- Full DB suite (zzS2): 98 suites, 7908 assertions, 133 migrations, green.
+- tsc and lint are clean. vitest: 2123 passed. i18n strict: 0/0.
+- 109880 is idempotent (applied twice).
+- Rollback (`rollback/20250420109880_player_revoke_protection_2_rollback.sql`, `psql -1`) followed by re-apply: green.
+- 109880 was applied to the shared stack 54322 in one transaction.
+
+### Accepted residual risk (documented, founder decision)
+A malicious club admin can still fabricate a whole fake family with a **new** login and a new child record whose name or date of birth differs. The database cannot tell that from a real new family. The mitigations are:
+- the audit log (every link, membership, assisted approval);
+- the safeguard notice, which goes to every guardian of the athlete record concerned.
+
+A session with direct SQL access to the database (not the API) can set the transaction flags. That is outside the API threat model.
+
+### Production
+Apply 109870 and 109880 in order, in the same release as the app.

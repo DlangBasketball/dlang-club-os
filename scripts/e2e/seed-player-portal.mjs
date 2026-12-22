@@ -16,7 +16,8 @@
  *    the seeded athletes, and on `undo` the qa.pp.* users too.
  *
  * The service-role key is read from .env.local (or SUPABASE_SERVICE_ROLE_KEY)
- * and never printed. Refuses to run against anything but localhost.
+ * and never printed. Refuses to run against anything but localhost; psql runs
+ * inside the local db container (docker exec), as the SQL guard requires.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -50,8 +51,17 @@ export const QA_USERS = [
   "qa.pp.adult@example.test",
 ];
 
-const psql = (args) => execFileSync("psql", ["-X", "-q", "-h", PG.host, "-p", PG.port, "-U", "postgres", "-d", PG.db, ...args],
-  { stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, PGPASSWORD: process.env.PGPASSWORD ?? "postgres" } }).toString();
+// psql runs INSIDE the local Supabase db container (unix socket), so the
+// seed's guard (loopback / socket only) holds; it refuses any TCP connection
+// from outside, including the published 54322 port.
+const CONTAINER = process.env.SEED_DB_CONTAINER ?? execFileSync("docker", ["ps", "--filter", `publish=${PG.port}`, "--format", "{{.Names}}"])
+  .toString().trim().split("\n")[0];
+if (!CONTAINER || !/^supabase_db_[A-Za-z0-9_-]+$/.test(CONTAINER)) {
+  console.error("seed-player-portal: local Supabase db container not found (docker ps --filter publish=" + PG.port + ")");
+  process.exit(2);
+}
+const psql = (args, input) => execFileSync("docker", ["exec", "-i", CONTAINER, "psql", "-X", "-q", "-U", "postgres", "-d", PG.db, ...args],
+  { input, stdio: ["pipe", "pipe", "inherit"] }).toString();
 const sql = (q) => psql(["-At", "-c", q]).trim();
 
 async function ensureUser(email) {
@@ -77,7 +87,8 @@ const managed = sql(`select distinct u.id from auth.users u
       or u.raw_user_meta_data->>'full_name' in ('Zoe Q', 'Lina Q', 'Tom Q', 'Max Q'))`).split("\n").filter(Boolean);
 
 if (MODE === "seed") for (const e of QA_USERS) await ensureUser(e);
-process.stdout.write(psql(["-v", "local_ok=1", "-v", `mode=${MODE}`, "-v", `requests=${process.env.SEED_REQUESTS ?? "both"}`, "-f", path.join(ROOT, "scripts/e2e/seed-player-portal.sql")]));
+process.stdout.write(psql(["-v", "local_ok=1", "-v", `mode=${MODE}`, "-v", `requests=${process.env.SEED_REQUESTS ?? "both"}`, "-f", "-"],
+  fs.readFileSync(path.join(ROOT, "scripts/e2e/seed-player-portal.sql"))));
 for (const id of managed) await deleteUser(id);
 if (MODE === "undo") {
   for (const e of QA_USERS) {

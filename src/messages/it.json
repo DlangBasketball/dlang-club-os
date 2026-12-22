@@ -17072,7 +17072,8 @@
         "open": "Apri"
       },
       "restoreRevokerLeft": "Il genitore che ha disattivato questo account non è più collegato a questa famiglia. L'account resta disattivato: non può essere riattivato dall'app. Contatta il team della piattaforma se la situazione va risolta.",
-      "guardianTooNew": "Un genitore aggiunto nelle ultime 24 ore non può ancora essere indicato."
+      "guardianTooNew": "Un genitore aggiunto nelle ultime 24 ore non può ancora essere indicato.",
+      "duplicateOfPaused": "Un'altra scheda di questo bambino, o questo accesso, ha un account giocatore sospeso da un genitore. La segreteria non può approvarlo qui."
     }
   },
   "playerPortal": {
@@ -17324,7 +17325,9 @@
       "RESTORE_REQUIRED": "Questo account è disattivato. Riattivalo prima con la conferma di un genitore o tutore.",
       "DATE_IN_FUTURE": "La data non può essere nel futuro.",
       "NO_LOGIN": "Questo giocatore non ha ancora un accesso. Creane prima uno.",
-      "GUARDIAN_TOO_NEW": "Questo genitore si è unito alla famiglia meno di 24 ore fa. Riprova quando saranno trascorse 24 ore."
+      "GUARDIAN_TOO_NEW": "Questo genitore si è unito alla famiglia meno di 24 ore fa. Riprova quando saranno trascorse 24 ore.",
+      "GUARDIAN_IS_STAFF": "Un membro dello staff del club non può essere indicato come genitore che conferma. Un genitore che fa anche parte dello staff approva nella propria app genitori.",
+      "DUPLICATE_OF_PAUSED": "Un'altra scheda di questo bambino (stesso nome e data di nascita) ha un account giocatore sospeso da un genitore. Risolvi prima quella situazione."
     }
   }
 }

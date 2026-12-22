@@ -575,3 +575,111 @@ begin
                 'X: an org-B admin reads no org-A account');
 end $$;
 rollback;
+
+-- ===========================================================================
+-- Round 3 (migration 20250420109880). R6/R7 are the PoCs r2/q5 and r2/q6:
+-- both ended with the account active / deleted on 20250420109870.
+-- ===========================================================================
+
+-- R6. PoC r2/q5: paused login re-activated through a copy of the child.
+begin;
+do $$
+declare r text; v_dup uuid := '00000000-0000-0000-0000-0000000dd002';
+begin
+  perform pp.active_then_g2_revokes();
+  r := pp.run(pp.get('ADMIN'), format('insert into public.family_members (family_id, profile_id, relation, created_at) values (''00000000-0000-0000-0000-000000000061'', %L, ''guardian'', now() - interval ''3 days'') returning created_at::text', pp.get('OP')));
+  perform pp.ok(r like 'OK:%' and substr(r, 4)::timestamptz > now() - interval '1 minute',
+                'R6 (b): an API insert cannot backdate a membership (created_at forced to now)');
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('insert into public.families (id, org_id, name) values (''00000000-0000-0000-0000-0000000dd001'', %L, ''Dup family'') returning id::text', pp.get('ORGA'))) like 'OK:%',
+                'R6 setup: the admin creates a second family');
+  r := pp.run(pp.get('ADMIN'), format('insert into public.family_members (family_id, profile_id, relation, created_at) values (''00000000-0000-0000-0000-0000000dd001'', %L, ''guardian'', now() - interval ''3 days'') returning created_at::text', pp.get('FIN')));
+  perform pp.ok(r like 'OK:%' and substr(r, 4)::timestamptz > now() - interval '1 minute', 'R6 (b): the fake guardian is not backdated either');
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('insert into public.athletes (id, org_id, family_id, first_name, last_name, dob) select %L, org_id, ''00000000-0000-0000-0000-0000000dd001'', first_name, last_name, dob from public.athletes where id = %L returning id::text', v_dup, pp.get('MATEO'))) like 'OK:%',
+                'R6 setup: the admin copies the child into it');
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.athlete_player_unlink(%L)::text', pp.get('MATEO'))) like 'OK:%', 'R6 setup: unlink the original');
+  perform pp.ok((select revoked_profile_id = pp.get('P1') and profile_id is null from public.player_accounts where athlete_id = pp.get('MATEO')),
+                'R6 (a): the paused login is remembered after the unlink');
+  perform pp.ok(pp.run(pp.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', v_dup, pp.get('P1'))) like 'ERR:%RESTORE_REQUIRED%',
+                'R6 (a): the paused login cannot be linked to the copy');
+  perform pp.ok(pp.run(null, format('select public.ta_link_player(%L, %L, %L)::text', v_dup, pp.get('P1'), pp.get('ORGA')), 'svc') like 'ERR:%RESTORE_REQUIRED%',
+                'R6 (a): nor through any other link path');
+  perform pp.ok(pp.run(pp.get('ADMIN'), pp.assist(v_dup, pp.get('FIN'))) like 'ERR:%',
+                'R6: the assisted approve on the copy fails');
+  perform pp.ok(pp.status(v_dup) is null and pp.run(pp.get('P1'), 'select public.current_player_athlete_id()::text') = 'OK:<null>',
+                'R6: FINAL the login is not a player anywhere');
+  -- The original can still be re-linked (carry-forward on the same athlete).
+  r := pp.run(pp.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', pp.get('MATEO'), pp.get('P1')));
+  perform pp.ok(r like 'OK:%' and (select status = 'revoked' and profile_id = pp.get('P1') from public.player_accounts where athlete_id = pp.get('MATEO')),
+                'R6: re-linking the original keeps the revoke');
+end $$;
+rollback;
+
+-- R6 (c)/(d): staff named as guardian; a copy of a paused child with a new login.
+begin;
+do $$
+declare v_dup uuid := '00000000-0000-0000-0000-0000000dd012'; v jsonb; r text;
+begin
+  insert into public.family_members (family_id, profile_id, relation, is_primary, created_at)
+  values ('00000000-0000-0000-0000-000000000061', pp.get('FIN'), 'guardian', false, now() - interval '3 days');
+  perform pp.ok(pp.run(pp.get('ADMIN'), pp.assist(pp.get('MATEO'), pp.get('FIN'))) like 'ERR:%GUARDIAN_IS_STAFF%',
+                'R6 (c): a staff member (finance) cannot be named as the confirming guardian');
+  v := pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_admin_view(%L)::text', pp.get('MATEO'))));
+  perform pp.ok(v->'guardians' @> jsonb_build_array(jsonb_build_object('profile_id', pp.get('FIN'), 'is_staff', true, 'can_confirm', false)),
+                'R6 (c): admin view: staff guardian not selectable');
+  -- (d) Mateo paused by guardian 2; a copy in another family with a fresh login.
+  perform pp.active_then_g2_revokes();
+  insert into public.families (id, org_id, name) values ('00000000-0000-0000-0000-0000000dd011', pp.get('ORGA'), 'Dup family 2');
+  insert into public.family_members (family_id, profile_id, relation, is_primary, created_at)
+  values ('00000000-0000-0000-0000-0000000dd011', pp.get('OP'), 'guardian', true, now() - interval '3 days');
+  insert into public.athletes (id, org_id, family_id, first_name, last_name, dob)
+  select v_dup, org_id, '00000000-0000-0000-0000-0000000dd011', ' ' || upper(first_name), last_name || '  ', dob from public.athletes where id = pp.get('MATEO');
+  r := pp.run(pp.get('ADMIN'), format('select public.athlete_player_link(%L, %L)::text', v_dup, pp.get('P3')));
+  perform pp.ok(r like 'OK:%' and pp.status(v_dup) = 'pending', 'R6 (d) setup: a new login on the copy is pending');
+  perform pp.ok(pp.run(pp.get('ADMIN'), pp.assist(v_dup, pp.get('OP'))) like 'ERR:%DUPLICATE_OF_PAUSED%',
+                'R6 (d): the copy of a paused child (same normalised name + DOB) cannot be approved by the office');
+  perform pp.ok((pp.j(pp.run(pp.get('ADMIN'), format('select public.player_account_admin_view(%L)::text', v_dup)))->>'duplicate_of_paused')::boolean,
+                'R6 (d): admin view flags the copy');
+  perform pp.ok(pp.status(v_dup) = 'pending', 'R6 (d): still pending');
+end $$;
+rollback;
+
+-- R6 (b): moving a membership to another family is a new membership.
+begin;
+do $$
+begin
+  update public.family_members set family_id = '00000000-0000-0000-0000-000000000062'
+   where family_id = '00000000-0000-0000-0000-000000000061' and profile_id = pp.get('G2');
+  perform pp.ok((select created_at > now() - interval '1 minute' from public.family_members
+                  where family_id = '00000000-0000-0000-0000-000000000062' and profile_id = pp.get('G2')),
+                'R6 (b): a family_id change resets created_at (any role)');
+  perform pp.ok(pp.run(pp.get('ADMIN'), pp.assist(pp.get('LUCAS'), pp.get('G2'))) like 'ERR:%',
+                'R6 (b): the moved guardian cannot be named at once');
+end $$;
+rollback;
+
+-- R7. PoC r2/q6: no delete / truncate of a protective revoke.
+begin;
+do $$
+begin
+  perform pp.active_then_g2_revokes();
+  perform pp.ok(pp.run(null, format('with u as (delete from public.player_accounts where athlete_id = %L returning 1) select count(*)::text from u', pp.get('MATEO')), 'svc') like 'ERR:%RESTORE_REQUIRED%',
+                'R7: the service role cannot delete a paused account');
+  perform pp.ok(pp.status(pp.get('MATEO')) = 'revoked', 'R7: FINAL still revoked');
+  perform pp.ok(pp.run(null, 'truncate public.player_accounts', 'svc') like 'ERR:%'
+                and pp.run(pp.get('ADMIN'), 'truncate public.player_accounts') like 'ERR:%'
+                and pp.run(null, 'truncate public.player_account_assisted_consents', 'svc') like 'ERR:%',
+                'R7: no TRUNCATE of the player tables from the API roles');
+end $$;
+rollback;
+
+begin;
+do $$
+begin
+  -- The cascade of deleting the athlete still removes it.
+  perform public.ta_link_player(pp.get('A14'), pp.get('P14'), pp.get('ORGA'));
+  perform pp.ok(pp.j(pp.run(pp.get('CARLA'), format('select public.player_account_revoke(%L, ''no'')::text', pp.get('A14'))))->>'status' = 'revoked',
+                'R7 setup: Carla pauses Noa');
+  delete from public.athletes where id = pp.get('A14');
+  perform pp.ok(pp.status(pp.get('A14')) is null, 'R7: deleting the athlete cascades');
+end $$;
+rollback;

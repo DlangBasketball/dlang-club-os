@@ -17072,7 +17072,8 @@
         "open": "Abrir"
       },
       "restoreRevokerLeft": "El tutor que desactivó esta cuenta ya no está vinculado a esta familia. La cuenta sigue desactivada: no se puede reactivar desde la aplicación. Contacta con el equipo de la plataforma si hay que resolverlo.",
-      "guardianTooNew": "Un tutor añadido en las últimas 24 horas todavía no puede ser indicado."
+      "guardianTooNew": "Un tutor añadido en las últimas 24 horas todavía no puede ser indicado.",
+      "duplicateOfPaused": "Otra ficha de este niño, o este acceso, tiene una cuenta de jugador pausada por un tutor. La oficina no puede aprobarla aquí."
     }
   },
   "playerPortal": {
@@ -17324,7 +17325,9 @@
       "RESTORE_REQUIRED": "Esta cuenta está desactivada. Reactívala primero con la confirmación de un tutor.",
       "DATE_IN_FUTURE": "La fecha no puede ser futura.",
       "NO_LOGIN": "Este jugador aún no tiene acceso. Crea uno primero.",
-      "GUARDIAN_TOO_NEW": "Este tutor se unió a la familia hace menos de 24 horas. Inténtalo de nuevo cuando hayan pasado 24 horas."
+      "GUARDIAN_TOO_NEW": "Este tutor se unió a la familia hace menos de 24 horas. Inténtalo de nuevo cuando hayan pasado 24 horas.",
+      "GUARDIAN_IS_STAFF": "Un miembro del personal del club no puede ser indicado como el tutor que confirma. Un tutor que también es personal aprueba en su propia aplicación de padres.",
+      "DUPLICATE_OF_PAUSED": "Otra ficha de este niño (mismo nombre y fecha de nacimiento) tiene una cuenta de jugador pausada por un tutor. Resuélvelo primero."
     }
   }
 }

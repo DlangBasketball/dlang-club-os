@@ -146,6 +146,8 @@ describe("noticeAccountAssisted (all or nothing)", () => {
 describe("N1 / N2", () => {
   it("maps GUARDIAN_TOO_NEW", () => {
     expect(playerErrorCode("ERROR: GUARDIAN_TOO_NEW")).toBe("GUARDIAN_TOO_NEW");
+    expect(playerErrorCode("ERROR: GUARDIAN_IS_STAFF")).toBe("GUARDIAN_IS_STAFF");
+    expect(playerErrorCode("ERROR: DUPLICATE_OF_PAUSED")).toBe("DUPLICATE_OF_PAUSED");
     expect(playerErrorCode("ERROR: GUARDIAN_MISMATCH")).toBe("GUARDIAN_MISMATCH");
   });
   it("a pending or paused player account is not a bookable Myself", () => {

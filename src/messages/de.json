@@ -17072,7 +17072,8 @@
         "open": "Öffnen"
       },
       "restoreRevokerLeft": "Die erziehungsberechtigte Person, die dieses Konto deaktiviert hat, ist nicht mehr mit dieser Familie verknüpft. Das Konto bleibt deaktiviert und kann nicht in der App wieder aktiviert werden. Wenden Sie sich an das Plattform-Team, falls dies geklärt werden muss.",
-      "guardianTooNew": "Eine in den letzten 24 Stunden hinzugefügte erziehungsberechtigte Person kann noch nicht angegeben werden."
+      "guardianTooNew": "Eine in den letzten 24 Stunden hinzugefügte erziehungsberechtigte Person kann noch nicht angegeben werden.",
+      "duplicateOfPaused": "Ein anderer Eintrag dieses Kindes oder dieses Login hat ein von einer erziehungsberechtigten Person pausiertes Spielerkonto. Das Sekretariat kann es hier nicht bestätigen."
     }
   },
   "playerPortal": {
@@ -17324,7 +17325,9 @@
       "RESTORE_REQUIRED": "Dieses Konto ist deaktiviert. Reaktivieren Sie es zuerst mit der Bestätigung einer erziehungsberechtigten Person.",
       "DATE_IN_FUTURE": "Das Datum darf nicht in der Zukunft liegen.",
       "NO_LOGIN": "Dieser Spieler hat noch keinen Zugang. Richten Sie zuerst einen ein.",
-      "GUARDIAN_TOO_NEW": "Diese erziehungsberechtigte Person ist der Familie vor weniger als 24 Stunden beigetreten. Versuchen Sie es nach Ablauf von 24 Stunden erneut."
+      "GUARDIAN_TOO_NEW": "Diese erziehungsberechtigte Person ist der Familie vor weniger als 24 Stunden beigetreten. Versuchen Sie es nach Ablauf von 24 Stunden erneut.",
+      "GUARDIAN_IS_STAFF": "Ein Mitglied des Vereinspersonals kann nicht als bestätigende erziehungsberechtigte Person angegeben werden. Wer auch zum Personal gehört, bestätigt in der eigenen Eltern-App.",
+      "DUPLICATE_OF_PAUSED": "Ein anderer Eintrag dieses Kindes (gleicher Name und gleiches Geburtsdatum) hat ein von einer erziehungsberechtigten Person pausiertes Spielerkonto. Klären Sie das zuerst."
     }
   }
 }

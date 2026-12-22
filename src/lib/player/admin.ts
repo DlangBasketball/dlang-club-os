@@ -27,6 +27,8 @@ export type AdminGuardianOption = {
   isRevoker: boolean;
   /** Joined the family less than 24 hours ago: cannot be named yet (migration 20250420109870). */
   tooNew: boolean;
+  /** Staff of the club: never selectable (migration 20250420109880). */
+  isStaff: boolean;
 };
 
 export type AdminPlayerAccountView = {
@@ -53,6 +55,8 @@ export type AdminPlayerAccountView = {
   revokedByName: string | null;
   /** False when the guardian (or contact address) that paused the account is no longer in the family: nobody can be named. */
   revokerInFamily: boolean;
+  /** Another record of this child, or this login, is paused by a guardian: the office cannot approve. */
+  duplicateOfPaused: boolean;
   restoreNeedsForm: boolean;
   guardians: AdminGuardianOption[];
   lastAssisted: {
@@ -88,7 +92,7 @@ export function adminPanelActions(v: AdminPlayerAccountView): { setup: boolean; 
   if (!v.featureOn) return { setup: false, assist: false, assistKind: null };
   const setup = v.status === "none";
   const waiting = v.hasLogin && (v.status === "pending" || v.unconfirmed || v.status === "revoked");
-  const assist = waiting && !v.guardianOnly && v.guardians.some((g) => g.canConfirm);
+  const assist = waiting && !v.guardianOnly && !v.duplicateOfPaused && v.guardians.some((g) => g.canConfirm);
   return { setup, assist, assistKind: assist ? (v.status === "revoked" ? "restore" : "approve") : null };
 }
 
@@ -156,6 +160,7 @@ export function mapAdminView(j: J): AdminPlayerAccountView {
     revokedBy: rb === "guardian" || rb === "staff" || rb === "family_contact" || rb === "system" ? rb : null,
     revokedByName: str(j.revoked_by_name),
     revokerInFamily: j.revoker_in_family === undefined || j.revoker_in_family === null ? true : bool(j.revoker_in_family),
+    duplicateOfPaused: bool(j.duplicate_of_paused),
     restoreNeedsForm: bool(j.restore_needs_form),
     guardians: (Array.isArray(j.guardians) ? (j.guardians as J[]) : []).map((g) => ({
       profileId: String(g.profile_id ?? ""),
@@ -163,6 +168,7 @@ export function mapAdminView(j: J): AdminPlayerAccountView {
       canConfirm: bool(g.can_confirm),
       isRevoker: bool(g.is_revoker),
       tooNew: bool(g.too_new),
+      isStaff: bool(g.is_staff),
     })).filter((g) => g.profileId),
     lastAssisted: last ? {
       kind: last.kind === "restore" ? "restore" : "approve",

@@ -17072,7 +17072,8 @@
         "open": "Ouvrir"
       },
       "restoreRevokerLeft": "Le responsable qui a désactivé ce compte n'est plus lié à cette famille. Le compte reste désactivé : il ne peut pas être réactivé depuis l'application. Contactez l'équipe de la plateforme s'il faut résoudre la situation.",
-      "guardianTooNew": "Un responsable ajouté depuis moins de 24 heures ne peut pas encore être désigné."
+      "guardianTooNew": "Un responsable ajouté depuis moins de 24 heures ne peut pas encore être désigné.",
+      "duplicateOfPaused": "Une autre fiche de cet enfant, ou cet identifiant, a un compte joueur désactivé par un responsable. Le secrétariat ne peut pas l'approuver ici."
     }
   },
   "playerPortal": {
@@ -17324,7 +17325,9 @@
       "RESTORE_REQUIRED": "Ce compte est désactivé. Réactivez-le d'abord avec la confirmation d'un responsable.",
       "DATE_IN_FUTURE": "La date ne peut pas être dans le futur.",
       "NO_LOGIN": "Ce joueur n'a pas encore d'accès. Créez-en un d'abord.",
-      "GUARDIAN_TOO_NEW": "Ce responsable a rejoint la famille il y a moins de 24 heures. Réessayez une fois ce délai passé."
+      "GUARDIAN_TOO_NEW": "Ce responsable a rejoint la famille il y a moins de 24 heures. Réessayez une fois ce délai passé.",
+      "GUARDIAN_IS_STAFF": "Un membre du personnel du club ne peut pas être désigné comme responsable qui confirme. Un responsable qui fait aussi partie du personnel approuve dans sa propre application parent.",
+      "DUPLICATE_OF_PAUSED": "Une autre fiche de cet enfant (même nom et même date de naissance) a un compte joueur désactivé par un responsable. Réglez d'abord cette situation."
     }
   }
 }

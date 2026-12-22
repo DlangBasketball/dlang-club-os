@@ -64,6 +64,10 @@ export const PLAYER_PORTAL_ERROR_CODES = [
   "GUARDIAN_MISMATCH",
   /** The named guardian joined the family less than 24 hours ago (migration 20250420109870). */
   "GUARDIAN_TOO_NEW",
+  /** The named guardian is staff of the club (migration 20250420109880). */
+  "GUARDIAN_IS_STAFF",
+  /** Another record of this child (same name + DOB) is paused by a guardian (migration 20250420109880). */
+  "DUPLICATE_OF_PAUSED",
   /** Restore after a guardian's revoke: only that guardian can be named. */
   "RESTORE_GUARDIAN_ONLY",
   /** The account is turned off: restore it (assisted form) before a new set-up. */
