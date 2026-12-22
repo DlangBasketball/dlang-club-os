@@ -23,7 +23,7 @@ export const getLegalTenant = cache(async (slug: string): Promise<LegalTenant | 
   if (!hasSupabaseEnv() || !/^[a-z0-9-]{1,64}$/.test(slug)) return null;
   const admin = createAdminClient();
 
-  const { data: org } = await admin.from("organizations").select("id,name,slug,country,plan,updated_at").eq("slug", slug).maybeSingle();
+  const { data: org } = await admin.from("organizations").select("id,name,slug,country,updated_at").eq("slug", slug).maybeSingle();
   if (!org) return null;
 
   const [{ data: settings }, { data: cs }, { data: subs }, ent, { data: addons }] = await Promise.all([

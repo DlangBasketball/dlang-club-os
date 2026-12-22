@@ -16390,5 +16390,24 @@
       "cta": "Ouvrir les demandes",
       "footer": "Envoyé à l'adresse commerciale de la plateforme."
     }
+  },
+  "saasBilling": {
+    "banner": {
+      "trial": "{count, plural, =0 {Votre essai gratuit se termine aujourd'hui.} one {Votre essai gratuit se termine dans # jour.} other {Votre essai gratuit se termine dans # jours.}} Choisissez une formule pour que tout continue de fonctionner.",
+      "trialNoDate": "Vous êtes en période d'essai gratuite. Choisissez une formule pour que tout continue de fonctionner.",
+      "pastDue": "Le dernier paiement de l'abonnement a échoué. Tout fonctionne jusqu'au {date} : veuillez mettre à jour votre moyen de paiement.",
+      "readOnlyPastDue": "Le paiement de l'abonnement est en retard, le club est donc en lecture seule : les données restent consultables et exportables, mais les nouvelles factures, les nouveaux événements et les nouvelles inscriptions sont suspendus. L'accès sera suspendu le {date}.",
+      "readOnly": "L'abonnement n'est pas actif, le club est donc en lecture seule : les données restent consultables et exportables, mais les nouvelles factures, les nouveaux événements et les nouvelles inscriptions sont suspendus.",
+      "suspended": "L'abonnement est suspendu car le paiement est en retard. Aucune donnée n'a été supprimée.",
+      "choosePlan": "Choisir une formule",
+      "manageBilling": "Gérer la facturation",
+      "staffReadOnly": "Le club est en lecture seule pour le moment : vous pouvez tout consulter, mais les nouvelles séances et inscriptions sont suspendues. Veuillez contacter l'administrateur du club."
+    },
+    "suspended": {
+      "title": "Abonnement suspendu",
+      "body": "Le paiement de l'abonnement est en retard, l'espace d'administration est donc suspendu. Rien n'a été supprimé : payez pour rétablir l'accès, ou exportez vos données ci-dessous. Les parents et les coachs gardent l'accès à leurs propres informations.",
+      "export": "Exporter : {what} (CSV)"
+    },
+    "readOnlyError": "Le club est en lecture seule : les nouvelles factures, les nouveaux événements et les nouvelles inscriptions sont suspendus jusqu'à ce que l'abonnement soit de nouveau actif."
   }
 }

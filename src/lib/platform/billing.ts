@@ -2,6 +2,13 @@ import "server-only";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLATFORM_NAME } from "./catalog";
+import {
+  envPriceId,
+  platformBillingEnabled,
+  platformBillingReady,
+  platformStripeSecretKey,
+  platformStripeWebhookSecret,
+} from "./billing-config";
 import { planItemOf, syncAddonItems } from "@/lib/upgrades/sync";
 import {
   asPlatform,
@@ -14,32 +21,37 @@ import {
 } from "./types";
 
 /**
- * Stripe BILLING for the SaaS itself (tenants paying for the product).
+ * Stripe BILLING for the SaaS itself (clubs paying for the product), on the
+ * PLATFORM's own Stripe account. Deliberately separate from src/lib/stripe.ts
+ * (the clubs' Connect accounts collecting from families): other keys, other
+ * webhook route and secret. Configuration and the PLATFORM_BILLING_ENABLED
+ * flag: src/lib/platform/billing-config.ts. With the flag off every entry
+ * point here reports "not configured" and nothing changes.
  *
- * Deliberately separate from src/lib/stripe.ts, which is the CLUB's Stripe
- * account used to collect money from families. Configure with:
- *   STRIPE_BILLING_SECRET_KEY      sk_test_… of the platform company
- *   STRIPE_BILLING_WEBHOOK_SECRET  whsec_… of the /api/billing/webhook endpoint
- * Works end-to-end with test-mode keys: prices are created inline with
- * `price_data` unless a plan price row carries a pre-made stripe_price_id.
+ * Prices come from env price ids (PLATFORM_STRIPE_PRICE_<PLAN>_<CUR>_<INT>),
+ * then plan_prices.stripe_price_id, then an inline price built from the
+ * plan_prices amount (or subscriptions.custom_amount for founding clubs).
+ * Never from numbers in code.
  */
 
-let cached: Stripe | null = null;
+let cached: { key: string; client: Stripe } | null = null;
 
 export function getBillingStripe(): Stripe | null {
-  const key = process.env.STRIPE_BILLING_SECRET_KEY;
-  if (!key || key.trim() === "") return null;
-  if (!cached) cached = new Stripe(key, { appInfo: { name: `${PLATFORM_NAME} billing` } });
-  return cached;
+  if (!platformBillingEnabled()) return null;
+  const key = platformStripeSecretKey();
+  if (!key) return null;
+  if (!cached || cached.key !== key) {
+    cached = { key, client: new Stripe(key, { appInfo: { name: `${PLATFORM_NAME} billing` } }) };
+  }
+  return cached.client;
 }
 
 export function billingConfigured(): boolean {
-  return Boolean(process.env.STRIPE_BILLING_SECRET_KEY);
+  return platformBillingReady();
 }
 
 export function billingWebhookSecret(): string | null {
-  const s = process.env.STRIPE_BILLING_WEBHOOK_SECRET;
-  return s && s.trim() !== "" ? s : null;
+  return platformBillingEnabled() ? platformStripeWebhookSecret() : null;
 }
 
 const STATUSES: SubscriptionStatus[] = [
@@ -58,6 +70,8 @@ export function mapStripeStatus(s: string): SubscriptionStatus {
 }
 
 const toIso = (sec: number | null | undefined) => (sec ? new Date(sec * 1000).toISOString() : null);
+/** Major units -> integer minor units (CHF, EUR and USD all have 2 decimals). */
+const toMinor = (major: number) => Math.round(major * 100);
 
 // ---------------------------------------------------------------------------
 // Checkout & portal
@@ -91,13 +105,16 @@ async function ensureCustomer(
   );
   const db = asPlatform(createAdminClient());
   // Only set when still empty: a concurrent request must not overwrite it.
-  await db
+  // The stored id is what the webhook maps back to the org, so it must stick.
+  const { error } = await db
     .from("subscriptions")
     .update({ stripe_customer_id: customer.id })
     .eq("org_id", sub.org_id)
     .is("stripe_customer_id", null);
+  if (error) throw new Error(`storing the Stripe customer failed: ${error.message}`);
   const { data } = await db.from("subscriptions").select("stripe_customer_id").eq("org_id", sub.org_id).maybeSingle();
-  return data?.stripe_customer_id ?? customer.id;
+  if (!data?.stripe_customer_id) throw new Error("Stripe customer was not stored");
+  return data.stripe_customer_id;
 }
 
 export async function createCheckoutSession(input: CheckoutInput): Promise<BillingResult> {
@@ -115,7 +132,9 @@ export async function createCheckoutSession(input: CheckoutInput): Promise<Billi
   if (p.is_custom) return { ok: false, status: 400, error: "This plan is sold by our team — please contact sales" };
 
   const s = sub as SubscriptionRow;
-  if (s.stripe_subscription_id && ["active", "trialing", "past_due"].includes(s.status)) {
+  if (s.billing_source === "internal") return { ok: false, status: 400, error: "This organization is not billed" };
+  if (s.billing_source === "manual") return { ok: false, status: 400, error: "This subscription is invoiced by our team — please contact us" };
+  if (s.stripe_subscription_id && ["active", "trialing", "past_due", "unpaid"].includes(s.status)) {
     // Already billing through Stripe: plan changes happen in the customer portal.
     return createPortalSession({ orgId: input.orgId, siteUrl: input.siteUrl });
   }
@@ -155,13 +174,21 @@ export async function createCheckoutSession(input: CheckoutInput): Promise<Billi
     onboarding_fee: onboardingFee > 0 ? onboardingFee.toFixed(2) : "0",
   };
 
-  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = price.stripe_price_id
-    ? { price: price.stripe_price_id, quantity: 1 }
+  // A negotiated / founding price (subscriptions.custom_amount, per interval)
+  // wins over the list price; otherwise env price id, then the DB price id,
+  // then an inline price from the DB amount.
+  const customAmount = s.custom_amount !== null && s.custom_amount !== undefined ? Number(s.custom_amount) : null;
+  const priceId = customAmount === null ? (envPriceId(p.code, currency, input.interval) ?? price.stripe_price_id) : null;
+  const unitAmount = toMinor(customAmount ?? Number(price.amount));
+  if (!priceId && unitAmount <= 0) return { ok: false, status: 400, error: "This subscription has no price to charge" };
+
+  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = priceId
+    ? { price: priceId, quantity: 1 }
     : {
         quantity: 1,
         price_data: {
           currency: currency.toLowerCase(),
-          unit_amount: Math.round(Number(price.amount) * 100),
+          unit_amount: unitAmount,
           recurring: { interval: input.interval },
           product_data: {
             name: `${PLATFORM_NAME} — ${p.name}`,
@@ -182,7 +209,7 @@ export async function createCheckoutSession(input: CheckoutInput): Promise<Billi
               quantity: 1,
               price_data: {
                 currency: currency.toLowerCase(),
-                unit_amount: Math.round(onboardingFee * 100),
+                unit_amount: toMinor(onboardingFee),
                 product_data: {
                   name: `${PLATFORM_NAME} — ${p.name} onboarding (one-time)`,
                   metadata: { plan_code: p.code, kind: "onboarding_fee" },
@@ -229,61 +256,89 @@ export async function createPortalSession(input: { orgId: string; siteUrl: strin
 // Webhook processing
 // ---------------------------------------------------------------------------
 
-async function resolveOrgId(sub: Stripe.Subscription, fallback?: string | null): Promise<string | null> {
-  const fromMeta = sub.metadata?.org_id;
-  if (fromMeta) return fromMeta;
-  if (fallback) return fallback;
+const customerIdOf = (c: string | Stripe.Customer | Stripe.DeletedCustomer | null | undefined) =>
+  !c ? null : typeof c === "string" ? c : c.id;
+
+/**
+ * The org a Stripe subscription belongs to, ONLY through ids we stored
+ * ourselves (subscription id, else the customer id saved when checkout
+ * created the customer). Metadata is never trusted on its own: when present
+ * it must agree with the stored mapping, otherwise the event is refused.
+ */
+export async function resolveOrgForStripe(ref: {
+  subscriptionId?: string | null;
+  customerId?: string | null;
+  metadataOrgId?: string | null;
+}): Promise<{ orgId: string | null; mismatch?: boolean }> {
   const db = asPlatform(createAdminClient());
-  const { data: bySub } = await db
-    .from("subscriptions")
-    .select("org_id")
-    .eq("stripe_subscription_id", sub.id)
-    .maybeSingle();
-  if (bySub?.org_id) return bySub.org_id;
-  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-  const { data: byCustomer } = await db
-    .from("subscriptions")
-    .select("org_id")
-    .eq("stripe_customer_id", customerId)
-    .maybeSingle();
-  return byCustomer?.org_id ?? null;
+  let orgId: string | null = null;
+  if (ref.subscriptionId) {
+    const { data } = await db.from("subscriptions").select("org_id").eq("stripe_subscription_id", ref.subscriptionId).maybeSingle();
+    orgId = data?.org_id ?? null;
+  }
+  if (!orgId && ref.customerId) {
+    const { data } = await db.from("subscriptions").select("org_id").eq("stripe_customer_id", ref.customerId).maybeSingle();
+    orgId = data?.org_id ?? null;
+  }
+  if (orgId && ref.metadataOrgId && ref.metadataOrgId !== orgId) return { orgId: null, mismatch: true };
+  return { orgId };
 }
 
 async function resolvePlanCode(sub: Stripe.Subscription, priceId: string | null): Promise<string | null> {
-  const fromMeta = sub.metadata?.plan_code;
   const db = asPlatform(createAdminClient());
-  if (fromMeta) {
-    const { data } = await db.from("plans").select("code").eq("code", fromMeta).maybeSingle();
-    if (data?.code) return data.code;
-  }
+  // Price ids are ours (configured in env or plan_prices): the strongest signal.
   if (priceId) {
     const { data } = await db.from("plan_prices").select("plan_code").eq("stripe_price_id", priceId).maybeSingle();
     if (data?.plan_code) return data.plan_code;
+  }
+  // Metadata written by our checkout; only accepted when it names a real plan.
+  const fromMeta = sub.metadata?.plan_code;
+  if (fromMeta) {
+    const { data } = await db.from("plans").select("code").eq("code", fromMeta).maybeSingle();
+    if (data?.code) return data.code;
   }
   const item = planItemOf(sub);
   const productMeta =
     item && typeof item.price.product === "object" && item.price.product && "metadata" in item.price.product
       ? (item.price.product as Stripe.Product).metadata?.plan_code
       : undefined;
-  return productMeta ?? null;
+  if (productMeta) {
+    const { data } = await db.from("plans").select("code").eq("code", productMeta).maybeSingle();
+    if (data?.code) return data.code;
+  }
+  return null;
 }
+
+export type SyncOptions = {
+  eventCreated?: number;
+  /** Overrides Stripe's status (invoice.payment_failed while Stripe still says active). */
+  forceStatus?: SubscriptionStatus;
+};
 
 /**
  * Mirrors a Stripe subscription onto public.subscriptions (service role).
  * `eventCreated` (unix seconds) guards against out-of-order deliveries: an
- * older event never overwrites state written by a newer one.
+ * older event never overwrites state written by a newer one. The dunning
+ * clock (past_due_since) is kept here and, authoritatively, by the database
+ * trigger trg_subscriptions_track_past_due.
  */
 export async function syncSubscription(
   sub: Stripe.Subscription,
-  opts: { eventCreated?: number; fallbackOrgId?: string | null } = {},
-): Promise<{ orgId: string | null; skipped?: string }> {
-  const orgId = await resolveOrgId(sub, opts.fallbackOrgId);
+  opts: SyncOptions = {},
+): Promise<{ orgId: string | null; skipped?: string; status?: SubscriptionStatus }> {
+  const resolved = await resolveOrgForStripe({
+    subscriptionId: sub.id,
+    customerId: customerIdOf(sub.customer),
+    metadataOrgId: sub.metadata?.org_id ?? null,
+  });
+  if (resolved.mismatch) return { orgId: null, skipped: "metadata org does not match the stored customer" };
+  const orgId = resolved.orgId;
   if (!orgId) return { orgId: null, skipped: "no org for subscription" };
 
   const db = asPlatform(createAdminClient());
   const { data: existing } = await db
     .from("subscriptions")
-    .select("org_id, plan_code, last_stripe_event_at, stripe_subscription_id")
+    .select("org_id, plan_code, status, past_due_since, last_stripe_event_at, stripe_subscription_id")
     .eq("org_id", orgId)
     .maybeSingle();
 
@@ -311,17 +366,28 @@ export async function syncSubscription(
     (item as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined)?.current_period_end ??
     null;
 
+  const status = opts.forceStatus ?? mapStripeStatus(sub.status);
+  const nowIso = eventAt ?? new Date().toISOString();
+  const wasOverdue = existing?.status === "past_due" || existing?.status === "unpaid";
+  const pastDueSince =
+    status === "past_due" || status === "unpaid"
+      ? (wasOverdue ? existing?.past_due_since : null) ?? nowIso
+      : status === "active" || status === "trialing"
+        ? null
+        : (existing?.past_due_since ?? null);
+
   const row: Record<string, unknown> = {
     org_id: orgId,
     plan_code: planCode,
-    status: mapStripeStatus(sub.status),
-    stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
+    status,
+    stripe_customer_id: customerIdOf(sub.customer),
     stripe_subscription_id: sub.id,
     stripe_price_id: priceId,
     trial_ends_at: toIso(sub.trial_end),
     current_period_end: toIso(periodEnd),
     cancel_at_period_end: Boolean(sub.cancel_at_period_end),
     canceled_at: toIso(sub.canceled_at),
+    past_due_since: pastDueSince,
     last_stripe_event_at: eventAt ?? new Date().toISOString(),
   };
   if (["CHF", "EUR", "USD"].includes(currency)) row.currency = currency;
@@ -331,22 +397,42 @@ export async function syncSubscription(
   if (error) throw new Error(`subscriptions upsert failed: ${error.message}`);
   // Add-on items -> org_feature_grants (idempotent).
   await syncAddonItems(orgId, sub);
-  return { orgId };
+  return { orgId, status };
 }
 
+const subscriptionIdOfInvoice = (inv: Stripe.Invoice): string | null => {
+  const legacy = (inv as Stripe.Invoice & { subscription?: string | Stripe.Subscription | null }).subscription;
+  const parent = (inv as Stripe.Invoice & {
+    parent?: { subscription_details?: { subscription?: string | Stripe.Subscription | null } | null } | null;
+  }).parent?.subscription_details?.subscription;
+  const ref = legacy ?? parent ?? null;
+  return !ref ? null : typeof ref === "string" ? ref : ref.id;
+};
+
+/** The Stripe calls the webhook needs (a fake implements this in tests). */
+export type BillingStripe = { subscriptions: { retrieve: (id: string) => Promise<Stripe.Subscription> } };
+
 /** Applies one verified Stripe event. Throws on failure so Stripe retries. */
-export async function applyBillingEvent(stripe: Stripe, event: Stripe.Event): Promise<{ orgId: string | null; note?: string }> {
+export async function applyBillingEvent(
+  stripe: BillingStripe,
+  event: Stripe.Event,
+): Promise<{ orgId: string | null; note?: string }> {
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.mode !== "subscription" || !session.subscription) return { orgId: null, note: "not a subscription checkout" };
       const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
+      // The customer was created and stored by our checkout: map through it.
+      const mapped = await resolveOrgForStripe({
+        customerId: customerIdOf(session.customer),
+        metadataOrgId: session.metadata?.org_id ?? session.client_reference_id ?? null,
+      });
+      if (mapped.mismatch) return { orgId: null, note: "metadata org does not match the stored customer" };
+      if (!mapped.orgId) return { orgId: null, note: "no org for checkout customer" };
       // Fetch the live object: authoritative, so no stale-event guard needed.
       const sub = await stripe.subscriptions.retrieve(subId);
-      const res = await syncSubscription(sub, {
-        fallbackOrgId: session.metadata?.org_id ?? session.client_reference_id ?? null,
-      });
+      const res = await syncSubscription(sub);
       // Record a paid onboarding fee so a later re-subscription never charges it again.
       if (res.orgId && Number(session.metadata?.onboarding_fee ?? 0) > 0 && session.payment_status === "paid") {
         const db = asPlatform(createAdminClient());
@@ -366,18 +452,25 @@ export async function applyBillingEvent(stripe: Stripe, event: Stripe.Event): Pr
     case "customer.subscription.resumed":
     case "customer.subscription.trial_will_end": {
       const sub = event.data.object as Stripe.Subscription;
-      const res = await syncSubscription(sub, { eventCreated: event.created });
+      const res = await syncSubscription(sub, {
+        eventCreated: event.created,
+        // A deleted subscription is over, whatever status the payload carries.
+        forceStatus: event.type === "customer.subscription.deleted" ? "canceled" : undefined,
+      });
       return { orgId: res.orgId, note: res.skipped };
     }
     case "invoice.paid":
+    case "invoice.payment_succeeded":
     case "invoice.payment_failed":
     case "invoice.payment_action_required": {
       const inv = event.data.object as Stripe.Invoice;
-      const subRef = (inv as Stripe.Invoice & { subscription?: string | Stripe.Subscription | null }).subscription;
-      if (!subRef) return { orgId: null, note: "invoice without subscription" };
-      const subId = typeof subRef === "string" ? subRef : subRef.id;
+      const subId = subscriptionIdOfInvoice(inv);
+      if (!subId) return { orgId: null, note: "invoice without subscription" };
       const sub = await stripe.subscriptions.retrieve(subId);
-      const res = await syncSubscription(sub);
+      // A failed renewal puts the club in dunning even if Stripe has not
+      // flipped the subscription yet (it does so on its own schedule).
+      const failed = event.type === "invoice.payment_failed" && inv.status === "open" && sub.status === "active";
+      const res = await syncSubscription(sub, { forceStatus: failed ? "past_due" : undefined });
       return { orgId: res.orgId, note: res.skipped };
     }
     default:

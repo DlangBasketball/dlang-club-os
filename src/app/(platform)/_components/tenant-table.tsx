@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { Card } from "@/components/ui";
+import { Badge, Card } from "@/components/ui";
 import { formatMoney, SPORTS } from "@/lib/platform/catalog";
 import type { TenantOverviewRow } from "@/lib/platform/types";
 import { SubscriptionBadge, UsageMeter, fmtDate } from "./ui";
+
+const ACCESS_TONE = { full: "success", grace: "warning", read_only: "danger", suspended: "danger" } as const;
 
 const sportLabel = (v: string | null) => SPORTS.find((s) => s.value === v)?.label ?? v ?? "—";
 
@@ -21,10 +23,12 @@ export function TenantTable({ rows }: { rows: TenantOverviewRow[] }) {
               <th className="px-4 py-3 font-medium">Tenant</th>
               <th className="px-4 py-3 font-medium">Plan</th>
               <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Access</th>
               <th className="px-4 py-3 font-medium">Athletes</th>
               <th className="px-4 py-3 font-medium">Staff</th>
               <th className="px-4 py-3 text-right font-medium">MRR</th>
-              <th className="px-4 py-3 font-medium">Renews / trial ends</th>
+              <th className="px-4 py-3 font-medium">Trial ends</th>
+              <th className="px-4 py-3 font-medium">Renews</th>
               <th className="px-4 py-3 font-medium">Created</th>
             </tr>
           </thead>
@@ -45,6 +49,14 @@ export function TenantTable({ rows }: { rows: TenantOverviewRow[] }) {
                 </td>
                 <td className="px-4 py-3">
                   <SubscriptionBadge status={r.status} suspended={Boolean(r.suspended_at)} />
+                  {r.billing_source && r.billing_source !== "stripe" && (
+                    <div className="mt-1 text-xs text-ink-3">{r.billing_source === "internal" ? "internal · not billed" : "manual billing"}</div>
+                  )}
+                  {r.is_demo && <div className="mt-1 text-xs text-ink-3">demo · excluded from MRR</div>}
+                </td>
+                <td className="px-4 py-3 text-xs" data-testid="tenant-access">
+                  {r.access ? <Badge tone={ACCESS_TONE[r.access]}>{r.access.replace("_", " ")}</Badge> : <span className="text-ink-4">—</span>}
+                  {r.past_due_since && <div className="mt-1 text-ink-3">overdue since {fmtDate(r.past_due_since)}</div>}
                 </td>
                 <td className="px-4 py-3">
                   <UsageMeter used={r.athletes} limit={r.max_athletes} />
@@ -55,9 +67,8 @@ export function TenantTable({ rows }: { rows: TenantOverviewRow[] }) {
                 <td className="tnum px-4 py-3 text-right">
                   {r.mrr > 0 ? formatMoney(r.mrr, r.currency ?? "CHF") : <span className="text-ink-4">—</span>}
                 </td>
-                <td className="px-4 py-3 text-xs text-ink-2">
-                  {r.status === "trialing" ? fmtDate(r.trial_ends_at) : fmtDate(r.current_period_end)}
-                </td>
+                <td className="px-4 py-3 text-xs text-ink-2">{r.status === "trialing" ? fmtDate(r.trial_ends_at) : "—"}</td>
+                <td className="px-4 py-3 text-xs text-ink-2">{r.status !== "trialing" ? fmtDate(r.current_period_end) : "—"}</td>
                 <td className="px-4 py-3 text-xs text-ink-3">{fmtDate(r.created_at)}</td>
               </tr>
             ))}

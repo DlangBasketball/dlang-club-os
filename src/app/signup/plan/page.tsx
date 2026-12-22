@@ -12,6 +12,8 @@ import { FEATURES, formatMoney } from "@/lib/platform/catalog";
 import { asPlatform, type SubscriptionRow } from "@/lib/platform/types";
 import { SALES_EMAIL } from "@/lib/platform/signup-data";
 import { cn } from "@/lib/utils";
+import { getOrgEntitlements } from "@/lib/platform/org-entitlements";
+import { SubscriptionBanner } from "@/components/billing/subscription-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,8 @@ export default async function SignupPlanPage({
   if (!me) redirect("/login?redirect=/signup/plan");
   if (!me.orgId || !me.roles.includes("admin")) redirect(me.roles.length ? homeForRoles(me.roles) : "/signup");
 
-  const [ent, plans, athletes, staff, { data: sub }, { data: org }] = await Promise.all([
+  const [billing, ent, plans, athletes, staff, { data: sub }, { data: org }] = await Promise.all([
+    getOrgEntitlements(me.orgId),
     getEntitlements(me.orgId),
     getPublicPlans(),
     checkLimit(me.orgId, "athletes", 0),
@@ -40,11 +43,13 @@ export default async function SignupPlanPage({
   ]);
   const s = (sub as SubscriptionRow | null) ?? null;
   const currency = s?.currency ?? "CHF";
-  const stripeReady = billingConfigured();
-  const paying = Boolean(s?.stripe_subscription_id) && ["active", "trialing", "past_due"].includes(s?.status ?? "");
+  // Internal (customer zero) and manually invoiced clubs never go through Checkout.
+  const stripeReady = billingConfigured() && (!s?.billing_source || s.billing_source === "stripe");
+  const paying = Boolean(s?.stripe_subscription_id) && ["active", "trialing", "past_due", "unpaid"].includes(s?.status ?? "");
 
   return (
     <div className="animate-fade-up space-y-8 pt-4">
+      <SubscriptionBanner state={billing} isAdmin={false} />
       {sp.welcome && (
         <div className="flex items-start gap-3 rounded-lg border border-success/30 bg-success-soft p-4 text-sm">
           <PartyPopper className="mt-0.5 h-5 w-5 text-success" />
@@ -129,7 +134,7 @@ export default async function SignupPlanPage({
 
       {!stripeReady && (
         <p className="rounded border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
-          Online billing isn&apos;t configured on this deployment (STRIPE_BILLING_SECRET_KEY). Your trial continues;
+          Online billing isn&apos;t enabled on this deployment yet. Your trial continues;
           contact us to subscribe.
         </p>
       )}

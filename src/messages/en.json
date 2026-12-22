@@ -16390,5 +16390,24 @@
       "cta": "Open the leads inbox",
       "footer": "Sent to the platform sales address."
     }
+  },
+  "saasBilling": {
+    "banner": {
+      "trial": "{count, plural, =0 {Your free trial ends today.} one {Your free trial ends in # day.} other {Your free trial ends in # days.}} Choose a plan to keep everything running.",
+      "trialNoDate": "You are on a free trial. Choose a plan to keep everything running.",
+      "pastDue": "The last subscription payment failed. Everything keeps working until {date}: please update your payment method.",
+      "readOnlyPastDue": "The subscription payment is overdue, so the club is read-only: data stays viewable and exportable, but new invoices, events and registrations are paused. Access will be suspended on {date}.",
+      "readOnly": "The subscription is not active, so the club is read-only: data stays viewable and exportable, but new invoices, events and registrations are paused.",
+      "suspended": "The subscription is suspended because payment is overdue. No data has been deleted.",
+      "choosePlan": "Choose a plan",
+      "manageBilling": "Manage billing",
+      "staffReadOnly": "The club is read-only for now: you can still view everything, but new sessions and registrations are paused. Please contact your club admin."
+    },
+    "suspended": {
+      "title": "Subscription suspended",
+      "body": "Payment for the subscription is overdue, so the admin area is suspended. Nothing has been deleted: pay to restore access, or export your data below. Parents and coaches keep access to their own information.",
+      "export": "Export {what} (CSV)"
+    },
+    "readOnlyError": "The club is read-only: new invoices, events and registrations are paused until the subscription is active again."
   }
 }

@@ -6,6 +6,7 @@ import { getAllPlans, getTenantDetail } from "@/lib/platform/data";
 import { captureTenantUsage } from "@/lib/platform/actions";
 import { formatMoney, SPORTS } from "@/lib/platform/catalog";
 import { resolveEntitlements } from "@/lib/platform/entitlements";
+import { platformStripeTestMode } from "@/lib/platform/billing-config";
 import { ActionButton } from "../../../_components/action-button";
 import { KV, SubscriptionBadge, UsageMeter, fmtDate, fmtDateTime } from "../../../_components/ui";
 import { ChangePlanControl, DomainControls, SuspendControl } from "./tenant-controls";
@@ -16,7 +17,7 @@ import { getTenantEntitlements } from "@/lib/upgrades/platform-data";
 export const dynamic = "force-dynamic";
 
 function stripeDashboardUrl(kind: "customers" | "subscriptions", id: string) {
-  const test = (process.env.STRIPE_BILLING_SECRET_KEY ?? "").startsWith("sk_test_");
+  const test = platformStripeTestMode();
   return `https://dashboard.stripe.com/${test ? "test/" : ""}${kind}/${encodeURIComponent(id)}`;
 }
 

@@ -4,6 +4,7 @@ import { getClubSettings } from "@/lib/data/settings";
 import { VenuesEditor } from "@/components/admin/settings-forms";
 import { getSessionUser } from "@/lib/auth/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { asPlatform } from "@/lib/platform/types";
 import { rowToTenant } from "@/lib/tenant/normalize";
 import type { PublicTenantRow } from "@/lib/tenant/types";
 import { BrandingEditor, type PlatformInfo } from "./branding-editor";
@@ -15,13 +16,16 @@ export default async function BrandingPage() {
   if (!me?.orgId) return <ErrorState title={(await getTranslations())("settingsLayout.unavailable")} message={(await getTranslations())("settingsLayout.loadFailed")} />;
 
   const admin = createAdminClient();
-  const [{ data: org }, s] = await Promise.all([
+  // Plan and status come from subscriptions, the single plan source (SCALE-12);
+  // organizations.plan is a legacy mirror, dropped in the contract step.
+  const [{ data: org }, s, { data: sub }] = await Promise.all([
     admin
       .from("organizations")
-      .select("id,slug,name,custom_domain,branding,terminology,sport,country,default_locale,supported_locales,currency,timezone,status,plan,data_region")
+      .select("id,slug,name,custom_domain,branding,terminology,sport,country,default_locale,supported_locales,currency,timezone,status,data_region")
       .eq("id", me.orgId)
       .maybeSingle(),
     getClubSettings(),
+    asPlatform(admin).from("subscriptions").select("plan_code,status").eq("org_id", me.orgId).maybeSingle(),
   ]);
   if (!org) return <ErrorState title={(await getTranslations())("settingsLayout.unavailable")} message={(await getTranslations())("settingsLayout.loadFailed")} />;
 
@@ -29,8 +33,8 @@ export default async function BrandingPage() {
   const platform: PlatformInfo = {
     slug: org.slug,
     customDomain: org.custom_domain ?? null,
-    plan: org.plan ?? "starter",
-    status: org.status ?? "trial",
+    plan: sub?.plan_code ?? "—",
+    status: sub?.status ?? org.status ?? "—",
     dataRegion: org.data_region ?? "eu",
     rootDomain: process.env.PLATFORM_ROOT_DOMAIN ?? process.env.NEXT_PUBLIC_PLATFORM_ROOT_DOMAIN ?? null,
   };

@@ -25,11 +25,13 @@ export type Entitlements = {
 const LIVE_STATUSES: SubscriptionStatus[] = ["active", "past_due"];
 
 export function isSubscriptionLive(
-  sub: Pick<SubscriptionRow, "status" | "trial_ends_at"> | null,
+  sub: (Pick<SubscriptionRow, "status" | "trial_ends_at"> & Partial<Pick<SubscriptionRow, "billing_source">>) | null,
   suspended: boolean,
   now: Date = new Date(),
 ): boolean {
   if (!sub || suspended) return false;
+  // Customer zero (internal) is never gated, whatever its status says.
+  if (sub.billing_source === "internal") return true;
   if (LIVE_STATUSES.includes(sub.status)) return true;
   if (sub.status === "trialing") {
     return !sub.trial_ends_at || new Date(sub.trial_ends_at).getTime() > now.getTime();

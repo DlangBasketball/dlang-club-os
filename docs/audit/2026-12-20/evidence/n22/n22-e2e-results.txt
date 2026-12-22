@@ -1,0 +1,8 @@
+PASS — trial banner with days left (Your free trial ends in 10 days. Choose a plan to keep everything running. Choose a plan)
+PASS — past-due banner (grace, full access) (The last subscription payment failed. Everything keeps working until 2 Jan 2027: please update your payment method. Manage billing)
+PASS — read-only banner, admin pages still render (The subscription payment is overdue, so the club is read-only: data stays viewable and exportable, but new invoices, events and registrations are paused. Access will be suspended on 31 Jan 2027. Manage billing)
+PASS — suspended: admin area replaced by billing + export screen (exports=3)
+PASS — active: no banner
+PASS — coach area: read-only notice (http://localhost:3105/coach)
+PASS — billing page reachable while read-only, with checkout (checkout forms=1)
+PASS — webhook rejects a bad signature (status=400)

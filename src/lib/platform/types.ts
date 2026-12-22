@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/types/database";
+import type { OrgEntitlementsRow } from "./access";
 
 /**
  * Types for the SaaS operator layer (migration 20250420091700_platform_saas).
@@ -72,6 +73,10 @@ export type SubscriptionRow = {
   onboarding_fee_waived: boolean;
   onboarding_fee_paid_at: string | null;
   last_stripe_event_at: string | null;
+  /** stripe | manual | internal (migration 20250420109600; absent before it). */
+  billing_source?: "stripe" | "manual" | "internal";
+  /** Start of the dunning clock (trigger-maintained). */
+  past_due_since?: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -158,7 +163,13 @@ export type TenantOverviewRow = {
   staff: number;
   max_athletes: number | null;
   max_staff: number | null;
+  /** Monthly recurring revenue; 0 for internal and demo orgs. */
   mrr: number;
+  billing_source?: "stripe" | "manual" | "internal" | null;
+  past_due_since?: string | null;
+  /** full | grace | read_only | suspended (org_billing_access). */
+  access?: "full" | "grace" | "read_only" | "suspended" | null;
+  is_demo?: boolean | null;
 };
 
 export type SignupPlan = {
@@ -233,6 +244,8 @@ type PlatformFunctions = {
     Returns: Json;
   };
   platform_upsert_plan: { Args: { p_plan: Json; p_prices: Json }; Returns: Json };
+  platform_set_billing_source: { Args: { p_org: string; p_source: string }; Returns: Json };
+  org_entitlements: { Args: { p_org: string }; Returns: OrgEntitlementsRow[] };
 };
 
 type Base = Database["public"];

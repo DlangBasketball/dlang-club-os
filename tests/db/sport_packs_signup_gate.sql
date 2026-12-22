@@ -306,7 +306,7 @@ begin
   perform spk.ok(v = 'OK:0', 'club admin sees no platform settings');
   v := spk.run_as(admin_a, $q$update public.platform_settings set value = 'true'::jsonb returning key$q$);
   perform spk.ok(v = 'OK:<null>' and not public.public_signup_enabled(), 'club admin cannot open signup');
-  v := spk.run_as(ops, 'select count(*)::text from public.platform_settings');
+  v := spk.run_as(ops, $q$select count(*)::text from public.platform_settings where key = 'public_signup_enabled'$q$);
   perform spk.ok(v = 'OK:1', 'platform admin reads settings');
 
   -- Platform admin can provision while closed, with packs

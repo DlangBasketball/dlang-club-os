@@ -1,5 +1,6 @@
 "use server";
 
+import { orgCanWrite } from "@/lib/platform/org-entitlements";
 import { applyMemberPrices } from "@/lib/club-admin/member-price";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -222,6 +223,8 @@ export async function submitCampPublic(input: CampPublicRegistrationInput, accou
   if (!camp) return { ok: false, error: t0("camps.errors.db.PROGRAM_NOT_OPEN") };
   const orgId = camp.program.orgId;
   const t = await getTranslations(orgId);
+  // SaaS billing (N22): a read-only club takes no new registrations.
+  if (!(await orgCanWrite(orgId))) return { ok: false, error: t("saasBilling.readOnlyError") };
 
   const missing = camp.consents.filter((c) => c.required && !v.consents.includes(c.key));
   if (missing.length) return { ok: false, error: t("registration.consents.missing") };
@@ -400,6 +403,7 @@ export async function submitCampParent(input: CampParentRegistrationInput, insta
   if (!me?.orgId) return { ok: false, error: t0("camps.errors.notPermitted") };
   const camp = await getMemberCamp(me.orgId, v.programId);
   if (!camp) return { ok: false, error: t0("camps.errors.db.PROGRAM_NOT_OPEN") };
+  if (!(await orgCanWrite(me.orgId))) return { ok: false, error: t0("saasBilling.readOnlyError") };
 
   // "Someone else" (Workstream B): a participant of another family is booked on
   // its own; the place is held awaiting that child's guardian's consent (no
