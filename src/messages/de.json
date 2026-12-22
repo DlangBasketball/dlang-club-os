@@ -576,7 +576,14 @@
       "ENTITY_OFFLINE_ONLY": "Diese Rechnung kann nur per Banküberweisung oder QR-Rechnung bezahlt werden. Karte und TWINT sind dafür nicht verfügbar."
     },
     "bankOnly": "Bitte bezahlen Sie diese Rechnung per Banküberweisung an {creditor} mit der untenstehenden Referenz. Karte und TWINT sind dafür nicht verfügbar.",
-    "bankOnlyQr": "Bitte bezahlen Sie diese Rechnung per Banküberweisung oder mit der QR-Rechnung an {creditor}: Scannen Sie den QR-Code in Ihrer Banking-App oder verwenden Sie Konto und Referenz unten. Karte und TWINT sind dafür nicht verfügbar."
+    "bankOnlyQr": "Bitte bezahlen Sie diese Rechnung per Banküberweisung oder mit der QR-Rechnung an {creditor}: Scannen Sie den QR-Code in Ihrer Banking-App oder verwenden Sie Konto und Referenz unten. Karte und TWINT sind dafür nicht verfügbar.",
+    "payableErrors": {
+      "NOT_FOUND": "Rechnung nicht gefunden.",
+      "ALREADY_PAID": "Diese Rechnung ist bereits bezahlt.",
+      "NOT_ISSUED": "Diese Rechnung wurde noch nicht ausgestellt.",
+      "CANCELLED": "Diese Rechnung wurde storniert.",
+      "NOTHING_DUE": "Auf dieser Rechnung ist nichts mehr offen."
+    }
   },
   "booking": {
     "title": "Buchungen",
@@ -3274,7 +3281,12 @@
       "refunded": "Erstattet",
       "open": "Offen",
       "totalsTitle": "Total Club",
-      "footnote": "Offen = heute noch geschuldet auf den im Zeitraum ausgestellten Rechnungen. Das Club-Total ist die Summe aller Stellen."
+      "footnote": "Offen = heute noch geschuldet auf den im Zeitraum ausgestellten Rechnungen. Das Club-Total ist die Summe aller Stellen.",
+      "errors": {
+        "NOT_AUTHORIZED": "Nur Administratoren und die Finanzabteilung des Vereins können diesen Bericht sehen.",
+        "INVALID_RANGE": "Wählen Sie einen gültigen Zeitraum (Enddatum nach dem Startdatum, höchstens 10 Jahre).",
+        "generic": "Der Bericht konnte nicht geladen werden. Bitte versuchen Sie es erneut."
+      }
     }
   },
   "development": {
@@ -5561,7 +5573,8 @@
         "failed": "Erneut abgelehnt; der nächste Versuch ist geplant.",
         "fallback": "Abgelehnt: Die Familie wurde gebeten, per QR-Rechnung oder online zu bezahlen.",
         "skipped": "Nichts zu belasten (bezahlt, keine aktive Karte oder automatische Zahlung aus).",
-        "queued": "Neuer Versuch beim nächsten Lauf geplant."
+        "queued": "Neuer Versuch beim nächsten Lauf geplant.",
+        "bank_only": "Nicht belastet: Diese Rechnung wird nur per Banküberweisung oder QR-Rechnung bezahlt."
       },
       "status": {
         "processing": "Kartenbelastung läuft",
@@ -5691,7 +5704,8 @@
       "NOT_FAILED": "Diese Belastung ist nicht fehlgeschlagen.",
       "ONLINE_UNAVAILABLE": "Online-Zahlung ist im Moment nicht verfügbar.",
       "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
-      "invalidInput": "Bitte prüfen Sie das Formular."
+      "invalidInput": "Bitte prüfen Sie das Formular.",
+      "AUTOPAY_BANK_ONLY": "Die automatische Kartenzahlung ist nur für Pläne verfügbar, die per Karte bezahlt werden. Ihre Pläne werden per Banküberweisung oder QR-Rechnung bezahlt."
     }
   },
   "media": {

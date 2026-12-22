@@ -576,7 +576,14 @@
       "ENTITY_OFFLINE_ONLY": "Questa fattura si paga solo con bonifico bancario o QR-fattura. Carta e TWINT non sono disponibili."
     },
     "bankOnly": "Paghi questa fattura con bonifico bancario a {creditor}, con il riferimento qui sotto. Carta e TWINT non sono disponibili.",
-    "bankOnlyQr": "Paghi questa fattura con bonifico bancario o con la QR-fattura a {creditor}: scansioni il codice QR nella sua app bancaria, oppure usi il conto e il riferimento qui sotto. Carta e TWINT non sono disponibili."
+    "bankOnlyQr": "Paghi questa fattura con bonifico bancario o con la QR-fattura a {creditor}: scansioni il codice QR nella sua app bancaria, oppure usi il conto e il riferimento qui sotto. Carta e TWINT non sono disponibili.",
+    "payableErrors": {
+      "NOT_FOUND": "Fattura non trovata.",
+      "ALREADY_PAID": "Questa fattura è già pagata.",
+      "NOT_ISSUED": "Questa fattura non è ancora stata emessa.",
+      "CANCELLED": "Questa fattura è stata annullata.",
+      "NOTHING_DUE": "Su questa fattura non resta nulla da pagare."
+    }
   },
   "booking": {
     "title": "Prenotazioni",
@@ -3274,7 +3281,12 @@
       "refunded": "Rimborsato",
       "open": "Aperto",
       "totalsTitle": "Totale club",
-      "footnote": "Aperto = ancora dovuto oggi sulle fatture emesse nel periodo. Il totale del club è la somma di tutte le entità."
+      "footnote": "Aperto = ancora dovuto oggi sulle fatture emesse nel periodo. Il totale del club è la somma di tutte le entità.",
+      "errors": {
+        "NOT_AUTHORIZED": "Solo gli amministratori e il personale finanziario del club possono vedere questo rapporto.",
+        "INVALID_RANGE": "Scelga un periodo valido (data di fine dopo la data di inizio, al massimo 10 anni).",
+        "generic": "Non è stato possibile caricare il rapporto. Riprovi."
+      }
     }
   },
   "development": {
@@ -5561,7 +5573,8 @@
         "failed": "Rifiutato di nuovo; il prossimo tentativo è pianificato.",
         "fallback": "Rifiutato: la famiglia è stata invitata a pagare con QR-fattura o online.",
         "skipped": "Nulla da addebitare (pagato, nessuna carta attiva o pagamento automatico disattivato).",
-        "queued": "Nuovo tentativo previsto alla prossima esecuzione."
+        "queued": "Nuovo tentativo previsto alla prossima esecuzione.",
+        "bank_only": "Nessun addebito: questa fattura si paga solo con bonifico bancario o QR-fattura."
       },
       "status": {
         "processing": "Addebito su carta in corso",
@@ -5691,7 +5704,8 @@
       "NOT_FAILED": "Questo addebito non è fallito.",
       "ONLINE_UNAVAILABLE": "Il pagamento online non è disponibile al momento.",
       "generic": "Si è verificato un errore. Riprova.",
-      "invalidInput": "Controlla il modulo."
+      "invalidInput": "Controlla il modulo.",
+      "AUTOPAY_BANK_ONLY": "Il pagamento automatico con carta è disponibile solo per i piani pagabili con carta. I suoi piani si pagano con bonifico bancario o QR-fattura."
     }
   },
   "media": {

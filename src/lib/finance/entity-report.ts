@@ -59,6 +59,16 @@ export function entityTotals(rows: EntityReportRow[]): Omit<EntityReportRow, "en
   }));
 }
 
+/** Error codes raised by public.finance_entity_report; anything else is "generic". */
+export type EntityReportErrorCode = "NOT_AUTHORIZED" | "INVALID_RANGE" | "generic";
+
+export function entityReportErrorCode(message: string | null | undefined): EntityReportErrorCode {
+  const m = message ?? "";
+  if (/\bNOT_AUTHORIZED\b/.test(m)) return "NOT_AUTHORIZED";
+  if (/\bINVALID_RANGE\b/.test(m)) return "INVALID_RANGE";
+  return "generic";
+}
+
 export type EntityCsvLabels = {
   entity: string; online: string; currency: string; invoices: string; invoiced: string; adjusted: string;
   collected: string; refunded: string; open: string; from: string; to: string; yes: string; no: string; unassigned: string;

@@ -8,6 +8,8 @@ import { getFamilyPlans } from "@/lib/plans/data";
 import { plansDb } from "@/lib/plans/db";
 import { loadPlanSettings } from "@/lib/plans/settings";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
+import { onlineInvoiceIds } from "@/lib/payments/invoice-settings";
+import { openPlanInvoiceIds, planInvoiceIds, planPaysOnline } from "@/lib/plans/routing";
 import { cardExpiringSoon, todayIn } from "@/lib/payments/plans";
 import { InstalmentTable } from "@/components/plans/instalment-table";
 import { AutopayPanel } from "@/components/plans/autopay-panel";
@@ -28,9 +30,13 @@ export default async function ParentPaymentPlansPage({ searchParams }: { searchP
   const familyIds = (fams ?? []).map((x) => x.id);
   const [data, settings, profile] = await Promise.all([getFamilyPlans(me.orgId, familyIds), loadPlanSettings(me.orgId), getOrgPaymentProfile(me.orgId)]);
   const today = todayIn(ctx.timeZone);
+  // Entity routing: card / TWINT (and autopay) only for plans whose invoices are
+  // routed to the club's connected account; association plans are QR-bill only.
   const online = methodsForInvoice(profile, profile.currency).some((m) => m.via === "stripe");
+  const routedOnline = online ? await onlineInvoiceIds(me.orgId, planInvoiceIds([...data.instalmentPlans, ...data.recurring]), profile.stripeAccountId) : new Set<string>();
   const isSwiss = profile.region === "CH";
-  const autopayAvailable = settings.autopayEnabled && profile.stripeReady;
+  const familyHasOnlinePlan = (familyId: string) =>
+    openPlanInvoiceIds([...data.instalmentPlans, ...data.recurring].filter((p) => p.familyId === familyId)).some((id) => routedOnline.has(id));
   const consentText = t("plans.autopay.consentText", { club: profile.name });
 
   const upcomingRecurring = data.recurring.filter((p) => p.rawStatus === "active" || p.rawStatus === "paused");
@@ -52,7 +58,7 @@ export default async function ParentPaymentPlansPage({ searchParams }: { searchP
           <Card key={fam.id}>
             <CardHeader><CardTitle>{data.families.length > 1 ? t("plans.autopay.titleFor", { family: fam.name }) : t("plans.autopay.title")}</CardTitle></CardHeader>
             <CardBody>
-              <AutopayPanel familyId={fam.id} available={autopayAvailable} consentText={consentText}
+              <AutopayPanel familyId={fam.id} available={settings.autopayEnabled && profile.stripeReady && familyHasOnlinePlan(fam.id)} consentText={consentText}
                 consentedLabel={m ? t("plans.autopay.consentedOn", { date: f.date(m.consented_at), version: m.consent_version }) : null}
                 card={m ? {
                   id: m.id, enabled: m.enabled, brand: m.card_brand, last4: m.card_last4, expMonth: m.card_exp_month, expYear: m.card_exp_year,
@@ -77,7 +83,7 @@ export default async function ParentPaymentPlansPage({ searchParams }: { searchP
           <CardBody className="space-y-2">
             <p className="text-sm text-ink-2">{t("plans.invoice.planSummary", { count: p.count, total: f.money(p.total, p.currency), outstanding: f.money(p.outstanding, p.currency) })}</p>
             <InstalmentTable plan={p} pdfBase={isSwiss && p.invoiceId ? `/parent/invoices/${p.invoiceId}/pdf` : null}
-              canPayOnline={online && p.rawStatus !== "cancelled"} showQr={isSwiss && p.rawStatus !== "cancelled"} />
+              canPayOnline={planPaysOnline(p, routedOnline) && p.rawStatus !== "cancelled"} showQr={isSwiss && p.rawStatus !== "cancelled"} onlineInvoices={routedOnline} />
           </CardBody>
         </Card>
       ))}
@@ -99,7 +105,7 @@ export default async function ParentPaymentPlansPage({ searchParams }: { searchP
                     </span>
                   </div>
                   {pauses.map((x) => <p key={x.id} className="text-xs text-ink-3">{t("plans.parent.pausedRange", { range: f.dateRange(x.starts_on, x.ends_on) })}</p>)}
-                  {p.instalments.length > 0 && <InstalmentTable plan={{ ...p, instalments: p.instalments.slice(-6) }} pdfBase={null} canPayOnline={online} showQr={false} />}
+                  {p.instalments.length > 0 && <InstalmentTable plan={{ ...p, instalments: p.instalments.slice(-6) }} pdfBase={null} canPayOnline={online} showQr={false} onlineInvoices={routedOnline} />}
                 </div>
               );
             })}

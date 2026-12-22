@@ -47,6 +47,9 @@ vi.mock("@/lib/payments/settings", () => ({
   getOrgPaymentProfile: async (orgId: string) => ({ orgId, name: "Club", stripeAccountId: "acct_club", stripeReady: true, currency: "CHF" }),
 }));
 vi.mock("@/lib/plans/settings", () => ({ orgTimeZone: async () => "Europe/Zurich" }));
+// Entity routing (20250420108900): the invoice is routed to the club account unless a test says otherwise.
+let routedAccount: string | null = "acct_club";
+vi.mock("@/lib/payments/invoice-settings", () => ({ invoiceOnlineAccount: async () => routedAccount }));
 const notices: { kind: string; familyId: string; vars: Record<string, unknown> }[] = [];
 vi.mock("@/lib/plans/notify", () => ({
   notifyFamily: async (_o: string, familyId: string, kind: string, vars: Record<string, unknown>) => { notices.push({ kind, familyId, vars }); return 1; },
@@ -70,6 +73,17 @@ describe("billing cron: autopay off-session charges", () => {
     rpcCalls.length = 0; created.length = 0; notices.length = 0; tables = {};
     rpcResponses = { recurring_generate: [[]], plans_cron_work: [{ remind_before: [], overdue: [], charges: [workRow], expiring: [] }] };
     stripeBehaviour = () => ({ id: "pi_ok", status: "succeeded" });
+    routedAccount = "acct_club";
+  });
+
+  it("a bank / QR-bill-only invoice (association) is never charged: nothing claimed, no Stripe call", async () => {
+    routedAccount = null;
+    rpcResponses.autopay_begin_charge = [begin];
+    const sum = await runOrgBilling("org-1", { today: TODAY });
+    expect(created).toHaveLength(0);
+    expect(rpcCalls.some((c) => c.fn === "autopay_begin_charge")).toBe(false);
+    expect(sum.charges).toBe(0);
+    expect(notices).toEqual([]);
   });
 
   it("charges the saved card on the club's account with the fee and a per-attempt idempotency key", async () => {

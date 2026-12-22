@@ -576,7 +576,14 @@
       "ENTITY_OFFLINE_ONLY": "This invoice can only be paid by bank transfer or QR-bill. Card and TWINT are not available for it."
     },
     "bankOnly": "Pay this invoice by bank transfer to {creditor}, with the reference below. Card and TWINT are not available for it.",
-    "bankOnlyQr": "Pay this invoice by bank transfer or with the QR-bill to {creditor}: scan the QR code in your banking app, or use the account and reference below. Card and TWINT are not available for it."
+    "bankOnlyQr": "Pay this invoice by bank transfer or with the QR-bill to {creditor}: scan the QR code in your banking app, or use the account and reference below. Card and TWINT are not available for it.",
+    "payableErrors": {
+      "NOT_FOUND": "Invoice not found.",
+      "ALREADY_PAID": "This invoice is already paid.",
+      "NOT_ISSUED": "This invoice has not been issued yet.",
+      "CANCELLED": "This invoice was cancelled.",
+      "NOTHING_DUE": "Nothing is left to pay on this invoice."
+    }
   },
   "booking": {
     "title": "Bookings",
@@ -3274,7 +3281,12 @@
       "refunded": "Refunded",
       "open": "Open",
       "totalsTitle": "Club total",
-      "footnote": "Open = still due today on the invoices issued in the period. The club total is the sum of all entities."
+      "footnote": "Open = still due today on the invoices issued in the period. The club total is the sum of all entities.",
+      "errors": {
+        "NOT_AUTHORIZED": "Only club admins and finance staff can see this report.",
+        "INVALID_RANGE": "Choose a valid period (the end date after the start date, at most 10 years).",
+        "generic": "The report could not be loaded. Please try again."
+      }
     }
   },
   "development": {
@@ -5561,7 +5573,8 @@
         "failed": "Declined again; the next retry is scheduled.",
         "fallback": "Declined: the family was asked to pay by QR-bill or online.",
         "skipped": "Nothing to charge (paid, no active card, or autopay off).",
-        "queued": "Retry scheduled for the next run."
+        "queued": "Retry scheduled for the next run.",
+        "bank_only": "Not charged: this invoice is paid by bank transfer or QR-bill only."
       },
       "status": {
         "processing": "Card charge in progress",
@@ -5691,7 +5704,8 @@
       "NOT_FAILED": "This charge did not fail.",
       "ONLINE_UNAVAILABLE": "Online payment isn't available right now.",
       "generic": "Something went wrong. Please try again.",
-      "invalidInput": "Please check the form."
+      "invalidInput": "Please check the form.",
+      "AUTOPAY_BANK_ONLY": "Automatic card payment is only available for plans paid by card. Your plans are paid by bank transfer or QR-bill."
     }
   },
   "media": {

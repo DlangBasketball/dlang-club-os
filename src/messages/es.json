@@ -576,7 +576,14 @@
       "ENTITY_OFFLINE_ONLY": "Esta factura solo se puede pagar por transferencia bancaria o factura QR. La tarjeta y TWINT no están disponibles para ella."
     },
     "bankOnly": "Pague esta factura por transferencia bancaria a {creditor}, con la referencia de abajo. La tarjeta y TWINT no están disponibles para ella.",
-    "bankOnlyQr": "Pague esta factura por transferencia bancaria o con la factura QR a {creditor}: escanee el código QR en su aplicación bancaria o use la cuenta y la referencia de abajo. La tarjeta y TWINT no están disponibles para ella."
+    "bankOnlyQr": "Pague esta factura por transferencia bancaria o con la factura QR a {creditor}: escanee el código QR en su aplicación bancaria o use la cuenta y la referencia de abajo. La tarjeta y TWINT no están disponibles para ella.",
+    "payableErrors": {
+      "NOT_FOUND": "Factura no encontrada.",
+      "ALREADY_PAID": "Esta factura ya está pagada.",
+      "NOT_ISSUED": "Esta factura aún no se ha emitido.",
+      "CANCELLED": "Esta factura fue anulada.",
+      "NOTHING_DUE": "No queda nada por pagar en esta factura."
+    }
   },
   "booking": {
     "title": "Reservas",
@@ -3274,7 +3281,12 @@
       "refunded": "Reembolsado",
       "open": "Pendiente",
       "totalsTitle": "Total del club",
-      "footnote": "Pendiente = aún adeudado hoy en las facturas emitidas en el período. El total del club es la suma de todas las entidades."
+      "footnote": "Pendiente = aún adeudado hoy en las facturas emitidas en el período. El total del club es la suma de todas las entidades.",
+      "errors": {
+        "NOT_AUTHORIZED": "Solo los administradores y el personal de finanzas del club pueden ver este informe.",
+        "INVALID_RANGE": "Elija un periodo válido (fecha de fin posterior a la de inicio, 10 años como máximo).",
+        "generic": "No se pudo cargar el informe. Inténtelo de nuevo."
+      }
     }
   },
   "development": {
@@ -5561,7 +5573,8 @@
         "failed": "Rechazado de nuevo; el siguiente intento está programado.",
         "fallback": "Rechazado: se ha pedido a la familia que pague con factura QR o en línea.",
         "skipped": "Nada que cobrar (pagado, sin tarjeta activa o pago automático desactivado).",
-        "queued": "Reintento previsto en la próxima ejecución."
+        "queued": "Reintento previsto en la próxima ejecución.",
+        "bank_only": "Sin cargo: esta factura solo se paga por transferencia bancaria o factura QR."
       },
       "status": {
         "processing": "Cargo con tarjeta en curso",
@@ -5691,7 +5704,8 @@
       "NOT_FAILED": "Este cargo no ha fallado.",
       "ONLINE_UNAVAILABLE": "El pago en línea no está disponible en este momento.",
       "generic": "Algo ha salido mal. Inténtalo de nuevo.",
-      "invalidInput": "Revisa el formulario."
+      "invalidInput": "Revisa el formulario.",
+      "AUTOPAY_BANK_ONLY": "El pago automático con tarjeta solo está disponible para los planes que se pagan con tarjeta. Sus planes se pagan por transferencia bancaria o factura QR."
     }
   },
   "media": {

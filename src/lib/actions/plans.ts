@@ -11,14 +11,16 @@ import { logError } from "@/lib/log";
 import { getStripe } from "@/lib/stripe";
 import { CheckoutRefused, createInvoiceCheckout } from "@/lib/stripe-connect";
 import { getOrgPaymentProfile, methodsForInvoice } from "@/lib/payments/settings";
-import { getInvoicePaymentProfile } from "@/lib/payments/invoice-settings";
+import { getInvoicePaymentProfile, onlineInvoiceIds } from "@/lib/payments/invoice-settings";
+import { routeProfile } from "@/lib/payments/entity-routing";
+import { openPlanInvoiceIds } from "@/lib/plans/routing";
 import { ALLOWED_COUNTS, PRODUCT_TYPES } from "@/lib/payments/plans";
 import { plansDb } from "@/lib/plans/db";
 import { loadPlanSettings } from "@/lib/plans/settings";
 import { createAutopaySetupSession, detachPaymentMethod } from "@/lib/plans/autopay";
 import { autopayPlatformEnabled } from "@/lib/plans/autopay-gate";
 import { chargeInstalmentNow, runOrgBilling } from "@/lib/plans/cron";
-import { clubToday } from "@/lib/plans/data";
+import { clubToday, getFamilyPlans } from "@/lib/plans/data";
 
 /*
  * Instalment plans, recurring fees and autopay — server actions.
@@ -42,7 +44,7 @@ const CODES = [
   "TEMPLATE_NOT_FOUND", "TEMPLATE_INACTIVE", "TEAM_NOT_FOUND", "PROGRAM_NOT_FOUND", "INVALID_DATE", "INVALID_AMOUNT",
   "NOT_RECURRING", "INVALID_KIND", "PAUSE_NOT_FOUND", "ALREADY_SKIPPED", "USE_CREDIT_NOTE", "INVALID_PERIOD",
   "FAMILY_NOT_FOUND", "AUTOPAY_DISABLED", "CONSENT_REQUIRED", "CONSENT_OUTDATED", "MANDATE_NOT_FOUND",
-  "MANDATE_NOT_ACTIVE", "NOT_FAILED", "ONLINE_UNAVAILABLE",
+  "MANDATE_NOT_ACTIVE", "NOT_FAILED", "ONLINE_UNAVAILABLE", "AUTOPAY_BANK_ONLY",
 ] as const;
 
 type Failure = { ok: false; error: string };
@@ -499,8 +501,16 @@ export async function startAutopaySetup(familyId: string, accepted: boolean): Pr
   if (!(await myFamilies(me)).includes(familyId)) return fail(t, "FAMILY_NOT_FOUND");
   const settings = await loadPlanSettings(me.orgId);
   if (!settings.autopayEnabled) return fail(t, "AUTOPAY_DISABLED");
-  const profile = await getOrgPaymentProfile(me.orgId);
-  if (!getStripe() || !profile.stripeReady) return fail(t, "ONLINE_UNAVAILABLE");
+  const org = await getOrgPaymentProfile(me.orgId);
+  if (!getStripe() || !org.stripeReady || !org.stripeAccountId) return fail(t, "ONLINE_UNAVAILABLE");
+  // Entity routing: a card is saved only for a family with an open plan routed
+  // to the club's connected account. Bank / QR-bill-only (association) plans
+  // are never charged off-session, so autopay is refused for them.
+  const plans = await getFamilyPlans(me.orgId, [familyId]);
+  const online = await onlineInvoiceIds(me.orgId, openPlanInvoiceIds([...plans.instalmentPlans, ...plans.recurring]), org.stripeAccountId);
+  if (online.size === 0) return fail(t, "AUTOPAY_BANK_ONLY");
+  const profile = routeProfile(org, org.stripeAccountId);
+  if (profile.offlineOnly) return fail(t, "AUTOPAY_BANK_ONLY");
 
   // The exact wording the parent accepted, in their language, with the version.
   const consent = t("plans.autopay.consentText", { club: profile.name });

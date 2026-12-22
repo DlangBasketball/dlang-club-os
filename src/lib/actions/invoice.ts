@@ -252,7 +252,7 @@ export async function createCheckoutSession(invoiceId: string): Promise<{ ok: tr
 
   // RLS ensures the caller may only read an invoice they're entitled to.
   const inv = await loadPayableInvoice(invoiceId);
-  if (!inv.ok) return inv;
+  if (!inv.ok) return { ok: false, error: (await getTranslations())(`payments.payableErrors.${inv.code}`) };
   // A second guardian without the "can pay" permission cannot start a payment.
   if (!me.roles.includes("admin") && !me.roles.includes("finance")) {
     const db = await createClient();
@@ -303,7 +303,7 @@ export async function markInvoicePaid(
   // refund rows (as public.invoice_net_paid), so a refunded Stripe payment
   // can be settled by bank transfer afterwards.
   const inv = await loadPayableInvoice(invoiceId);
-  if (!inv.ok) return { ok: false, error: inv.error };
+  if (!inv.ok) return { ok: false, error: t(`payments.payableErrors.${inv.code}`) };
   const balance = roundMoney(inv.balance, inv.currency);
   if (balance <= 0) return moneyFail(t, "NOTHING_DUE");
 

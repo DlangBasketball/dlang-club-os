@@ -16,13 +16,17 @@ export function instalmentTone(s: InstalmentStatus | string): BadgeProps["tone"]
  * Instalments of one plan: due date, amount, status, and per open instalment
  * the online payment (Stripe Checkout, card / TWINT) and its own QR-bill.
  */
-export async function InstalmentTable({ plan, pdfBase, canPayOnline, showQr, highlight }: {
+export async function InstalmentTable({ plan, pdfBase, canPayOnline, showQr, highlight, onlineInvoices }: {
   plan: PlanView; pdfBase: string | null; canPayOnline: boolean; showQr: boolean; highlight?: string | null;
+  /** Entity routing: when given, card / TWINT only for instalments whose invoice is in this set. */
+  onlineInvoices?: ReadonlySet<string>;
 }) {
   const { t, f } = await getI18n();
   const money = (n: number) => f.money(n, plan.currency);
   const openCount = plan.instalments.filter((i) => i.outstanding > 0 && i.status !== "cancelled" && i.status !== "skipped").length;
   const showPayAll = plan.kind === "installments" && plan.outstanding > 0 && openCount > 1;
+  const routed = (invoiceId: string | null) => !onlineInvoices || (!!invoiceId && onlineInvoices.has(invoiceId));
+  const payAllOnline = canPayOnline && routed(plan.invoiceId);
   return (
     <div className="space-y-3">
     <div className="overflow-x-auto" role="region" aria-label={t("plans.common.schedule")} tabIndex={0}>
@@ -60,7 +64,7 @@ export async function InstalmentTable({ plan, pdfBase, canPayOnline, showQr, hig
                   {open && (plan.kind === "installments" || i.invoiceId) && (
                     <div className="flex flex-wrap items-center justify-end gap-3">
                       {showQr && pdfBase && plan.kind === "installments" && <QrBillLink href={`${pdfBase}?installment=${i.id}`} label={t("plans.common.qrBill")} />}
-                      {canPayOnline && <PayInstalmentButton installmentId={i.id} label={t("plans.common.payNow", { amount: money(Math.min(i.outstanding, plan.outstanding)) })} />}
+                      {canPayOnline && routed(i.invoiceId ?? plan.invoiceId) && <PayInstalmentButton installmentId={i.id} label={t("plans.common.payNow", { amount: money(Math.min(i.outstanding, plan.outstanding)) })} />}
                     </div>
                   )}
                 </td>
@@ -75,7 +79,7 @@ export async function InstalmentTable({ plan, pdfBase, canPayOnline, showQr, hig
         <p className="text-sm text-ink-2">{t("plans.common.payAllHint", { amount: money(plan.outstanding), count: openCount })}</p>
         <div className="flex flex-wrap items-center gap-3">
           {showQr && pdfBase && <QrBillLink href={pdfBase} label={t("plans.common.qrBillFull")} />}
-          {canPayOnline && <PayPlanBalanceButton planId={plan.id} label={t("plans.common.payAll", { amount: money(plan.outstanding) })} />}
+          {payAllOnline && <PayPlanBalanceButton planId={plan.id} label={t("plans.common.payAll", { amount: money(plan.outstanding) })} />}
         </div>
       </div>
     )}

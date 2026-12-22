@@ -6,6 +6,7 @@ import { applicationFee, connectOptions } from "@/lib/stripe-connect";
 import { toMinorUnits } from "@/lib/payments/currency";
 import { classifyOffSession } from "@/lib/payments/plans";
 import type { OrgPaymentProfile } from "@/lib/payments/settings";
+import { invoiceOnlineAccount } from "@/lib/payments/invoice-settings";
 import { orgReturnOrigin } from "@/lib/tenant/return-origin";
 import { plansAdminDb } from "./db";
 
@@ -22,6 +23,10 @@ import { plansAdminDb } from "./db";
  *    payment on the invoice exactly like any other Stripe payment.
  *  * TWINT can't be charged off-session (each payment is approved in the app),
  *    so autopay is card-only; TWINT stays available per instalment.
+ *  * Entity routing (20250420108900): a card is saved only on the club's own
+ *    connected account for a family with a plan routed online (the caller
+ *    passes the routed profile), and an off-session charge is made only for an
+ *    invoice routed to that account. Never on the platform account.
  */
 
 export async function createAutopaySetupSession(input: {
@@ -30,6 +35,7 @@ export async function createAutopaySetupSession(input: {
   const stripe = getStripe();
   if (!stripe) throw new Error("Stripe isn't configured");
   const { profile } = input;
+  if (profile.offlineOnly || !profile.stripeAccountId) throw new Error("ENTITY_OFFLINE_ONLY: no card can be saved for a bank / QR-bill-only club or plan");
   const metadata = { purpose: "autopay_setup", mandate_id: input.mandateId, org_id: profile.orgId, family_id: input.familyId };
 
   let customerId = input.customerId;
@@ -80,8 +86,14 @@ export async function chargeOffSession(input: {
   const stripe = getStripe();
   if (!stripe) return { outcome: "failed", paymentIntentId: null, code: "stripe_not_configured", declineCode: null };
   const { profile } = input;
+  // Entity routing, re-checked right before the charge (defence in depth: the
+  // cron and autopay_begin_charge already refuse a bank-only invoice).
+  const routed = await invoiceOnlineAccount(input.invoiceId, profile.orgId);
+  if (!profile.stripeAccountId || routed !== profile.stripeAccountId) {
+    return { outcome: "failed", paymentIntentId: null, code: "entity_offline_only", declineCode: null };
+  }
   const amountMinor = toMinorUnits(input.amount, input.currency);
-  const fee = profile.stripeAccountId ? await applicationFee(profile.orgId, amountMinor) : 0;
+  const fee = await applicationFee(profile.orgId, amountMinor);
   try {
     const pi = await stripe.paymentIntents.create(
       {

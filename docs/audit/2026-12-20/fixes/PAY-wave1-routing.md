@@ -1,7 +1,7 @@
 # PAY wave 1: card / TWINT only for the Sàrl, QR-bill for the Association (2026-12-22)
 
-Owner: payments-engineer. Branch `wave1/pay`. Nothing is deployed, applied or run on production.
-Covers: PAY-13/14/15/16/17/18 (interim) /19/20/27, ENG-15.
+Owner: payments-engineer. Branches `wave1/pay` and `wave1/pay2` (security-review fixes, section 2.6). Nothing is deployed, applied or run on production.
+Covers: PAY-13/14/15/16/17/18 (interim) /19/20/27, ENG-15, and the security-review findings S1-S3, N1-N6 on this release.
 Hand-off: security-reviewer (all of it), legal-counsel-assistant and finance-analyst (who holds which money, see "Open points"), backend-db-engineer (migration review).
 
 ## Founder decision (binding, 2026-12-22)
@@ -100,6 +100,24 @@ It is built on the production column `accepts_online_payments`. It adds no new c
   - All synthetic rows (4 invoices, notices, cases, e-mail logs, the dunning row) were deleted afterwards; audit-log rows of the inserts remain. The server was stopped.
 - Behaviour to know: dunning moves **one level per run**. An invoice that is already 14 days late when reminders are switched on gets reminder 1 on day one and reminder 2 the next day (daily cron). There is no minimum gap between levels. Product decision: add one (for example 5 days) if wanted.
 
+### 2.6 Security-review fixes (`wave1/pay2`, migration `20250420108900_payment_routing_hardening.sql`)
+
+The migration is additive and idempotent (only `create or replace`, no table change). It does not edit 108500.
+
+| Finding | Fix |
+|---|---|
+| **S1** Autopay bypassed routing | SQL: `plans_cron_work` puts an instalment in `charges` only when `invoice_online_account()` is not null. A bank-only instalment gets the normal QR-bill reminders: before the due date even with a saved card, and overdue even if an earlier attempt left `autopay_status = 'failed'`. `autopay_begin_charge` returns null (claims nothing) for a bank-only invoice. Code: `chargeOne` (`src/lib/plans/cron.ts`) looks up the route first. If it is not the profile's account, it returns `bank_only`: no claim, no Stripe call, no notice. Finance "retry now" shows "Not charged: this invoice is paid by bank transfer or QR-bill only". `chargeOffSession` re-checks the route before the PaymentIntent. `createAutopaySetupSession` refuses an offline or platform profile. `startAutopaySetup` (`src/lib/actions/plans.ts`) saves a card only for a family with at least one open plan invoice routed to the club account. Otherwise it returns `AUTOPAY_BANK_ONLY` (translated). |
+| **S2** Refused checkout row not fatal | `createInvoiceCheckout` hands out the URL only after the `invoice_checkout_sessions` row is stored. If the insert fails (the `ENTITY_OFFLINE_ONLY` trigger or any other error), the new session is expired at Stripe before anyone has its URL. The checkout then throws `CheckoutRefused("ENTITY_OFFLINE_ONLY")`, or an error for other failures. A failed store also no longer falls through to a second (automatic-methods) session. Choice: post-create + expire, rather than a pending row before Stripe. Reasons: no URL is released without the durable row (same money safety), no schema change to `invoice_checkout_sessions`, and PAY-10 reuse stays as it is. Known edge (UX only): after a transient store failure, a retry within the same 30-minute idempotency window replays the expired session, so the payer sees Stripe's "expired" page and has to try again later. |
+| **S3** Single offline entity | `invoice_online_account`: an invoice without an entity gets the account only if the org has no entity, or has exactly one entity and that entity is online. |
+| **N1** English in `/api/stripe/payment-intent` | All responses are translated (`invoices.actionErrors.*`, `payments.checkoutErrors.*`, new `payments.payableErrors.*`). `loadPayableInvoice` now also returns a `code`, which `createCheckoutSession` and `markInvoicePaid` translate too. |
+| **N2** Report errors | `loadEntityReport` returns `NOT_AUTHORIZED` / `INVALID_RANGE` / `generic` (the raw message is only logged). The page and the CSV export show `finance.entities.errors.*`. The export answers 403 / 400 / 500. |
+| **N3** CSV negatives | `toCsv` does not prefix plain decimals (`^-?\d+(\.\d+)?$`). Formulas (`=`, `+`, `@`, `-1+1`, `-cmd`) are still neutralised. |
+| **N4** Parent plans page | Card / TWINT buttons appear only for plans and instalments whose invoice is routed online (`onlineInvoiceIds`). The autopay panel is offered only to a family with a routed plan. Association plans show the QR-bill only. |
+| **N5** Platform payments | `payments_entity_route_flag` now also handles Stripe payments without a connected account (`stripe_payment_intent_id` / `stripe_charge_id`). It flags any Stripe money on a bank-only invoice, and money on any account other than the routed one. The details record `platform_account` and `bank_only_invoice`. |
+| **N6** Online-toggle race | `billing_entities_online_guard` takes `pg_advisory_xact_lock(hashtext('billing_entities_online:' \|\| org_id))` before the check. The key is namespaced so it cannot collide with other per-org locks. Checked with two concurrent sessions on a throwaway database: the second session waited for the first to commit and then got `ONLINE_ENTITY_EXISTS`. One entity stayed online. |
+
+Replaced definitions and rollback: `invoice_online_account`, `billing_entities_online_guard` and `payments_entity_route_flag` go back to their 108500 bodies. `plans_cron_work` and `autopay_begin_charge` go back to their 101000 bodies. Rollback file: `docs/audit/2026-12-20/fixes/rollback/20250420108900_rollback.sql`. It was checked on a throwaway database: after the rollback, the md5 of `pg_get_functiondef` of the 5 functions equals a database built without 108900 (`7e04fb9f…`). Re-applying 108900 twice gives the same result (idempotent).
+
 ## 3. Verification (exact)
 
 | Check | Result |
@@ -109,10 +127,14 @@ It is built on the production column `accepts_online_payments`. It adds no new c
 | `npx vitest run` | **114 files, 1,719 tests passed**. New `tests/unit/entity-payment-routing.test.ts` (12): routing; methods without card or TWINT for the Association; **server-side refusal of Checkout and PaymentIntent for an Association invoice with no Stripe call**; one session for a Sàrl invoice; reminder wording; per-entity totals and CSV. New `tests/unit/qr-bill-spec.test.ts` (7): Association and Sàrl payloads against the spec validator, QR-IBAN + QRR, empty debtor, character set and lengths, refusals, validator negatives. `checkout-session-reuse` and `stripe-return-urls` mocks now return the routed account. |
 | `node scripts/i18n-check.mjs --strict` | **0 errors, 0 warnings** (en, fr, de, it, es and the CH/GB overlays). Client keys regenerated. |
 | `npm run build` | Passes (exit 0). The new route `/admin/finance/entities` is built. |
+| **`wave1/pay2`** `scripts/db-test.sh` (`DB_TEST_PREFIX=zzP2`) | **84 of 84 suites, 6,711 assertions, 117 migrations**. New `tests/db/payment_routing_hardening.sql` **26/26**. It covers: S1 (cron list, reminders, overdue after "failed", `autopay_begin_charge` refuses and claims nothing, service-only); S3 (a legacy invoice follows the single entity both ways, cross-tenant, two entities); N5 (platform payment on association and Sàrl invoices flagged, routed Sàrl and QR-bill payments not flagged, finance sees the flags, org B does not); N6 (lock held, second online refused). Without 108900, 11 of these assertions fail. `entity_payment_routing` 31/31, `payment_plans` 161/161, `payment_fixes` 17/17. zzP2 databases dropped. |
+| **`wave1/pay2`** `npx tsc --noEmit` / `npx vitest run` / `npm run test:payments` | 0 errors / **118 files, 1,778 tests** / 22 passed. New `tests/unit/payment-routing-hardening.test.ts` (15): S1 (`chargeOne` bank-only and wrong account: no claim, no Stripe call; Sàrl charged; `chargeOffSession` re-check; no card saved on an offline profile; `startAutopaySetup` refusal and success); S2 (trigger refusal and other store failure: the session is expired, refused, never a second session; the automatic-methods path; the happy path still gives one session); N3 (decimals and formulas; the entity CSV keeps -25.50); N2 (code mapping). `tests/unit/billing-cron.test.ts`: route mock added, plus a bank-only case. |
+| **`wave1/pay2`** `node scripts/i18n-check.mjs --strict` | 0 errors, 0 warnings. 10 new keys in en / fr / de / it / es, client keys regenerated. |
+| **`wave1/pay2`** `npm run build` | Passes (exit 0). |
 
 ## 4. Production rollout (founder approval required; nothing done)
 
-Preconditions: release the code and the migration together, because the code calls `invoice_online_account()`. Run the migration first and then deploy the code (the old code ignores the new objects). `20250420108400` is a no-op on production by design, and this migration does not depend on it being recorded.
+Preconditions: release the code and the migrations **108500 and 108900** together, because the code calls `invoice_online_account()`. Run the migrations first (108500, then 108900) and then deploy the code (the old code ignores the new objects). `20250420108400` is a no-op on production by design, and these migrations do not depend on it being recorded.
 
 1. **Dry run** on production, as one transaction that is rolled back:
    ```sql
@@ -121,17 +143,27 @@ Preconditions: release the code and the migration together, because the code cal
    select public.invoice_online_account(i.id, i.org_id) is not null as online, i.activity, count(*) from public.invoices i group by 1, 2;
    -- expected: club_membership -> false (4), selection -> true (2)
    select count(*) from public.billing_entities where accepts_online_payments;  -- expected 1
+   -- 108900: first compare the live bodies it replaces with the repo (rollback base)
+   select p.proname, md5(pg_get_functiondef(p.oid)) from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.proname in ('plans_cron_work', 'autopay_begin_charge');
+   -- expected (repo bodies of 20250420101000, PG 16 local): autopay_begin_charge d822635c858882720c5bffa39241c31c,
+   -- plans_cron_work 839630bd406585a5c582355609b067b8. If different, capture the live bodies into the 108900 rollback file first.
+   \i supabase/migrations/20250420108900_payment_routing_hardening.sql
+   select public.invoice_online_account(i.id, i.org_id) is not null as online, i.activity, count(*) from public.invoices i group by 1, 2;
+   -- expected unchanged: club_membership -> false (4), selection -> true (2)
+   select jsonb_array_length(public.plans_cron_work(o.id)->'charges') from public.organizations o;  -- expected 0 (autopay off)
    rollback;
    ```
-2. **Apply** in a single transaction: `begin; \i …20250420108500_entity_payment_routing.sql; commit;`. Record it in the migration history as for the earlier releases.
+2. **Apply** in a single transaction: `begin; \i …20250420108500_entity_payment_routing.sql; \i …20250420108900_payment_routing_hardening.sql; commit;`. Record both in the migration history as for the earlier releases.
 3. **Deploy the code**. Smoke test with test data or the founder's own account:
    - a Sàrl camp invoice shows Card / TWINT; an Association membership invoice shows only the bank / QR-bill notice and the QR-bill PDF with the Association IBAN;
-   - `POST /api/stripe/payment-intent` for an Association invoice returns 409.
+   - `POST /api/stripe/payment-intent` for an Association invoice returns 409, with the message in the user's language;
+   - parent "Payment plans": no card buttons and no autopay offer for an Association plan.
 4. **Data**: `docs/audit/2026-12-20/fixes/prod-data-pay-wave1.sql`.
    - §0 preview: the entity flags and routes are **already correct**, so no change is needed.
    - §1 enables reminders at 7/14 days (30 final, 60 collection, no fees). It is a separate approval, recommended for 5 Jan 2027 (after the dead fortnight). It sends nothing at once (0 open invoices).
    - Also check that the `dlang` plan includes the `accounting` feature, because the dunning cron only runs for clubs with it.
-5. **Rollback**: `docs/audit/2026-12-20/fixes/rollback/20250420108500_rollback.sql`. It drops the 3 triggers and 5 functions and restores `billing_entity_snapshot_of` from the captured live definition. Revert the code together with it: without the RPC the lookup fails closed, so card and TWINT would be off for everyone, while QR-bill keeps working.
+5. **Rollback**: first `docs/audit/2026-12-20/fixes/rollback/20250420108900_rollback.sql` (restores the 108500 / 101000 bodies of the 5 functions; it can also be applied alone, since the code keeps refusing bank-only invoices itself), then, if needed, `docs/audit/2026-12-20/fixes/rollback/20250420108500_rollback.sql`. It drops the 3 triggers and 5 functions and restores `billing_entity_snapshot_of` from the captured live definition. Revert the code together with it: without the RPC the lookup fails closed, so card and TWINT would be off for everyone, while QR-bill keeps working.
 
 ## 5. Open points (not done here)
 
