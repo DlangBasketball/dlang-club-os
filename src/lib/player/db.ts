@@ -55,6 +55,15 @@ export type PlayerRpc =
   | "guardian_requests"
   | "guardian_consent_accept_in_app"
   | "guardian_consent_decline_in_app"
+  // self-booking and self-pay (109900)
+  | "player_self_booking_status"
+  | "player_training_availability"
+  | "player_invoice_payable"
+  | "player_self_booked_notice"
+  | "guardian_self_booking_view"
+  | "guardian_self_booking_set"
+  | "guardian_self_booking_limit"
+  | "player_self_booking_admin_set"
   // messaging (109820)
   | "msg_start_direct"
   | "msg_block"

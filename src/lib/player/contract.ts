@@ -75,6 +75,25 @@ export const PLAYER_PORTAL_ERROR_CODES = [
   "DATE_IN_FUTURE",
   /** No player login yet: set one up first. */
   "NO_LOGIN",
+  // Self-booking and self-pay (migration 20250420109900)
+  /** The club switched self-booking off. */
+  "SELF_BOOKING_OFF",
+  /** Another guardian switched it off: only that guardian (or the assisted form naming them) can switch it back on. */
+  "SELF_BOOKING_OFF_BY_OTHER",
+  /** Below the legal floor (US 13 / EU member-state age): nobody can switch it on. */
+  "BELOW_LEGAL_AGE",
+  /** Another guardian set the monthly limit: it can be lowered, not raised or removed. */
+  "LIMIT_SET_BY_OTHER",
+  /** 18+: the player books as an adult (no guardian switch). */
+  "NOT_APPLICABLE",
+  "SELF_BOOKING_AGE_BELOW_FLOOR",
+  "ALREADY_PAID",
+  "NOT_PAYABLE",
+  "NOTHING_DUE",
+  "SELF_BOOKING_LOCKED",
+  "BOOKINGS_DISABLED",
+  /** Online card / TWINT payment is not set up for this club. */
+  "PAYMENT_UNAVAILABLE",
   "UNKNOWN",
 ] as const;
 export type PlayerPortalErrorCode = (typeof PLAYER_PORTAL_ERROR_CODES)[number];
@@ -210,7 +229,7 @@ export type PlayerTrainingSlot = {
 export type PlayerTrainingCatalog = {
   timezone: string;
   enabled: boolean;
-  services: { id: string; name: string; kind: string; durationMin: number; coaches: { id: string; name: string | null }[] }[];
+  services: { id: string; name: string; kind: string; durationMin: number; coaches: { id: string; name: string | null }[]; individual?: boolean }[];
   slots: PlayerTrainingSlot[];
 };
 
@@ -237,6 +256,81 @@ export type PlayerRequest = {
   createdAt: string;
   /** Declined: the guardian's optional note to the player (never an amount). */
   note?: string | null;
+  /** Booked by the player under the self-booking rule (109900). */
+  selfBooked?: boolean;
+  /**
+   * Open family invoice of the player's OWN self-booked item (the only
+   * amount a player ever sees). Pay with `payMyInvoice`.
+   */
+  pay?: { invoiceId: string; amount: number; currency: string } | null;
+};
+
+/** Why a request was (not) booked at once. */
+export type SelfBookingReason =
+  | "adult"
+  | "club_off"
+  | "below_floor"
+  | "guardian_on"
+  | "guardian_off"
+  | "default_on"
+  | "default_off"
+  | "consents"
+  | "limit";
+
+/** Player side: may I book myself? Never an amount. */
+export type PlayerSelfBookingStatus = {
+  allowed: boolean;
+  adult: boolean;
+  reason: SelfBookingReason;
+  hasLimit: boolean;
+  limitLeft: boolean;
+};
+
+/** Result of player_request_camp / player_request_training. */
+export type PlayerRequestOutcome = {
+  consentRequestId: string;
+  itemId: string;
+  selfBooked: boolean;
+  reason: SelfBookingReason | null;
+};
+
+/** Guardian / admin view of the per-child switch (parent child page). */
+export type GuardianSelfBookingView = {
+  athleteId: string;
+  allowed: boolean;
+  reason: SelfBookingReason;
+  adult: boolean;
+  minAge: number;
+  legalFloor: number;
+  clubEnabled: boolean;
+  offByMe: boolean;
+  lockedByOther: boolean;
+  canTurnOn: boolean;
+  canTurnOff: boolean;
+  monthlyLimit: number | null;
+  limitLockedByOther: boolean;
+  currency: string;
+  spentThisMonth: number;
+  /** Staff only. */
+  offByName?: string | null;
+  offById?: string | null;
+};
+
+/** Private 1-on-1 availability for one service (times only). */
+export type PlayerPtAvailability = {
+  timezone: string;
+  availabilityMode: string;
+  fromDate: string;
+  days: number;
+  slotStepMin: number;
+  leadHours: number;
+  service: { id: string; name: string; durationMin: number; venueId: string | null; maxParticipants: number };
+  coaches: { id: string; name: string | null }[];
+  templates: { coachId: string; weekday: number; startTime: string; endTime: string; capacity: number; validFrom: string | null; validUntil: string | null; venueId: string | null; serviceId: string | null }[];
+  windows: { coachId: string; startsAt: string; endsAt: string; capacity: number; venueId: string | null; serviceId: string | null }[];
+  blackouts: { coachId: string | null; venueId: string | null; startsAt: string; endsAt: string }[];
+  busy: { coachId: string; serviceId: string; start: string; end: string; booked: number }[];
+  venueHours: Record<string, Record<string, [string, string][]>>;
 };
 
 export type RequestCampInput = {
@@ -288,6 +382,8 @@ export type GuardianRequest = {
   createdAt: string;
   expiresAt: string | null;
   items: GuardianRequestItem[];
+  /** Set when the player booked it under the self-booking rule (no guardian decision needed). */
+  selfBookedAt?: string | null;
   /** Consent forms to tick (latest version per key). */
   consentForms: { id: string; key: string; title: string; version: number; required: boolean }[];
 };
@@ -440,6 +536,10 @@ export type PlayerPortalSettings = {
   quietEnd: string;
   /** Minimum 12. */
   retentionMonths: number;
+  /** Players may book and pay in the app (club switch, default on). */
+  selfBookingEnabled: boolean;
+  /** Default-on age for the per-child switch (default 13, >= the legal floor, <= 18). */
+  selfBookingMinAge: number;
 };
 export type PlayerPortalSettingsInput = Omit<PlayerPortalSettings, "featureEnabled" | "approvalAgeFloor">;
 
@@ -456,7 +556,7 @@ export const PLAYER_APPROVAL_PATH_PREFIX = "/consent/player/";
  *   player_account_revoked   another guardian / admin revoked it
  *   player_request           the player asked to join a camp / PT (portal_path = /parent/requests)
  */
-export const PLAYER_NOTICE_TYPES = ["player_account_approval", "player_account_notice", "player_account_revoked", "player_request"] as const;
+export const PLAYER_NOTICE_TYPES = ["player_account_approval", "player_account_notice", "player_account_revoked", "player_request", "player_self_booked"] as const;
 export type PlayerNoticeType = (typeof PLAYER_NOTICE_TYPES)[number];
 
 /** Player app message routes (the player side of the board). */
@@ -475,6 +575,8 @@ export const PLAYER_PORTAL_DEFAULTS = {
   quietStart: "21:00",
   quietEnd: "07:00",
   retentionMonths: 24,
+  selfBookingEnabled: true,
+  selfBookingMinAge: 13,
 } as const;
 
 // ---------------------------------------------------------------------------

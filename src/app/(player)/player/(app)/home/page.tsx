@@ -37,7 +37,9 @@ export default async function PlayerHomePage() {
   const { t, f: baseF, ctx } = await getI18n();
   const [me, overview, portal, parentApp] = await Promise.all([getPlayerMe(), getPlayerFamilyOverview(), activePortalAccount(), hasParentApp()]);
   // Player portal (flag on, account active): This week, Messages, Camps, PT slots (spec §3.5).
-  const home = portal ? await safe(() => playerData.getPlayerHome(), "home") : null;
+  const [home, selfBooking] = portal
+    ? await Promise.all([safe(() => playerData.getPlayerHome(), "home"), safe(() => playerData.getPlayerSelfBookingStatus(), "selfBooking")])
+    : [null, null];
 
   if (!me.data) {
     return (
@@ -104,7 +106,7 @@ export default async function PlayerHomePage() {
       </SectionCard>
 
       {portal && home && (
-        <PortalHomeSections account={portal} home={home.data} failed={home.error} t={t} f={f} intlLocale={ctx.intlLocale} requestCamp={requestCamp} requestTraining={requestTraining} parentApp={parentApp} />
+        <PortalHomeSections account={portal} home={home.data} failed={home.error} t={t} f={f} intlLocale={ctx.intlLocale} requestCamp={requestCamp} requestTraining={requestTraining} parentApp={parentApp} selfBooking={selfBooking?.data ?? null} />
       )}
 
       <SectionCard title={t("athletic.games.title")} icon={<Trophy />}>

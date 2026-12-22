@@ -68,8 +68,8 @@ describe("player portal view helpers", () => {
 
   it("booking mode: 18+ books, minors ask, requests off = nothing", () => {
     expect(bookingMode({ isAdult: true, requestsAllowed: false }, true)).toBe("book");
-    // 18+ player login without the parent app: no dead "Book" link, the family is asked instead.
-    expect(bookingMode({ isAdult: true, requestsAllowed: true }, false)).toBe("ask");
+    // 18+ player login without the parent app: books in the player app (QA F, 109900), never "ask my parent".
+    expect(bookingMode({ isAdult: true, requestsAllowed: true }, false)).toBe("self");
     expect(bookingMode({ isAdult: true, requestsAllowed: false }, false)).toBe("none");
     expect(bookingMode({ isAdult: false, requestsAllowed: true }, true)).toBe("ask");
     expect(bookingMode({ isAdult: false, requestsAllowed: false }, false)).toBe("none");
@@ -225,11 +225,18 @@ describe("player portal guard rails (static)", () => {
     ...files(path.join(ROOT, "src/app/(player)/player/pending")),
   ];
 
+  // The one exception (founder decision 2026-12-22): "Pay now" for the
+  // player's OWN self-booked item shows its open balance (pay-own.tsx only).
+  const MONEY_OK = new Set([path.join(ROOT, "src/components/player/pay-own.tsx")]);
   it("no money, contact or medical fields in the portal UI", () => {
-    for (const f of portalFiles) {
+    for (const f of portalFiles.filter((x) => !MONEY_OK.has(x))) {
       const src = fs.readFileSync(f, "utf8");
       expect(src, f).not.toMatch(/\.money\(|\.amount\b|\bamount\s*[:=]|\.currency\b|\.email\b|\bemail\s*[:=?]|\.phone\b|\bphone\s*[:=?]|\bmedical_|\ballerg/i);
     }
+  });
+
+  it("pay-own shows money but no contact or medical field", () => {
+    for (const f of MONEY_OK) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/\.email\b|\bemail\s*[:=?]|\.phone\b|\bphone\s*[:=?]|\bmedical_|\ballerg/i);
   });
 
   it("no hex colours in the portal UI", () => {

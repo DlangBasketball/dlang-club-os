@@ -51,7 +51,7 @@ import { getCarerConsentSetting, getChildLinkInvites, getChildLinks } from "@/li
 import { ChildLinksManager } from "@/components/participants/child-links";
 import { RelativeInvitesList } from "@/components/participants/relative-invites";
 import { AdminPlayerAppPanel } from "@/components/player-access/admin-panel";
-import { loadDevices, playerPortalOn } from "@/components/player-access/load";
+import { loadDevices, loadSelfBooking, playerPortalOn } from "@/components/player-access/load";
 import { getAdminPlayerAccount } from "@/lib/player/admin-data";
 
 function Detail({ label, value }: { label: string; value: string | null }) {
@@ -137,6 +137,7 @@ export default async function AthleteDetailPage({ params, searchParams }: { para
   // Player app panel: admins only, and only when the feature AND the club switch are on.
   const playerApp = isAdmin && (await playerPortalOn()) ? await getAdminPlayerAccount(a.id) : null;
   const playerDevices = playerApp?.hasLogin ? (await loadDevices(a.id)).data ?? [] : [];
+  const playerSelfBooking = playerApp?.status === "active" ? (await loadSelfBooking(a.id)).data ?? null : null;
   const stats = await getPlayerStats(a.id, attendanceHistory, { includeCredits: isAdmin, includeDevelopment: isAdmin, sheetMarks });
   const emergencyName = medical?.emergencyContactName ?? safety?.emergencyContactName ?? null;
   const emergencyPhone = medical?.emergencyContactPhone ?? safety?.emergencyContactPhone ?? null;
@@ -185,7 +186,7 @@ export default async function AthleteDetailPage({ params, searchParams }: { para
           <SponsorshipCard athleteId={id} sponsorship={a.sponsorship} editHref={isAdmin ? `/admin/athletes/${id}/edit#sponsorship` : undefined} inlineEdit={!isAdmin} />
         )}
         {canViewMedical && <MedicalSection medical={medical} athleteId={id} canView />}
-        {playerApp && <AdminPlayerAppPanel view={playerApp} devices={playerDevices} today={dayKey} t={t} f={f} />}
+        {playerApp && <AdminPlayerAppPanel view={playerApp} devices={playerDevices} today={dayKey} t={t} f={f} selfBooking={playerSelfBooking} />}
         {isAdmin && <ChildLinksManager links={childLinks} showChild={false} carerConsent={carerConsent} />}
         {isAdmin && <RelativeInvitesList invites={childInvites} showChild={false} />}
         <ParentContactSection

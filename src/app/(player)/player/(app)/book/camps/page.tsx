@@ -24,13 +24,14 @@ export default async function PlayerCampsPage() {
   const [{ t }, account, parentApp] = await Promise.all([getI18n(), activePortalAccount(), hasParentApp()]);
   if (!account) notFound();
   const camps = await safe(() => playerData.listPlayerCamps(), "camps");
-  const mode = bookingMode(account, parentApp);
+  const self = await safe(() => playerData.getPlayerSelfBookingStatus(), "selfBooking");
+  const mode = bookingMode(account, parentApp, self.data);
   return (
     <div className="animate-fade-up space-y-4">
       <header>
         <p className="athletic-eyebrow text-text-muted">{t("playerPortal.book.eyebrow")}</p>
         <h1 className="athletic-title text-[40px] leading-none text-text">{t("playerPortal.camps.title")}</h1>
-        <p className="mt-2 text-sm text-text-muted">{mode === "ask" ? t("playerPortal.camps.introMinor") : mode === "book" ? t("playerPortal.camps.introAdult") : t("playerPortal.camps.introOff")}</p>
+        <p className="mt-2 text-sm text-text-muted">{mode === "ask" ? t("playerPortal.camps.introMinor") : mode === "self" ? t("playerPortal.selfBooking.campsIntro") : mode === "book" ? t("playerPortal.camps.introAdult") : t("playerPortal.camps.introOff")}</p>
       </header>
       {camps.error ? (
         <ErrorState title={t("playerPortal.camps.loadErrorTitle")} message={t("playerPortal.common.loadError")} />

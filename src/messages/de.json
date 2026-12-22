@@ -16886,7 +16886,12 @@
       "retentionInvalid": "Geben Sie eine Anzahl Monate zwischen 12 und 120 ein.",
       "switchTitle": "Spieler-App einschalten",
       "portalEnabled": "Spieler-App für diesen Verein einschalten",
-      "portalEnabledHint": "Für die Familien ändert sich nichts, bis dies eingeschaltet ist. Danach können Eltern Handys einrichten und Konten freigeben."
+      "portalEnabledHint": "Für die Familien ändert sich nichts, bis dies eingeschaltet ist. Danach können Eltern Handys einrichten und Konten freigeben.",
+      "selfBookingTitle": "Buchen und bezahlen in der App",
+      "selfBooking": "Spieler können in der App buchen und bezahlen",
+      "selfBookingHint": "Camps und Personal Training. Rechnungen gehen immer auf das Familienkonto. Eltern erhalten eine Kopie jeder Buchung und können es pro Kind ausschalten.",
+      "selfBookingAge": "Standardmässig erlaubt ab Alter",
+      "selfBookingAgeHint": "Unter diesem Alter muss ein Elternteil es einschalten. Nie unter dem gesetzlichen Minimum ({floor})."
     },
     "email": {
       "allows": "Das Spielerkonto zeigt Termine und Zu- oder Absagen, lässt Ihr Kind Camps und Trainings anfragen (Sie geben frei und bezahlen) und mit den Trainern schreiben. Es zeigt keine Preise, Zahlungen, medizinischen Daten oder Kontaktdaten.",
@@ -16968,6 +16973,34 @@
           "email": "per E-Mail",
           "paper_form": "mit einem unterschriebenen Papierformular"
         }
+      },
+      "selfBooked": {
+        "title": "{child} hat {activity} gebucht",
+        "body": {
+          "open": "{child} hat {activity} gebucht ({amount}). Die Rechnung ist auf Ihrem Familienkonto.",
+          "paid": "{child} hat {activity} gebucht ({amount}). Es ist bereits bezahlt.",
+          "free": "{child} hat {activity} gebucht. Es gibt nichts zu bezahlen.",
+          "later": "{child} hat {activity} gebucht ({amount}). Der Verein stellt die Rechnung auf Ihr Familienkonto, sobald der Coach bestätigt."
+        },
+        "subject": "Eine Buchung aus der Spieler-App ({club})",
+        "heading": "Eine Buchung aus der Spieler-App",
+        "line": {
+          "camp": "{child} hat {activity} für {amount} gebucht. Der Platz ist wie bei jeder Buchung reserviert.",
+          "training": "{child} hat {activity} für {amount} gebucht. Der Coach bestätigt die Zeit.",
+          "campFree": "{child} hat {activity} gebucht. Der Platz ist wie bei jeder Buchung reserviert.",
+          "trainingFree": "{child} hat {activity} gebucht. Der Coach bestätigt die Zeit."
+        },
+        "dates": "Daten: {when}",
+        "pay": {
+          "open": "Die Rechnung ist auf Ihrem Familienkonto. {child} kann sie in der App bezahlen, oder Sie bezahlen sie hier.",
+          "paid": "Es ist bereits bezahlt.",
+          "free": "Es gibt nichts zu bezahlen.",
+          "later": "Die Rechnung kommt auf Ihr Familienkonto, nachdem der Coach bestätigt hat."
+        },
+        "noAutoCharge": "Es wird nichts automatisch abgebucht.",
+        "switchOff": "Sie können das Buchen in der App für {child} jederzeit auf der Spielerseite in der Eltern-App ausschalten.",
+        "ctaPay": "Rechnung öffnen",
+        "ctaManage": "Buchungseinstellungen"
       }
     },
     "admin": {
@@ -17074,6 +17107,48 @@
       "restoreRevokerLeft": "Die erziehungsberechtigte Person, die dieses Konto deaktiviert hat, ist nicht mehr mit dieser Familie verknüpft. Das Konto bleibt deaktiviert und kann nicht in der App wieder aktiviert werden. Wenden Sie sich an das Plattform-Team, falls dies geklärt werden muss.",
       "guardianTooNew": "Eine in den letzten 24 Stunden hinzugefügte erziehungsberechtigte Person kann noch nicht angegeben werden.",
       "duplicateOfPaused": "Ein anderer Eintrag dieses Kindes oder dieses Login hat ein von einer erziehungsberechtigten Person pausiertes Spielerkonto. Das Sekretariat kann es hier nicht bestätigen."
+    },
+    "selfBooking": {
+      "title": "Buchen und bezahlen in der App",
+      "allow": "{child} erlauben, in der App zu buchen und zu bezahlen",
+      "hint": "{child} kann Camps und Personal Training buchen. Die Rechnung geht auf Ihr Familienkonto; {child} kann sie mit Karte oder TWINT bezahlen. Sie erhalten eine Kopie jeder Buchung.",
+      "offConfirm": "Buchen in der App für {child} ausschalten? Nur Sie können es wieder einschalten.",
+      "turnedOn": "{child} kann jetzt in der App buchen und bezahlen.",
+      "turnedOff": "Buchen in der App ist für {child} ausgeschaltet. Neue Buchungen kommen als Anfragen zu Ihnen.",
+      "note": {
+        "adult": "Volljährige Spieler buchen und bezahlen selbst.",
+        "clubOff": "Der Verein hat das Buchen in der App nicht eingeschaltet.",
+        "belowFloor": "{child} ist unter dem gesetzlichen Mindestalter ({floor}) für das Buchen in der App.",
+        "lockedByOther": "Ein anderer Elternteil hat das ausgeschaltet. Nur dieser Elternteil kann es wieder einschalten.",
+        "offByMe": "Sie haben das ausgeschaltet. Nur Sie können es wieder einschalten.",
+        "defaultOn": "Standardmässig an ab {age} Jahren.",
+        "defaultOff": "Standardmässig aus unter {age} Jahren. Sie können es einschalten.",
+        "on": "Von einem Elternteil eingeschaltet."
+      },
+      "limitLabel": "Monatslimit ({currency})",
+      "limitNone": "Kein Limit",
+      "limitSave": "Limit speichern",
+      "limitHint": "Über diesem Betrag pro Monat kommen die Buchungen von {child} als Anfragen zu Ihnen. Leer lassen für kein Limit.",
+      "spent": "Diesen Monat gebucht: {amount}.",
+      "limitSaved": "Limit gespeichert.",
+      "limitRemoved": "Limit entfernt.",
+      "limitInvalid": "Geben Sie einen Betrag ein, zum Beispiel 150 oder 150.50, oder lassen Sie das Feld leer.",
+      "limitByOther": "Ein anderer Elternteil hat dieses Limit gesetzt: Sie können es senken, nicht erhöhen oder entfernen.",
+      "never": "Es wird nie automatisch etwas abgebucht und keine Karte gespeichert.",
+      "badge": "Von Ihrem Kind gebucht",
+      "requestNote": "{child} hat das in der App gebucht; es ist keine Entscheidung nötig. Bezahlen Sie die Rechnung oder lassen Sie {child} bezahlen.",
+      "manage": "Buchungseinstellungen",
+      "admin": {
+        "stateOn": "{child} kann in der App buchen und bezahlen.",
+        "stateOff": "{child} kann nicht in der App buchen: Anfragen gehen an die Eltern.",
+        "limit": "Monatslimit: {amount}.",
+        "introOn": "Buchen in der App für {child} einschalten, auf Bestätigung eines Elternteils.",
+        "introOff": "Buchen in der App für {child} ausschalten, auf Bestätigung eines Elternteils.",
+        "onlyRevoker": "{name} hat das ausgeschaltet: Nur {name} kann zum Wiedereinschalten angegeben werden.",
+        "check": "Der oben genannte Elternteil hat mir das für {child} bestätigt.",
+        "submitOn": "Einschalten",
+        "submitOff": "Ausschalten"
+      }
     }
   },
   "playerPortal": {
@@ -17327,7 +17402,46 @@
       "NO_LOGIN": "Dieser Spieler hat noch keinen Zugang. Richten Sie zuerst einen ein.",
       "GUARDIAN_TOO_NEW": "Diese erziehungsberechtigte Person ist der Familie vor weniger als 24 Stunden beigetreten. Versuchen Sie es nach Ablauf von 24 Stunden erneut.",
       "GUARDIAN_IS_STAFF": "Ein Mitglied des Vereinspersonals kann nicht als bestätigende erziehungsberechtigte Person angegeben werden. Wer auch zum Personal gehört, bestätigt in der eigenen Eltern-App.",
-      "DUPLICATE_OF_PAUSED": "Ein anderer Eintrag dieses Kindes (gleicher Name und gleiches Geburtsdatum) hat ein von einer erziehungsberechtigten Person pausiertes Spielerkonto. Klären Sie das zuerst."
+      "DUPLICATE_OF_PAUSED": "Ein anderer Eintrag dieses Kindes (gleicher Name und gleiches Geburtsdatum) hat ein von einer erziehungsberechtigten Person pausiertes Spielerkonto. Klären Sie das zuerst.",
+      "SELF_BOOKING_OFF": "Der Verein hat das Buchen in der App ausgeschaltet.",
+      "SELF_BOOKING_OFF_BY_OTHER": "Ein anderer Elternteil hat das ausgeschaltet. Nur dieser Elternteil (oder der Verein mit seiner Bestätigung) kann es wieder einschalten.",
+      "BELOW_LEGAL_AGE": "Unter dem gesetzlichen Mindestalter deiner Region: Buchen in der App kann nicht eingeschaltet werden.",
+      "LIMIT_SET_BY_OTHER": "Ein anderer Elternteil hat dieses Limit gesetzt. Sie können es senken, aber nicht erhöhen oder entfernen.",
+      "NOT_APPLICABLE": "Volljährige Spieler buchen und bezahlen selbst: Hier gibt es nichts einzuschalten.",
+      "SELF_BOOKING_AGE_BELOW_FLOOR": "Dieses Alter liegt unter dem gesetzlichen Minimum Ihrer Region.",
+      "ALREADY_PAID": "Diese Rechnung ist bereits bezahlt.",
+      "NOT_PAYABLE": "Diese Rechnung kann hier nicht bezahlt werden. Deine Eltern können sie in der Eltern-App bezahlen.",
+      "NOTHING_DUE": "Nichts mehr zu bezahlen.",
+      "SELF_BOOKING_LOCKED": "Diese Einstellung lässt sich nur in der Eltern-App ändern.",
+      "BOOKINGS_DISABLED": "Trainingsbuchungen sind im Verein gerade nicht offen.",
+      "PAYMENT_UNAVAILABLE": "Online-Zahlung ist gerade nicht verfügbar. Deine Eltern können die Rechnung per QR-Rechnung bezahlen."
+    },
+    "selfBooking": {
+      "book": "Buchen",
+      "bookWith": "Mit {coach} um {time} buchen",
+      "bookedChip": "Gebucht",
+      "bookedByYou": "Von dir gebucht",
+      "waitingCoach": "Gebucht, wartet auf den Coach",
+      "campHint": "Dein Platz ist reserviert, sobald du buchst. Die Rechnung geht auf das Familienkonto und du kannst sie hier bezahlen.",
+      "campHintApproval": "Der Verein bestätigt zuerst deine Altersgruppe. Die Rechnung geht auf das Familienkonto.",
+      "campsIntro": "Du kannst Camps selbst buchen. Deine Eltern erhalten eine Kopie jeder Buchung.",
+      "trainingIntro": "Du kannst Personal Training selbst buchen. Der Coach bestätigt die Zeit; deine Eltern erhalten eine Kopie.",
+      "introMinor": "Buche Camps und Personal Training. Deine Eltern erhalten eine Kopie jeder Buchung und können das ausschalten.",
+      "limitNote": "Deine Eltern haben ein Monatslimit gesetzt. Darüber werden sie zuerst gefragt.",
+      "limitReached": "Du hast das Monatslimit deiner Eltern erreicht: Neue Buchungen gehen zuerst an sie.",
+      "privateTitle": "Einzeltraining · {service}",
+      "privateHint": "Zeiten, die deine Coaches für Einzeltrainings anbieten. Der Coach bestätigt die Zeit.",
+      "payNow": "Jetzt bezahlen",
+      "payFor": "{title} jetzt bezahlen",
+      "payHint": "Karte oder TWINT. Nichts wird gespeichert und nichts automatisch abgebucht. Die Quittung geht an die E-Mail deiner Familie.",
+      "paidBanner": "Danke. Deine Zahlung wird bestätigt.",
+      "outcome": {
+        "booked": "Gebucht. Dein Platz ist reserviert; du kannst unter Meine Anfragen bezahlen.",
+        "bookedTraining": "Gebucht. Der Coach bestätigt die Zeit.",
+        "askedLimit": "Das liegt über deinem Monatslimit.",
+        "askedConsents": "Zuerst braucht es ein Formular, das nur deine Eltern ausfüllen können; dein Platz ist reserviert.",
+        "askedOff": "Buchen in der App ist für dich ausgeschaltet."
+      }
     }
   }
 }

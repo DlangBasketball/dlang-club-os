@@ -19,6 +19,9 @@ export type RequestCardData = {
   forms: { key: string; title: string; version: number; required: boolean }[];
   /** Approved: the family invoice to pay (server data; survives the refresh). */
   payPath?: string | null;
+  /** Booked by the child under the self-booking rule (109900): no decision needed. */
+  selfBooked?: boolean;
+  athleteId?: string;
 };
 
 const TONE = { pending: "warning", accepted: "success", declined: "neutral", expired: "neutral", revoked: "neutral" } as const;
@@ -75,8 +78,18 @@ export function RequestCard({ r }: { r: RequestCardData }) {
             {t(`playerAccess.requests.kind.${r.items[0]?.kind ?? "camp"}`)}
           </h3>
         </div>
-        <Badge tone={payPath ? "success" : TONE[r.status]}>{t(`playerAccess.requests.status.${payPath ? "approved" : STATUS_KEY[r.status]}`)}</Badge>
+        {r.selfBooked ? (
+          <Badge tone="info" data-testid="self-booked-badge">{t("playerAccess.selfBooking.badge")}</Badge>
+        ) : (
+          <Badge tone={payPath ? "success" : TONE[r.status]}>{t(`playerAccess.requests.status.${payPath ? "approved" : STATUS_KEY[r.status]}`)}</Badge>
+        )}
       </div>
+      {r.selfBooked && (
+        <p className="mt-2 text-sm text-text-secondary" data-testid="self-booked-note">
+          {t("playerAccess.selfBooking.requestNote", { child: r.child })}{" "}
+          {r.athleteId && <Link href={`/parent/children/${r.athleteId}/player`} className="text-brand-primary hover:underline">{t("playerAccess.selfBooking.manage")}</Link>}
+        </p>
+      )}
 
       <ul className="mt-3 space-y-2">
         {r.items.map((it, i) => (

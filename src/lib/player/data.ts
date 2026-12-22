@@ -13,6 +13,9 @@ import {
   mapCampOffers,
   mapGuardianAccounts,
   mapGuardianRequests,
+  mapGuardianSelfBooking,
+  mapPtAvailability,
+  mapSelfBookingStatus,
   mapPlayerRequests,
   mapRoster,
   mapSettings,
@@ -81,6 +84,22 @@ export async function getPlayerTrainingCatalog(): Promise<C.PlayerTrainingCatalo
 export async function listPlayerRequests(): Promise<C.PlayerRequest[]> {
   if (!(await activeAccount())) return [];
   return mapPlayerRequests((await rpc<J[]>("player_requests")) ?? []);
+}
+
+/** May the player book and pay themselves (109900)? Never an amount. */
+export async function getPlayerSelfBookingStatus(): Promise<C.PlayerSelfBookingStatus | null> {
+  if (!(await activeAccount())) return null;
+  const j = await rpc<J>("player_self_booking_status");
+  return j ? mapSelfBookingStatus(j) : null;
+}
+
+/** Private 1-on-1 availability of one service (times only; slots via generateSlots). */
+export async function getPlayerPtAvailability(serviceId: string, fromDate?: string | null, days = 14): Promise<C.PlayerPtAvailability | null> {
+  if (!uuid.safeParse(serviceId).success) return null;
+  if (!(await activeAccount())) return null;
+  const from = fromDate && /^\d{4}-\d{2}-\d{2}$/.test(fromDate) ? fromDate : null;
+  const j = await rpc<J>("player_training_availability", { p_service: serviceId, p_from: from, p_days: Math.min(Math.max(Math.trunc(days), 1), 28) });
+  return j ? mapPtAvailability(j) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,6 +231,13 @@ export async function listPlayerDevices(athleteId: string): Promise<C.PlayerDevi
     lastSeenAt: typeof r.last_seen_at === "string" ? r.last_seen_at : null,
     userAgent: typeof r.user_agent === "string" ? r.user_agent : null,
   }));
+}
+
+/** The per-child "book and pay in the app" switch (guardian or admin of the club). */
+export async function getGuardianSelfBooking(athleteId: string): Promise<C.GuardianSelfBookingView | null> {
+  if (!uuid.safeParse(athleteId).success) return null;
+  const j = await rpc<J>("guardian_self_booking_view", { p_athlete: athleteId });
+  return j ? mapGuardianSelfBooking(j) : null;
 }
 
 export async function listGuardianRequests(): Promise<C.GuardianRequest[]> {

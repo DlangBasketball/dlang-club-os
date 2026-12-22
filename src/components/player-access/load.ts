@@ -45,6 +45,11 @@ export async function loadDevices(athleteId: string): Promise<Loaded<C.PlayerDev
   return safe(() => data.listPlayerDevices(athleteId));
 }
 
+/** "Book and pay in the app" switch of one child (guardian or club admin; 109900). */
+export async function loadSelfBooking(athleteId: string): Promise<Loaded<C.GuardianSelfBookingView | null>> {
+  return safe(() => data.getGuardianSelfBooking(athleteId));
+}
+
 export async function loadGuardianRequests(): Promise<Loaded<C.GuardianRequest[]>> {
   return safe(() => data.listGuardianRequests());
 }

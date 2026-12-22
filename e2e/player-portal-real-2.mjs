@@ -12,6 +12,10 @@ export function flows({ actor, rpcAs, shot, L }) {
   // -------------------------------------------------------------------------
   async function requests(lang) {
     seed("none");
+    // Founder decision 2026-12-22: a 14-year-old books himself by default (13+).
+    // This flow is the "ask my parent" path: guardian A switches self-booking off first.
+    const off = rpcAs(U.g1, `public.guardian_self_booking_set('${ATH.teen}', false)`);
+    check(off.startsWith("OK:") && /"allowed": false/.test(off), `[${lang}] guardian A switches self-booking off for the teen (${off.slice(0, 80)})`);
     const t = await actor(lang, U.teen);
     await goto(t.page, "/player/book/camps");
     const card = t.page.locator('[data-testid="camp-card"]').filter({ hasText: "QA Portal Camp" });
@@ -93,6 +97,11 @@ export function flows({ actor, rpcAs, shot, L }) {
                    where b.athlete_id = '${ATH.teen}' and c.status = 'pending'`);
     }
     check(held === "1", `[${lang}] PT: Request -> held for the guardian`);
+    // QA A / founder decision 1: the camp and the PT are two separate decisions.
+    const split = sql(`select count(*) || '|' || count(*) filter (where status = 'accepted' and cardinality(registration_ids) = 1)
+                          || '|' || count(*) filter (where status = 'pending' and cardinality(booking_ids) = 1)
+                         from public.guardian_consent_requests where athlete_id = '${ATH.teen}'`);
+    check(split === "2|1|1", `[${lang}] split: camp (approved) and PT (pending) are separate guardian requests (${split})`);
     await goto(g.page, "/parent/requests");
     const ptId = await g.page.locator('[data-testid^="request-"]').filter({ has: g.page.locator('[data-testid="decline-open"]') }).first().getAttribute("data-testid");
     const pt = g.page.locator(`[data-testid="${ptId}"]`);
@@ -130,10 +139,18 @@ export function flows({ actor, rpcAs, shot, L }) {
     await shot(a.page, `${lang}-adult-01-camps`);
     await goto(a.page, "/player/book/training");
     check(await a.page.locator('[data-testid="pt-slot"] a[href^="/parent/"]').count() === 0, `[${lang}] 18+ without the parent app: PT has no dead "Book" link`);
+    check(await a.page.locator('[data-testid="pt-book-self"]').count() > 0 && await a.page.locator('[data-testid="pt-request"]').count() === 0,
+      `[${lang}] 18+: the button says "Book", never "Request" / "Ask my parent" (QA F)`);
     await a.page.locator('[data-testid="pt-slot"] button').first().click();
     await a.page.waitForTimeout(2500);
     const b = sql(`select count(*) || '|' || coalesce(min(c.status), '') from public.guardian_consent_requests c where c.athlete_id = '${ATH.adult}'`);
-    check(b.startsWith("1|pending"), `[${lang}] 18+: the PT request goes to the family (${b})`);
+    // 18+ books as an adult (109900); without the club's required consent forms on file
+    // the request is held for the family to complete them (the player never signs them).
+    const sb = sql(`select count(*) filter (where self_booked_at is not null) from public.guardian_consent_requests where athlete_id = '${ATH.adult}'`);
+    const forms = sql(`select count(*) from public.consent_forms f where f.org_id = '${ORG}' and f.is_active and f.is_required
+                        and not exists (select 1 from public.consent_acceptances ca where ca.athlete_id = '${ATH.adult}' and ca.consent_form_id = f.id and ca.status = 'accepted')`);
+    check(forms === "0" ? (b.startsWith("1|accepted") && sb === "1") : b.startsWith("1|pending"),
+      `[${lang}] 18+: ${forms === "0" ? "booked directly (self-booked)" : `held for the family: ${forms} required form(s) not on file`} (${b})`);
     await shot(a.page, `${lang}-adult-02-requested`);
     await goto(a.page, "/player/account");
     check(await a.page.locator('a[href^="/parent/"]').count() === 0, `[${lang}] 18+: account page has no dead parent-app link`);

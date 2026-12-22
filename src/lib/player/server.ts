@@ -16,6 +16,7 @@ import {
   notifyPlayerAccountRevoked,
   notifyPlayerRequestDecided,
   notifyPlayerRequestReceived,
+  notifyPlayerSelfBooked,
   type GuardianRecipient,
 } from "@/lib/notifications/player-access";
 import { formatDateRange, formatDateTime } from "@/lib/format";
@@ -325,6 +326,36 @@ export async function noticeRequestCreated(orgId: string, requestId: string, raw
     });
   } catch (e) {
     logError("playerPortal.notice.request", e);
+  }
+}
+
+/**
+ * A self-booked camp / 1-on-1 (109900), to every guardian: first name, item,
+ * amount (record currency), pay link or "already paid", how to switch it off.
+ * Facts come from the service-role RPC player_self_booked_notice (org-filtered).
+ */
+export async function noticeSelfBooked(orgId: string, requestId: string): Promise<void> {
+  try {
+    const [f, { data, error }] = await Promise.all([
+      requestFacts(orgId, requestId),
+      playerAdminDb().rpc("player_self_booked_notice", { p_org: orgId, p_request: requestId }),
+    ]);
+    if (error) logError("playerPortal.notice.selfBooked", error);
+    const n = (data ?? null) as { athlete_id?: string; first_name?: string; items?: { amount?: number | null; currency?: string | null; invoice_id?: string | null; paid?: boolean }[] } | null;
+    if (!f || !n?.athlete_id) return;
+    const item = n.items?.[0] ?? {};
+    const amount = typeof item.amount === "number" ? item.amount : item.amount != null ? Number(item.amount) : null;
+    // No invoice yet (1-on-1): the club invoices the family after the coach confirms.
+    const payState: "open" | "paid" | "free" | "later" = !amount ? "free" : item.paid ? "paid" : item.invoice_id ? "open" : "later";
+    const rows = await guardianRows(orgId, n.athlete_id);
+    await notifyPlayerSelfBooked({
+      orgId, athleteId: n.athlete_id, childFirstName: n.first_name ?? "", kind: f.kind, activity: f.activity, when: f.when,
+      amount, currency: item.currency ?? null, payState,
+      invoiceId: item.invoice_id ?? null,
+      recipients: rows.map((r) => ({ profileId: r.profile_id, email: r.email, hasAccount: Boolean(r.profile_id) })),
+    });
+  } catch (e) {
+    logError("playerPortal.notice.selfBooked", e);
   }
 }
 

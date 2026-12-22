@@ -90,6 +90,24 @@ export async function savePlayerPortalSettings(input: C.PlayerPortalSettingsInpu
   return run(() => A.updatePlayerPortalSettings(input));
 }
 
+// ---------------------------------------------------------------------------
+// Self-booking and self-pay (migration 20250420109900)
+// ---------------------------------------------------------------------------
+/** Guardian: "Allow <first name> to book and pay in the app". */
+export async function setChildSelfBooking(athleteId: string, allowed: boolean): Promise<C.PlayerResult<C.GuardianSelfBookingView>> {
+  return run(() => A.setSelfBooking({ athleteId, allowed }));
+}
+
+/** Guardian: optional monthly limit (null removes it). */
+export async function setChildSelfBookingLimit(athleteId: string, limit: number | null): Promise<C.PlayerResult<C.GuardianSelfBookingView>> {
+  return run(() => A.setSelfBookingLimit({ athleteId, limit }));
+}
+
+/** Admin: on a named guardian's confirmation (assisted form). */
+export async function adminSetChildSelfBooking(input: Parameters<typeof A.adminSetSelfBooking>[0]): Promise<C.PlayerResult<C.GuardianSelfBookingView>> {
+  return run(() => A.adminSetSelfBooking(input));
+}
+
 /** The e-mailed one-time revoke link (works signed out: the safe direction). */
 export async function revokeAccountByToken(token: string): Promise<C.PlayerResult<{ status: C.PlayerAccountStatus }>> {
   return run(() => A.revokePlayerAccountByToken(token));

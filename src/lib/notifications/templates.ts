@@ -35,6 +35,7 @@ export type NotifType =
   | "player_account_assisted"
   | "player_request_received"
   | "player_request_decided"
+  | "player_self_booked"
   | "announcement";
 
 export const ENUM_FOR: Record<NotifType, string> = {
@@ -64,6 +65,7 @@ export const ENUM_FOR: Record<NotifType, string> = {
   player_account_assisted: "player_account_assisted",
   player_request_received: "player_request_received",
   player_request_decided: "player_request_decided",
+  player_self_booked: "player_self_booked",
   announcement: "system",
 };
 
@@ -134,6 +136,10 @@ export type NotifVars = {
   confirmed_by?: string;
   /** Admin-assisted approval: how the guardian confirmed. */
   channel?: "in_person" | "phone" | "email" | "paper_form";
+  /** Currency of the record (ISO 4217) for `amount_due` when it differs from the club's. */
+  currency?: string;
+  /** Self-booking copy: open | paid | free (nothing to pay) | later (invoiced after the coach confirms). */
+  pay_state?: "open" | "paid" | "free" | "later";
 };
 
 export type Rendered = { title: string; body: string; link?: string; subject: string; html: string };
@@ -192,8 +198,8 @@ function shell(heading: string, lines: string[], cta?: { label: string; href: st
   </div></body></html>`;
 }
 
-const money = (n?: number) =>
-  typeof n === "number" ? formatMoney(n, current.currency || FORMAT_DEFAULTS.currency, current.locale || FORMAT_DEFAULTS.locale) : "—";
+const money = (n?: number, currency?: string) =>
+  typeof n === "number" ? formatMoney(n, currency || current.currency || FORMAT_DEFAULTS.currency, current.locale || FORMAT_DEFAULTS.locale) : "—";
 const day = (d?: string) =>
   d ? formatDate(d, { locale: current.locale || FORMAT_DEFAULTS.locale, timeZone: current.timeZone || FORMAT_DEFAULTS.timeZone }) : "—";
 const at = (d?: string) =>
@@ -624,6 +630,35 @@ export const TEMPLATES: Record<NotifType, Builder> = {
         html(`${PA}.email.decided.${decision}.line`, { activity }),
         ...(note && decision === "declined" ? [html(`${PA}.email.decided.declined.note`, { note }, ["note"])] : []),
       ], { label: txt(`${PA}.email.decided.cta`), href: link }),
+    };
+  },
+  player_self_booked: (v) => {
+    const child = v.athlete_name?.trim() || tr(`${N}.fallback.child`);
+    const kind = v.request_kind === "training" ? "training" : "camp";
+    const activity = v.program_name?.trim() || v.service_name?.trim() || tr(`${N}.fallback.aSession`);
+    const state = v.pay_state === "paid" || v.pay_state === "free" || v.pay_state === "later" ? v.pay_state : "open";
+    const amount = money(v.amount_due, v.currency);
+    const manage = v.portal_path ?? "/parent/requests";
+    const cta = state === "open" && v.payment_link
+      ? { label: txt(`${PA}.email.selfBooked.ctaPay`), href: v.payment_link }
+      : v.has_account === false ? undefined : { label: txt(`${PA}.email.selfBooked.ctaManage`), href: manage };
+    return {
+      title: txt(`${PA}.email.selfBooked.title`, { child, activity }),
+      body: state === "free"
+        ? txt(`${PA}.email.selfBooked.body.free`, { child, activity })
+        : txt(`${PA}.email.selfBooked.body.${state}`, { child, activity, amount }),
+      link: manage,
+      subject: txt(`${PA}.email.selfBooked.subject`, { club: clubName(v) }),
+      html: shell(txt(`${PA}.email.selfBooked.heading`), [
+        greeting(v),
+        state === "free"
+          ? html(`${PA}.email.selfBooked.line.${kind}Free`, { child, activity }, ["child"])
+          : html(`${PA}.email.selfBooked.line.${kind}`, { child, activity, amount }, ["child"]),
+        ...(v.when ? [html(`${PA}.email.selfBooked.dates`, { when: v.when })] : []),
+        html(`${PA}.email.selfBooked.pay.${state}`, { child }, ["child"]),
+        html(`${PA}.email.selfBooked.noAutoCharge`),
+        html(`${PA}.email.selfBooked.switchOff`, { child }, ["child"]),
+      ], cta),
     };
   },
   announcement: (v) => ({

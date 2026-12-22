@@ -3,7 +3,12 @@ import { z } from "zod";
 import type {
   GuardianPlayerAccount,
   GuardianRequest,
+  GuardianSelfBookingView,
   PlayerAccountState,
+  PlayerPtAvailability,
+  PlayerRequestOutcome,
+  PlayerSelfBookingStatus,
+  SelfBookingReason,
   PlayerCampOffer,
   PlayerPortalSettings,
   PlayerRequest,
@@ -75,7 +80,23 @@ export const settingsSchema = z.object({
   quietStart: hhmm,
   quietEnd: hhmm,
   retentionMonths: z.number().int().min(12).max(120),
+  selfBookingEnabled: z.boolean(),
+  selfBookingMinAge: z.number().int().min(0).max(18),
 });
+
+// Self-booking (109900)
+export const selfBookingSetSchema = z.object({ athleteId: uuid, allowed: z.boolean() });
+/** Monthly limit in the record currency; null removes it. */
+export const selfBookingLimitSchema = z.object({ athleteId: uuid, limit: z.number().min(0).max(100000).multipleOf(0.01).nullable() });
+export const adminSelfBookingSchema = z.object({
+  athleteId: uuid,
+  guardianProfileId: uuid,
+  allowed: z.boolean(),
+  channel: z.enum(["in_person", "phone", "email", "paper_form"]),
+  confirmedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  confirmed: z.literal(true),
+});
+export const ptAvailabilitySchema = z.object({ serviceId: uuid, fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(), days: z.number().int().min(1).max(28).nullish() });
 
 // ---------------------------------------------------------------------------
 // Pairing codes: 8 characters from an alphabet without look-alikes (no 0/O,
@@ -215,6 +236,7 @@ export function mapTrainingCatalog(j: J): PlayerTrainingCatalog {
       kind: str(s.kind) ?? "",
       durationMin: num(s.duration_min) ?? 0,
       coaches: (Array.isArray(s.coaches) ? (s.coaches as J[]) : []).map((c) => ({ id: String(c.id), name: str(c.display_name) ?? str(c.name) })),
+      individual: bool(s.individual),
     })),
     slots: slots.map((x) => ({
       serviceId: String(x.service_id),
@@ -246,8 +268,94 @@ export function mapPlayerRequests(rows: J[]): PlayerRequest[] {
       expiresAt: str(r.expires_at),
       createdAt: String(r.created_at),
       note: str(r.note),
+      selfBooked: bool(r.self_booked),
+      pay: mapPay(r.pay),
     };
   });
+}
+
+function mapPay(v: unknown): PlayerRequest["pay"] {
+  if (!v || typeof v !== "object") return null;
+  const p = v as J;
+  const amount = num(p.amount);
+  const invoiceId = str(p.invoice_id);
+  const currency = str(p.currency);
+  return invoiceId && currency && amount !== null && amount > 0 ? { invoiceId, amount, currency } : null;
+}
+
+const SELF_REASONS: readonly SelfBookingReason[] = ["adult", "club_off", "below_floor", "guardian_on", "guardian_off", "default_on", "default_off", "consents", "limit"];
+export function selfReason(v: unknown): SelfBookingReason {
+  return typeof v === "string" && (SELF_REASONS as readonly string[]).includes(v) ? (v as SelfBookingReason) : "default_off";
+}
+
+export function mapSelfBookingStatus(j: J | null | undefined): PlayerSelfBookingStatus {
+  const r = j ?? {};
+  return { allowed: bool(r.allowed), adult: bool(r.adult), reason: selfReason(r.reason), hasLimit: bool(r.has_limit), limitLeft: r.limit_left !== false };
+}
+
+export function mapRequestOutcome(j: J | null | undefined): PlayerRequestOutcome {
+  const r = j ?? {};
+  return {
+    consentRequestId: String(r.consent_request_id ?? ""),
+    itemId: String(r.item_id ?? ""),
+    selfBooked: bool(r.self_booked),
+    reason: typeof r.reason === "string" && (SELF_REASONS as readonly string[]).includes(r.reason) ? (r.reason as SelfBookingReason) : null,
+  };
+}
+
+export function mapGuardianSelfBooking(j: J | null | undefined): GuardianSelfBookingView {
+  const r = j ?? {};
+  return {
+    athleteId: String(r.athlete_id ?? ""),
+    allowed: bool(r.allowed),
+    reason: selfReason(r.reason),
+    adult: bool(r.adult),
+    minAge: num(r.min_age) ?? 13,
+    legalFloor: num(r.legal_floor) ?? 0,
+    clubEnabled: bool(r.club_enabled),
+    offByMe: bool(r.off_by_me),
+    lockedByOther: bool(r.locked_by_other),
+    canTurnOn: bool(r.can_turn_on),
+    canTurnOff: bool(r.can_turn_off),
+    monthlyLimit: num(r.monthly_limit),
+    limitLockedByOther: bool(r.limit_locked_by_other),
+    currency: str(r.currency) ?? "",
+    spentThisMonth: num(r.spent_this_month) ?? 0,
+    offByName: str(r.off_by_name),
+    offById: str(r.off_by_id),
+  };
+}
+
+const arr = (v: unknown): J[] => (Array.isArray(v) ? (v as J[]) : []);
+export function mapPtAvailability(j: J): PlayerPtAvailability {
+  const sv = (j.service ?? {}) as J;
+  const set = (j.settings ?? {}) as J;
+  const hours: PlayerPtAvailability["venueHours"] = {};
+  for (const [k, v] of Object.entries((j.venue_hours ?? {}) as J)) if (v && typeof v === "object") hours[k] = v as Record<string, [string, string][]>;
+  return {
+    timezone: str(j.timezone) ?? "UTC",
+    availabilityMode: str(j.availability_mode) ?? "declared",
+    fromDate: str(j.from_date) ?? "",
+    days: num(j.days) ?? 14,
+    slotStepMin: num(set.slot_step_min) ?? 30,
+    leadHours: num(set.lead_hours) ?? 0,
+    service: {
+      id: String(sv.id ?? ""), name: str(sv.name) ?? "", durationMin: num(sv.duration_min) ?? 60,
+      venueId: str(sv.venue_id), maxParticipants: num(sv.max_participants) ?? 1,
+    },
+    coaches: arr(j.coaches).map((c) => ({ id: String(c.id), name: str(c.name) })),
+    templates: arr(j.templates).map((t) => ({
+      coachId: String(t.coach_id), weekday: num(t.weekday) ?? 1, startTime: str(t.start_time) ?? "00:00", endTime: str(t.end_time) ?? "00:00",
+      capacity: num(t.capacity) ?? 1, validFrom: str(t.valid_from), validUntil: str(t.valid_until), venueId: str(t.venue_id), serviceId: str(t.service_id),
+    })),
+    windows: arr(j.windows).map((w) => ({
+      coachId: String(w.coach_id), startsAt: String(w.starts_at), endsAt: String(w.ends_at), capacity: num(w.capacity) ?? 1,
+      venueId: str(w.venue_id), serviceId: str(w.service_id),
+    })),
+    blackouts: arr(j.blackouts).map((b) => ({ coachId: str(b.coach_id), venueId: str(b.venue_id), startsAt: String(b.starts_at), endsAt: String(b.ends_at) })),
+    busy: arr(j.busy).map((b) => ({ coachId: String(b.coach_id), serviceId: String(b.service_id), start: String(b.start), end: String(b.end), booked: num(b.booked) ?? 0 })),
+    venueHours: hours,
+  };
 }
 
 export function mapGuardianRequests(rows: J[]): GuardianRequest[] {
@@ -261,6 +369,7 @@ export function mapGuardianRequests(rows: J[]): GuardianRequest[] {
       status: st === "accepted" || st === "declined" || st === "expired" || st === "revoked" ? st : "pending",
       createdAt: String(r.created_at),
       expiresAt: str(r.expires_at),
+      selfBookedAt: str(r.self_booked_at),
       items: (Array.isArray(r.items) ? (r.items as J[]) : []).map((i) => {
         const p = prices.get(String(i.id));
         return {
@@ -317,6 +426,8 @@ export function mapSettings(j: J): PlayerPortalSettings {
     quietStart: str(j.quiet_start) ?? "21:00",
     quietEnd: str(j.quiet_end) ?? "07:00",
     retentionMonths: num(j.retention_months) ?? 24,
+    selfBookingEnabled: j.self_booking_enabled === undefined ? true : bool(j.self_booking_enabled),
+    selfBookingMinAge: num(j.self_booking_min_age) ?? 13,
   };
 }
 

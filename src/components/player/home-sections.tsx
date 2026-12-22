@@ -32,7 +32,10 @@ export function PortalHomeSections({
   requestCamp,
   requestTraining,
   parentApp = false,
+  selfBooking = null,
 }: {
+  /** May the player book and pay in the app (109900)? */
+  selfBooking?: { allowed: boolean } | null;
   account: Extract<PlayerAccountState, { linked: true }>;
   /** The login also has the parent app (18+ "Myself" flow reachable). */
   parentApp?: boolean;
@@ -54,7 +57,7 @@ export function PortalHomeSections({
     .filter((i) => i.status !== "cancelled" && Date.parse(i.endsAt ?? i.startsAt) >= now.getTime())
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
     .slice(0, 4);
-  const mode = bookingMode(account, parentApp);
+  const mode = bookingMode(account, parentApp, selfBooking);
 
   return (
     <>
