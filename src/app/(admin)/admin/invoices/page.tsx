@@ -59,7 +59,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   const categoryName = (c: string, label?: string | null) => (c === "selection" && label ? label : t(categoryLabelKey(c)));
 
   const columns: Column<InvoiceListItem>[] = [
-    { key: "number", header: t("editMoney.invoiceList.colInvoice"), render: (r) => <Link href={`/admin/invoices/${r.id}`} className="tnum font-medium text-ink hover:text-maroon">{r.number}</Link> },
+    { key: "number", header: t("editMoney.invoiceList.colInvoice"), render: (r) => <Link href={`/admin/invoices/${r.id}`} className="tnum whitespace-nowrap font-medium text-ink hover:text-maroon">{r.number}</Link> },
     {
       key: "category", header: t("financeReports.invoices.colCategory"),
       render: (r) => <Badge tone={r.category === "other" ? "warning" : "neutral"}>{categoryName(r.category, r.categoryLabel)}</Badge>,
@@ -83,7 +83,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           <span className="tnum">{f.money(Math.max(0, r.balance), r.currency)}</span>
         ),
     },
-    { key: "dueDate", header: t("editMoney.invoiceList.colDue"), render: (r) => f.date(r.dueDate) },
+    { key: "dueDate", header: t("editMoney.invoiceList.colDue"), render: (r) => <span className="whitespace-nowrap">{f.date(r.dueDate)}</span> },
     {
       key: "status",
       header: t("editMoney.invoiceList.colStatus"),
@@ -125,8 +125,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       />
       <div className="mb-3 flex flex-wrap gap-2">
         {FILTERS.map((k) => (
-          <Link key={k} href={filterHref(k)}
-            className={`rounded-full px-3 py-1 text-xs ${status === k ? "bg-maroon text-inverse" : "bg-surface-elevated text-ink-3 hover:text-ink"}`}>
+          <Link key={k} href={filterHref(k)} aria-current={status === k ? "page" : undefined} className="filter-chip">
             {k === "all" ? t("common.all") : statusLabel(k)}
           </Link>
         ))}

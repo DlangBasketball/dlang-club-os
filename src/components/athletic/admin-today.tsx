@@ -50,8 +50,8 @@ export async function AdminQuickTiles() {
     { href: "/admin/schedule", Icon: CalendarRange, title: t("adminToday.quick.schedule"), hint: t("adminToday.quick.scheduleHint") },
   ];
   return (
-    <section aria-labelledby="admin-quick" className="card-tile p-5">
-      <h2 id="admin-quick" className="athletic-title text-[28px] text-text">{t("adminToday.quick.title")}</h2>
+    <section aria-labelledby="admin-quick" className="section-card p-5">
+      <h2 id="admin-quick" className="section-title">{t("adminToday.quick.title")}</h2>
       <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {tiles.map(({ href, Icon, title, hint }) => (
           <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl bg-surface-elevated p-4 transition-colors hover:bg-bg-secondary">
@@ -82,9 +82,9 @@ export async function WeekStrip() {
   }
   const days = groupByDay(items, today, end, tz);
   return (
-    <section aria-labelledby="admin-week" className="card-tile p-5">
+    <section aria-labelledby="admin-week" className="section-card p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="admin-week" className="athletic-title text-[28px] text-text">{t("adminToday.week")}</h2>
+        <h2 id="admin-week" className="section-title">{t("adminToday.week")}</h2>
         <Link href="/admin/calendar" className="inline-flex items-center gap-1 text-sm font-bold text-text hover:text-brand-primary">{t("adminToday.fullCalendar")} <ChevronRight className="h-4 w-4" aria-hidden /></Link>
       </div>
       <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">

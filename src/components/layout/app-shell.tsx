@@ -257,7 +257,7 @@ function SidebarShell({
   useEscape(open, close);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+    <div className="app-athletic app-athletic-dense min-h-dvh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-e border-border bg-bg-secondary lg:flex">
         <div className="border-b border-border px-5 pb-5 pt-[22px]">
@@ -347,7 +347,7 @@ function BottomShell({
   const showBack = !!backTarget(usePathname() ?? "/");
 
   return (
-    <div className={cn("mx-auto flex min-h-dvh max-w-2xl flex-col", (navKey === "parent" || navKey === "player") && "app-athletic")}>
+    <div className="app-athletic mx-auto flex min-h-dvh max-w-2xl flex-col">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg-secondary px-4">
         <div className="flex shrink-0 items-center gap-2">
           <BackButton className="-ml-2" />

@@ -15167,7 +15167,8 @@
       "pending": "Offer sent. Waiting for an administrator.",
       "approved": "You are confirmed as stand-in coach.",
       "run": "Open the session to take attendance"
-    }
+    },
+    "manageRoster": "Edit numbers, positions and status"
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# player is not marked yet. Submit anyway?} other {# players are not marked yet. Submit anyway?}}",
@@ -15183,7 +15184,11 @@
     "privateNote": "Private coach note",
     "privateNoteHint": "Only staff can see this note.",
     "flagInjury": "Flag an injury",
-    "saveNote": "Save note"
+    "saveNote": "Save note",
+    "back": "Back to sessions",
+    "eyebrow": "Attendance",
+    "allPresent": "{count, plural, one {Mark # unmarked player present} other {Mark # unmarked players present}}",
+    "openError": "Couldn't open this session"
   },
   "smallForms": {
     "attendance": {
@@ -15252,7 +15257,8 @@
     "nextUp": "Next up",
     "noReply": "No reply",
     "open": "Open",
-    "messageTeam": "Message team"
+    "messageTeam": "Message team",
+    "takeAttendance": "Take attendance"
   },
   "adminToday": {
     "title": "Club today",
@@ -16339,5 +16345,21 @@
         "generic": "Your request could not be sent. Please try again."
       }
     }
+  },
+  "commandCentre": {
+    "title": "Command centre",
+    "reports": "Reports",
+    "revenue": "Revenue",
+    "revenueHint": "Received in {month} ({currency})",
+    "unpaid": "Unpaid",
+    "unpaidHint": "{currency} · {count, plural, =0 {nothing overdue} one {# overdue invoice} other {# overdue invoices}}",
+    "registrations": "Registrations",
+    "registrationsHint": "{count, plural, =0 {None new this week} other {# new this week}}",
+    "capacity": "Capacity",
+    "capacityHint": "{used} of {total} places · {full, plural, =0 {none full} other {# full}}",
+    "capacityNone": "No capacity limits set",
+    "attendanceRisk": "Attendance risk",
+    "attendanceRiskHint": "Unexcused absences, last 14 days",
+    "familiesHint": "{count, plural, one {# active family} other {# active families}}"
   }
 }

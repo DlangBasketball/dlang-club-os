@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { CalendarPlus, CalendarRange, Eye, Shield } from "lucide-react";
+import { CalendarPlus, CalendarRange, Eye, Settings2, Shield, Users } from "lucide-react";
 import { getTranslations } from "@/lib/i18n/server";
-import { PageHeader, Button, Card, CardHeader, CardTitle, CardBody, Badge, EmptyState, ErrorState } from "@/components/ui";
+import { PageHeader, Button, Badge, EmptyState, ErrorState, statusTone } from "@/components/ui";
 import { RosterManager } from "@/components/teams/roster-manager";
-import { EventList } from "@/components/schedule/event-views";
+import { SectionCard } from "@/components/athletic/section-card";
+import { TeamEventRows } from "@/components/athletic/team-event-rows";
+import { PlayerTile, PlayerTileGrid } from "@/components/athletic/player-tile";
+import { photoUrlsForAthletes } from "@/lib/people/server";
 import { getMyCoachTeams, getOtherClubTeams, listUpcomingEvents, rsvpCounts, type ClubTeamLite } from "@/lib/sportsops/data";
 import type { Translator } from "@/lib/i18n";
 import { getTenant } from "@/lib/tenant/server";
@@ -40,8 +43,13 @@ export default async function CoachTeamPage({ searchParams }: { searchParams: Pr
     listUpcomingEvents({ teamIds: [team.id], limit: 12 }),
     getPlacementQueue({ teamIds: teams.data.map((x) => x.id) }),
   ]);
-  const counts = await rsvpCounts((upcoming.data ?? []).map((e) => e.id));
   const active = team.roster.filter((r) => r.status !== "inactive");
+  // Identification photos: Storage RLS lets a coach read only athletes he can access (initials otherwise).
+  const [counts, photos] = await Promise.all([
+    rsvpCounts((upcoming.data ?? []).map((e) => e.id)),
+    photoUrlsForAthletes(active.map((r) => r.athleteId)).catch(() => ({} as Record<string, string>)),
+  ]);
+  const tiles = [...active].sort((a, b) => (a.jerseyNumber ?? 1000) - (b.jerseyNumber ?? 1000) || a.name.localeCompare(b.name));
 
   return (
     <div className="animate-fade-up space-y-6">
@@ -55,22 +63,40 @@ export default async function CoachTeamPage({ searchParams }: { searchParams: Pr
 
       <TeamChips tr={tr} activeId={team.id} mine={teams.data.map((t) => ({ id: t.id, name: t.name }))} others={otherTeams} />
 
-      <Card>
-        <CardHeader><CardTitle>{tr("coachTeam.upcoming")}</CardTitle><span className="text-xs text-ink-3">{tr("coachTeam.tapHint")}</span></CardHeader>
-        <CardBody>
-          {upcoming.error !== null ? <ErrorState compact message={upcoming.error} /> :
-            <EventList events={upcoming.data} href={(id) => `/coach/team/events/${id}`} rsvp={counts}
-              empty={<p className="text-sm text-ink-3">{tr("coachTeam.nothingYet")}</p>} />}
-        </CardBody>
-      </Card>
+      <SectionCard title={tr("coachTeam.upcoming")} link={{ href: "/coach/calendar", label: tr("staff.dashboard.calendar") }}>
+        <p className="-mt-1 mb-2 text-xs text-text-muted">{tr("coachTeam.tapHint")}</p>
+        {upcoming.error !== null ? <ErrorState compact message={upcoming.error} /> :
+          <TeamEventRows events={upcoming.data} href={(id) => `/coach/team/events/${id}`} rsvp={counts}
+            empty={<p className="text-sm text-text-muted">{tr("coachTeam.nothingYet")}</p>} />}
+      </SectionCard>
 
       <InviteLinkCard url={await teamInviteUrl(team.id, tenant.slug ?? null)} teamName={team.name} />
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">{tr("attendance.roster")} <span className="text-sm font-normal text-ink-3">({active.length})</span></h2>
+      <SectionCard title={<>{tr("attendance.roster")} <span className="text-text-muted">({active.length})</span></>} icon={<Users />}>
+        {tiles.length === 0 ? (
+          <p className="text-sm text-text-muted">{tr("coachTeam.noRoster")}</p>
+        ) : (
+          <PlayerTileGrid>
+            {tiles.map((r) => (
+              <li key={r.membershipId}>
+                <PlayerTile name={r.name} jersey={r.jerseyNumber} photoUrl={photos[r.athleteId] ?? null}
+                  jerseyLabel={r.jerseyNumber !== null ? tr("coachTrainings.sheet.jersey", { number: r.jerseyNumber }) : undefined}
+                  meta={r.position ?? undefined}
+                  status={r.status !== "active" ? <Badge tone={statusTone(r.status)}>{tr.dynamic(`media.roster.status.${r.status}`, undefined, r.status)}</Badge> : undefined} />
+              </li>
+            ))}
+          </PlayerTileGrid>
+        )}
         {/* Coaches maintain jersey/position/status; adding athletes is an admin task (athlete records are org-wide). */}
-        <RosterManager teamId={team.id} roster={team.roster} athletes={[]} canAdd={false} />
-      </section>
+        {team.roster.length > 0 && <details className="group mt-4 border-t border-border-soft pt-3">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-sm font-bold text-brand-primary focus-visible:outline-none focus-visible:shadow-focus [&::-webkit-details-marker]:hidden">
+            <Settings2 className="h-4 w-4" aria-hidden /> {tr("coachTeam.manageRoster")}
+          </summary>
+          <div className="mt-3">
+            <RosterManager teamId={team.id} roster={team.roster} athletes={[]} canAdd={false} />
+          </div>
+        </details>}
+      </SectionCard>
     </div>
   );
 }
@@ -91,7 +117,7 @@ function TeamChips({ tr, activeId, mine, others }: { tr: Translator; activeId: s
       )}
       {others.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs uppercase tracking-wide text-ink-3">{tr("coachTeam.otherTeams")}</span>
+          <span className="athletic-eyebrow">{tr("coachTeam.otherTeams")}</span>
           {others.map((t) => (
             <Link key={t.id} href={`/coach/team?team=${t.id}`}><Badge tone={t.id === activeId ? "maroon" : "neutral"}>{t.name}</Badge></Link>
           ))}
@@ -110,14 +136,12 @@ async function OtherTeamView({ tr, team, mine, others }: { tr: Translator; team:
       <PageHeader title={team.name} description={desc || undefined}
         actions={<Badge tone="neutral"><Eye className="h-3.5 w-3.5" aria-hidden /> {tr("coachTeam.viewOnly")}</Badge>} />
       <TeamChips tr={tr} activeId={team.id} mine={mine} others={others} />
-      <Card>
-        <CardHeader><CardTitle>{tr("coachTeam.upcoming")}</CardTitle><span className="text-xs text-ink-3">{tr("coachTeam.coverHint")}</span></CardHeader>
-        <CardBody>
-          {upcoming.error !== null ? <ErrorState compact message={upcoming.error} /> :
-            <EventList events={upcoming.data} href={(id) => `/coach/team/events/${id}`}
-              empty={<p className="text-sm text-ink-3">{tr("coachTeam.nothingYet")}</p>} />}
-        </CardBody>
-      </Card>
+      <SectionCard title={tr("coachTeam.upcoming")}>
+        <p className="-mt-1 mb-2 text-xs text-text-muted">{tr("coachTeam.coverHint")}</p>
+        {upcoming.error !== null ? <ErrorState compact message={upcoming.error} /> :
+          <TeamEventRows events={upcoming.data} href={(id) => `/coach/team/events/${id}`}
+            empty={<p className="text-sm text-text-muted">{tr("coachTeam.nothingYet")}</p>} />}
+      </SectionCard>
     </div>
   );
 }

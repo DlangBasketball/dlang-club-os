@@ -15167,7 +15167,8 @@
       "pending": "Offerta inviata. In attesa di un amministratore.",
       "approved": "Sei confermato come allenatore sostituto.",
       "run": "Apri la sessione per registrare le presenze"
-    }
+    },
+    "manageRoster": "Modifica numeri, ruoli e stato"
   },
   "attendanceSheet": {
     "unmarkedConfirm": "{count, plural, one {# giocatore non è ancora segnato. Inviare comunque?} other {# giocatori non sono ancora segnati. Inviare comunque?}}",
@@ -15183,7 +15184,11 @@
     "privateNote": "Nota privata dell’allenatore",
     "privateNoteHint": "Solo lo staff vede questa nota.",
     "flagInjury": "Segnala un infortunio",
-    "saveNote": "Salva nota"
+    "saveNote": "Salva nota",
+    "back": "Torna alle sessioni",
+    "eyebrow": "Presenze",
+    "allPresent": "{count, plural, one {Segna presente # giocatore non segnato} other {Segna presenti # giocatori non segnati}}",
+    "openError": "Impossibile aprire questa sessione"
   },
   "smallForms": {
     "attendance": {
@@ -15252,7 +15257,8 @@
     "nextUp": "Prossimo",
     "noReply": "Nessuna risposta",
     "open": "Apri",
-    "messageTeam": "Scrivi alla squadra"
+    "messageTeam": "Scrivi alla squadra",
+    "takeAttendance": "Fai l'appello"
   },
   "adminToday": {
     "title": "Il club oggi",
@@ -16339,5 +16345,21 @@
         "generic": "Non è stato possibile inviare la richiesta. Riprovate."
       }
     }
+  },
+  "commandCentre": {
+    "title": "Centro di controllo",
+    "reports": "Report",
+    "revenue": "Entrate",
+    "revenueHint": "Incassato a {month} ({currency})",
+    "unpaid": "Non pagato",
+    "unpaidHint": "{currency} · {count, plural, =0 {nulla di scaduto} one {# fattura scaduta} other {# fatture scadute}}",
+    "registrations": "Iscrizioni",
+    "registrationsHint": "{count, plural, =0 {Nessuna nuova questa settimana} one {# nuova questa settimana} other {# nuove questa settimana}}",
+    "capacity": "Capienza",
+    "capacityHint": "{used} posti su {total} · {full, plural, =0 {nessuno al completo} other {# al completo}}",
+    "capacityNone": "Nessun limite di posti impostato",
+    "attendanceRisk": "Rischio assenze",
+    "attendanceRiskHint": "Assenze non giustificate, ultimi 14 giorni",
+    "familiesHint": "{count, plural, one {# famiglia attiva} other {# famiglie attive}}"
   }
 }

@@ -158,7 +158,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
         <nav aria-label={t("editPeople.licence.filterLabel")} className="flex flex-wrap gap-2">
           {([null, "has", "missing"] as const).map((k) => (
             <Link key={k ?? "all"} href={listHref(k, sponsoredFilter)} aria-current={licenceFilter === k ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-xs ${licenceFilter === k ? "border-maroon bg-maroon/15 text-ink" : "border-line text-ink-3 hover:border-maroon/40"}`}>
+              className="filter-chip">
               {k === "has" ? t("editPeople.licence.filterHas") : k === "missing" ? t("editPeople.licence.filterMissing") : t("common.all")}
             </Link>
           ))}
@@ -166,7 +166,7 @@ export default async function AthletesPage({ searchParams }: { searchParams: Pro
         <nav aria-label={t("sponsorship.list.filterLabel")} className="flex flex-wrap gap-2">
           {([null, "yes", "no"] as const).map((k) => (
             <Link key={k ?? "all"} href={listHref(licenceFilter, k)} aria-current={sponsoredFilter === k ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-xs ${sponsoredFilter === k ? "border-maroon bg-maroon/15 text-ink" : "border-line text-ink-3 hover:border-maroon/40"}`}>
+              className="filter-chip">
               {k === "yes" ? t("sponsorship.list.filterYes") : k === "no" ? t("sponsorship.list.filterNo") : t("common.all")}
             </Link>
           ))}
