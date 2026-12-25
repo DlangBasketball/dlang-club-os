@@ -165,6 +165,8 @@ export function placeholderDiff(source, target) {
  * words, pure placeholders). Shared by the checker and the coverage report.
  */
 export const SAME_AS_EN_OK = new Set([
+  // Camp package with its price: only placeholders.
+  "camps.register.packageOption",
   // UX audit fixes 2026-12-20: words spelled the same in English and French / German.
   "de:adminReports.colTeam", "de:adminSchedule.result.optional", "fr:adminDocuments.title", "fr:adminInvitations.title",
   "fr:adminNotifications.title", "fr:adminNotifications.fieldMessage", "it:settingsStaff.area", "fr:teamForm.sport", "it:teamForm.sport", "it:parentAccount.shortTitle",

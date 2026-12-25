@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, MapPin, Plus, ShieldCheck, ShoppingBasket, Trash2 } from "lucide-react";
 import { Badge, Button, Card, CardBody, Input, Label, Select } from "@/components/ui";
 import type { PublicCamp } from "@/lib/camps/data";
+import { packageLabel } from "@/lib/camps/terms";
+import { CancellationTerms } from "@/components/camps/cancellation-terms";
 import {
   autoAgeGroup, copyLineToChild, dayCountsFor, removeLine, updateLine, upsertChild, type BasketLine, type BasketLunch,
 } from "@/lib/camps/basket";
@@ -72,6 +74,10 @@ export function CampBasket(props: {
   const usedRefs = new Set(basket.lines.map((l) => l.childRef));
   const children = basket.children.filter((c) => usedRefs.has(c.ref));
   const money = (n: number) => f.money(n, quote?.currency || props.currency);
+
+  // Cancellation terms of the camps in the basket (each camp once).
+  const termsItems = Array.from(new Set(basket.lines.map((l) => l.programId)))
+    .flatMap((id) => { const p = campsById.get(id)?.program; return p ? [{ name: p.name, terms: p.cancellationTerms }] : []; });
 
   const input = () => ({
     children: children.map((c) => ({ ...c, athleteId: c.athleteId ?? null })),
@@ -314,11 +320,11 @@ export function CampBasket(props: {
                           {counts.map((n) => <option key={n} value={n}>{t("camps.register.daysOption", { count: n })}</option>)}
                         </Select>
                       </div>
-                      <div><Label htmlFor={`bl-lu-${l.key}`}>{t("camps.register.lunch")}</Label>
+                      <div><Label htmlFor={`bl-lu-${l.key}`}>{t("camps.register.package")}</Label>
                         <Select id={`bl-lu-${l.key}`} value={l.lunch} disabled={!l.daysCount} onChange={(e) => setChoice(l, { lunch: e.target.value as BasketLunch })}>
                           <option value="">{t("common.select")}</option>
-                          {lunchOpts.some((o) => o.includesLunch) && <option value="yes">{t("camps.register.withLunch", { price: f.money(lunchOpts.find((o) => o.includesLunch)!.price, camp.program.currency) })}</option>}
-                          {lunchOpts.some((o) => !o.includesLunch) && <option value="no">{t("camps.register.withoutLunch", { price: f.money(lunchOpts.find((o) => !o.includesLunch)!.price, camp.program.currency) })}</option>}
+                          {lunchOpts.some((o) => o.includesLunch) && <option value="yes">{t("camps.register.packageOption", { name: packageLabel(lunchOpts, true) ?? t("camps.basket.withLunch"), price: f.money(lunchOpts.find((o) => o.includesLunch)!.price, camp.program.currency) })}</option>}
+                          {lunchOpts.some((o) => !o.includesLunch) && <option value="no">{t("camps.register.packageOption", { name: packageLabel(lunchOpts, false) ?? t("camps.basket.withoutLunch"), price: f.money(lunchOpts.find((o) => !o.includesLunch)!.price, camp.program.currency) })}</option>}
                         </Select>
                       </div>
                     </div>
@@ -405,6 +411,7 @@ export function CampBasket(props: {
                   {c.required ? <Badge tone="danger">{t("registration.consents.required")}</Badge> : <Badge tone="neutral">{t("registration.consents.optional")}</Badge>}
                 </span>
                 <span className="mt-0.5 block text-xs text-ink-3">{consentCopy(t, c.key)}</span>
+                {c.key === "terms" && <CancellationTerms showNames items={termsItems} className="mt-2" />}
               </span>
             </label>
           ))}

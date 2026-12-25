@@ -2234,6 +2234,9 @@
       "guests": "Non-members",
       "filter": "Filter by membership"
     },
+    "terms": {
+      "title": "Cancellation and refunds"
+    },
     "register": {
       "editionsTitle": "Choose your week",
       "noEditions": "There are no upcoming editions right now.",
@@ -2251,6 +2254,8 @@
       "lunch": "Lunch",
       "withLunch": "With lunch ({price})",
       "withoutLunch": "Without lunch ({price})",
+      "package": "Package",
+      "packageOption": "{name} ({price})",
       "allDays": "All days of the week are included.",
       "chooseDays": "Choose {count} days ({chosen} selected)",
       "whichChildren": "Which children?",
@@ -2263,7 +2268,7 @@
       "submit": "Register & receive the invoice",
       "pickEdition": "Choose an open edition.",
       "pickAgeGroup": "Choose an age group for each child.",
-      "pickOption": "Choose the number of days and lunch for each child.",
+      "pickOption": "Choose the number of days and a package for each child.",
       "pickDays": "{count, plural, one {Choose # day.} other {Choose # days.}}"
     },
     "account": {

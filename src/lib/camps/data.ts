@@ -1,4 +1,5 @@
 import "server-only";
+import { parseTerms, type TermsByLocale } from "@/lib/camps/terms";
 import { cache } from "react";
 import { campsAdminDb, campsDb, type CampAgeGroupRow, type CampEditionRow, type CampPriceOptionRow, type CampTimeSlotRow, type DiscountRow } from "./db";
 import type { DiscountDef, DiscountRule } from "@/lib/pricing/discounts";
@@ -260,6 +261,8 @@ export type PublicCamp = {
     season?: SeasonOfYear | null; coverUrl?: string | null; coverFocalX?: number; coverFocalY?: number;
     /** Age rules (age approval band, migration 20250420105100); absent = no rule. */
     ages?: CampAgeRules;
+    /** Cancellation terms by language; null = none recorded. */
+    cancellationTerms?: TermsByLocale | null;
   };
   editions: (CampEdition & { open: boolean })[];
   options: CampPriceOption[];
@@ -267,6 +270,21 @@ export type PublicCamp = {
   timeSlots: CampTimeSlot[];
   consents: { key: string; title: string; version: number; required: boolean }[];
 };
+
+/**
+ * Cancellation terms per programme. Read on its own: if the columns are not
+ * there yet (app deployed before the migration), camps still load.
+ */
+export async function getCancellationTerms(orgId: string, programIds: string[]): Promise<Map<string, TermsByLocale>> {
+  const out = new Map<string, TermsByLocale>();
+  if (!programIds.length) return out;
+  const { data } = await campsAdminDb().from("programs").select("id,cancellation_terms").eq("org_id", orgId).in("id", programIds);
+  for (const row of (data ?? []) as { id: string; cancellation_terms: unknown }[]) {
+    const terms = parseTerms(row.cancellation_terms);
+    if (terms) out.set(row.id, terms);
+  }
+  return out;
+}
 
 async function loadCamp(filter: { slug?: string; programId?: string; orgId?: string }, requirePublic: boolean): Promise<PublicCamp | null> {
   const db = campsAdminDb();
@@ -283,13 +301,14 @@ async function loadCamp(filter: { slug?: string; programId?: string; orgId?: str
     min_age: number | null; max_age: number | null; approval_age_min: number | null; approval_age_max: number | null;
   };
   const orgId = prog.org_id;
-  const [ed, op, ag, ts, forms, cur] = await Promise.all([
+  const [ed, op, ag, ts, forms, cur, terms] = await Promise.all([
     db.from("camp_editions").select(EDITION_COLS).eq("org_id", orgId).eq("program_id", prog.id).eq("status", "published").order("starts_on"),
     db.from("camp_price_options").select("*").eq("org_id", orgId).eq("program_id", prog.id).eq("is_active", true).order("sort").order("days_count"),
     db.from("camp_age_groups").select("*").eq("org_id", orgId).eq("program_id", prog.id).eq("is_active", true).order("sort"),
     db.from("camp_time_slots").select("*").eq("org_id", orgId).eq("program_id", prog.id).order("sort").order("starts_at"),
     db.from("consent_forms").select("key,title,version,is_required").eq("org_id", orgId).eq("is_active", true).order("version", { ascending: false }),
     db.rpc("org_currency", { p_org: orgId }),
+    getCancellationTerms(orgId, [prog.id]),
   ]);
   const edRows = (ed.data ?? []) as CampEditionRow[];
   const vmap = await venueMap(db, orgId, edRows.map((e) => e.venue_id).filter((x): x is string => !!x));
@@ -311,6 +330,7 @@ async function loadCamp(filter: { slug?: string; programId?: string; orgId?: str
       season: campSeason({ season: prog.season, seasonYear: prog.season_year, firstStart: edRows[0]?.starts_on ?? null }),
       coverUrl: coverUrlOf(prog.cover_path), coverFocalX: prog.cover_focal_x ?? 50, coverFocalY: prog.cover_focal_y ?? 50,
       ages: { minAge: prog.min_age, maxAge: prog.max_age, approvalAgeMin: prog.approval_age_min, approvalAgeMax: prog.approval_age_max },
+      cancellationTerms: terms.get(prog.id) ?? null,
     },
     editions,
     options: optionRows,

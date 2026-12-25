@@ -3,6 +3,10 @@ import { Tent } from "lucide-react";
 import { SectionCard } from "@/components/athletic/section-card";
 import { EmptyState, ErrorState } from "@/components/ui";
 import { CampCard } from "@/components/player/camp-card";
+import { CancellationTerms } from "@/components/camps/cancellation-terms";
+import { getSessionUser } from "@/lib/auth/get-user";
+import { getCancellationTerms } from "@/lib/camps/data";
+import type { TermsByLocale } from "@/lib/camps/terms";
 import { adultCampHref } from "@/components/player/home-sections";
 import { bookingMode } from "@/components/player/view";
 import { getI18n } from "@/lib/i18n/server";
@@ -26,6 +30,8 @@ export default async function PlayerCampsPage() {
   const camps = await safe(() => playerData.listPlayerCamps(), "camps");
   const self = await safe(() => playerData.getPlayerSelfBookingStatus(), "selfBooking");
   const mode = bookingMode(account, parentApp, self.data);
+  const orgId = (await getSessionUser())?.orgId;
+  const terms = orgId && !camps.error ? await getCancellationTerms(orgId, camps.data.map((c) => c.programId)) : new Map<string, TermsByLocale>();
   return (
     <div className="animate-fade-up space-y-4">
       <header>
@@ -41,7 +47,8 @@ export default async function PlayerCampsPage() {
         <SectionCard>
           <ul className="divide-y divide-border-soft [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
             {camps.data.map((c) => (
-              <li key={c.editionId}><CampCard camp={c} mode={mode} bookHref={adultCampHref(c.programId)} onRequest={requestCamp} /></li>
+              <li key={c.editionId}><CampCard camp={c} mode={mode} bookHref={adultCampHref(c.programId)} onRequest={requestCamp} />
+                <CancellationTerms items={[{ name: c.programName, terms: terms.get(c.programId) }]} className="mt-3" /></li>
             ))}
           </ul>
         </SectionCard>

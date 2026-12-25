@@ -2234,6 +2234,9 @@
       "guests": "Nichtmitglieder",
       "filter": "Nach Mitgliedschaft filtern"
     },
+    "terms": {
+      "title": "Annullierung und Rückerstattung"
+    },
     "register": {
       "editionsTitle": "Woche wählen",
       "noEditions": "Zurzeit gibt es keine kommenden Durchführungen.",
@@ -2251,6 +2254,8 @@
       "lunch": "Mittagessen",
       "withLunch": "Mit Mittagessen ({price})",
       "withoutLunch": "Ohne Mittagessen ({price})",
+      "package": "Paket",
+      "packageOption": "{name} ({price})",
       "allDays": "Alle Tage der Woche sind inbegriffen.",
       "chooseDays": "{count} Tage wählen ({chosen} gewählt)",
       "whichChildren": "Welche Kinder?",
@@ -2263,7 +2268,7 @@
       "submit": "Anmelden & Rechnung erhalten",
       "pickEdition": "Wähle eine offene Durchführung.",
       "pickAgeGroup": "Wähle für jedes Kind eine Altersgruppe.",
-      "pickOption": "Wähle für jedes Kind Anzahl Tage und Mittagessen.",
+      "pickOption": "Wähle für jedes Kind die Anzahl Tage und ein Paket.",
       "pickDays": "{count, plural, one {Wähle # Tag.} other {Wähle # Tage.}}"
     },
     "account": {

@@ -7,6 +7,7 @@ import type { PublicCamp } from "@/lib/camps/data";
 import { addWeeks, autoAgeGroup, dayCountsFor, hasLine, upsertChild, type BasketLunch } from "@/lib/camps/basket";
 import { editionDays, rowsForEdition } from "@/lib/camps/logic";
 import { groupBySeason } from "@/lib/camps/seasons";
+import { packageLabel } from "@/lib/camps/terms";
 import { useFormat, useT } from "@/lib/i18n/client";
 import { useCampBasket } from "./use-camp-basket";
 import { AthletePickerField, type AthleteChoices } from "@/components/participants/athlete-picker-field";
@@ -65,8 +66,8 @@ export function BasketAdder(props: {
   const childRef = props.mode === "public" ? (who !== "new" ? who : "") : basket.children.find((c) => c.athleteId === who)?.ref ?? "";
   const chosen = Array.from(weeks).filter((id) => editionCamp.has(id));
   const counts = Array.from(new Set(chosen.flatMap((id) => dayCountsFor(editionCamp.get(id)!, id)))).sort((a, b) => a - b);
-  const lunchChoices = new Set(chosen.flatMap((id) => rowsForEdition(editionCamp.get(id)!.options, id)
-    .filter((o) => o.daysCount === Number(daysCount)).map((o) => (o.includesLunch ? "yes" : "no"))));
+  const packages = chosen.flatMap((id) => rowsForEdition(editionCamp.get(id)!.options, id).filter((o) => o.daysCount === Number(daysCount)));
+  const lunchChoices = new Set(packages.map((o) => (o.includesLunch ? "yes" : "no")));
 
   function toggleWeek(id: string) {
     setWeeks((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -214,11 +215,11 @@ export function BasketAdder(props: {
               {counts.map((n) => <option key={n} value={n}>{t("camps.register.daysOption", { count: n })}</option>)}
             </Select>
           </div>
-          <div><Label htmlFor={`ba-lu-${props.scope}`}>{t("camps.register.lunch")}</Label>
+          <div><Label htmlFor={`ba-lu-${props.scope}`}>{t("camps.register.package")}</Label>
             <Select id={`ba-lu-${props.scope}`} value={lunch} disabled={!daysCount} onChange={(e) => setLunch(e.target.value as BasketLunch)}>
               <option value="">{t("common.select")}</option>
-              {lunchChoices.has("yes") && <option value="yes">{t("camps.basket.withLunch")}</option>}
-              {lunchChoices.has("no") && <option value="no">{t("camps.basket.withoutLunch")}</option>}
+              {lunchChoices.has("yes") && <option value="yes">{packageLabel(packages, true) ?? t("camps.basket.withLunch")}</option>}
+              {lunchChoices.has("no") && <option value="no">{packageLabel(packages, false) ?? t("camps.basket.withoutLunch")}</option>}
             </Select>
           </div>
         </div>

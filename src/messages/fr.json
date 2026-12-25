@@ -2234,6 +2234,9 @@
       "guests": "Non-membres",
       "filter": "Filtrer par statut"
     },
+    "terms": {
+      "title": "Annulation et remboursement"
+    },
     "register": {
       "editionsTitle": "Choisissez votre semaine",
       "noEditions": "Aucune session à venir pour le moment.",
@@ -2251,6 +2254,8 @@
       "lunch": "Repas de midi",
       "withLunch": "Avec repas ({price})",
       "withoutLunch": "Sans repas ({price})",
+      "package": "Formule",
+      "packageOption": "{name} ({price})",
       "allDays": "Tous les jours de la semaine sont inclus.",
       "chooseDays": "Choisissez {count} jours ({chosen} choisis)",
       "whichChildren": "Quels enfants ?",
@@ -2263,7 +2268,7 @@
       "submit": "S'inscrire et recevoir la facture",
       "pickEdition": "Choisissez une session ouverte.",
       "pickAgeGroup": "Choisissez un groupe d'âge pour chaque enfant.",
-      "pickOption": "Choisissez le nombre de jours et le repas pour chaque enfant.",
+      "pickOption": "Choisissez le nombre de jours et une formule pour chaque enfant.",
       "pickDays": "{count, plural, one {Choisissez # jour.} other {Choisissez # jours.}}"
     },
     "account": {

@@ -265,6 +265,8 @@ export type Database = {
           payment_starts_on: string | null; payment_ends_on: string | null;
           // camp age approval band (20250420105100)
           approval_age_min: number | null; approval_age_max: number | null;
+          // cancellation terms (20250420110000)
+          cancellation_terms: Json | null; cancellation_terms_version: number;
         };
         Insert: Record<string, unknown>;
         Update: Record<string, unknown>;

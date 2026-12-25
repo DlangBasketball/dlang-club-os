@@ -2234,6 +2234,9 @@
       "guests": "Non membri",
       "filter": "Filtra per iscrizione"
     },
+    "terms": {
+      "title": "Annullamento e rimborso"
+    },
     "register": {
       "editionsTitle": "Scegli la settimana",
       "noEditions": "Al momento non ci sono edizioni in programma.",
@@ -2251,6 +2254,8 @@
       "lunch": "Pranzo",
       "withLunch": "Con pranzo ({price})",
       "withoutLunch": "Senza pranzo ({price})",
+      "package": "Pacchetto",
+      "packageOption": "{name} ({price})",
       "allDays": "Tutti i giorni della settimana sono inclusi.",
       "chooseDays": "Scegli {count} giorni ({chosen} selezionati)",
       "whichChildren": "Quali figli?",
@@ -2263,7 +2268,7 @@
       "submit": "Iscriviti e ricevi la fattura",
       "pickEdition": "Scegli un'edizione aperta.",
       "pickAgeGroup": "Scegli una fascia d'età per ogni figlio.",
-      "pickOption": "Scegli numero di giorni e pranzo per ogni figlio.",
+      "pickOption": "Scegli il numero di giorni e un pacchetto per ogni bambino.",
       "pickDays": "{count, plural, one {Scegli # giorno.} other {Scegli # giorni.}}"
     },
     "account": {
