@@ -1,0 +1,31 @@
+SPC
+0200
+1
+CH3930808000012345678
+S
+Synthetic Basketball Club
+Chemin du Test
+12
+1018
+Lausanne
+CH
+
+
+
+
+
+
+
+1490.00
+CHF
+S
+Synthetic Parent
+Rue Fictive
+5
+1003
+Lausanne
+CH
+QRR
+000000000000000000000021207
+SYN-2026-0001
+EPD

@@ -1,0 +1,6 @@
+         contact_email          | fams | aths | regs | invs |           nums            
+--------------------------------+------+------+------+------+---------------------------
+ audit.pay.parent1@example.test |    1 |    2 |    2 |    2 | DL-2026-0228,DL-2026-0229
+ audit.pay.parent2@example.test |    1 |    1 |    1 |    1 | DL-2026-0230
+(2 rows)
+

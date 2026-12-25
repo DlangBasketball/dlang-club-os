@@ -1,0 +1,2 @@
+{'object': 'checkout.session', 'livemode': False, 'payment_method_types': ['card', 'twint'], 'currency': 'chf', 'amount_total': 149000, 'status': 'open', 'payment_status': 'unpaid'} 
+connected accounts in test platform: 1 [('standard', 'CH', True, None)] 

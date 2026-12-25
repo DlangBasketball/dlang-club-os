@@ -1,0 +1,13 @@
+-- Rollback of 20250420108400_capture_prod_drift.sql: NO-OP. Do not drop anything.
+--
+-- 20250420108400 only CAPTURES objects that already existed on production
+-- before this release (SEC-03 drift: growth, carpool, skill tags, pulses,
+-- problem reports, ...). On production, applying it changes nothing, so
+-- there is nothing to undo, and dropping those objects would destroy live
+-- features and their data.
+--
+-- On a database built only from the repo (local, CI, staging), 108400 is what
+-- created those objects; they are left in place too, so the state after the
+-- release rollback equals "migrations up to and including 108400".
+-- Transaction-free (safe inside `psql -1`).
+do $$ begin raise notice '20250420108400 rollback: no-op (production capture, nothing dropped)'; end $$;

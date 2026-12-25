@@ -1,0 +1,7 @@
+ n_invoices | invoiced |  paid   | outstanding | credits | overpaid_unflagged 
+------------+----------+---------+-------------+---------+--------------------
+          9 |  9830.00 | 8020.00 |     7760.00 |       0 |            5950.00
+(1 row)
+
+== /admin/finance -> http://localhost:3000/admin/finance
+Skip to content | D | DLang OS | Change language | EN | FR | DE | 9+ | FINANCE | Balances, transactions, payments, invoices and expenses in one place. | New expense | New invoice | Balances | Transactions | Payments | Invoices | Expenses | To invoice | Coach pay | Financial reports | Apply | INVOICED | CHF 9'830.00 | PAID | CHF 8'020.00 | CREDITS | CHF 0.00 | OUTSTANDING | CHF 7'760.00 | SPONSORED | CHF 0.00 | Sponsored players | Value the club covers for sponsored players (credit notes, waived lines). Not cash income. | Sponsorship report | Sponsored players | PLAYER	ENTRIES	SPONSORED | No sponsorships recorded yet. | By revenue category | Issued invoices of every category, all dates. Each activity is reported on its own. | Manage invoices | By revenue category | CATEGORY	INVOICES	INVOICED	RECEIVED	OUTSTANDING | Camps	5	CHF 7'450.00	CHF 7'440.00	CHF 5'960.00 | Club Membership	2	

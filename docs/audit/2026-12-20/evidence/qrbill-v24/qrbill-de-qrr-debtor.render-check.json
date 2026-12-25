@@ -1,0 +1,12 @@
+{
+  "png": "docs/audit/2026-12-20/evidence/qrbill-v24/qrbill-de-qrr-debtor-1.png",
+  "version": 11,
+  "modules": 61,
+  "errorCorrection": "M",
+  "moduleMm": 0.7541,
+  "checked": 3600,
+  "skippedUnderCross": 121,
+  "mismatches": 0,
+  "quietZoneDarkSamples": 0,
+  "payloadChars": 244
+}

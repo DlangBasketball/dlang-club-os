@@ -1,0 +1,24 @@
+ kids_before | inv_before 
+-------------+------------
+           2 |          2
+(1 row)
+   set_config    
+-----------------
+ {"role":"anon"}
+(1 row)
+ attached_to_victim_family | got_invoice_id 
+---------------------------+----------------
+ t                         | t
+(1 row)
+ phone_overwritten | address_overwritten | contact_name_overwritten 
+-------------------+---------------------+--------------------------
+ t                 | t                   | t
+(1 row)
+ kids_after | inv_after 
+------------+-----------
+          3 |         3
+(1 row)
+ consent_ip_recorded 
+---------------------
+ 127.0.0.1/32
+(1 row)

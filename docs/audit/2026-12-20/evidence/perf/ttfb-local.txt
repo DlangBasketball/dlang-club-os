@@ -1,0 +1,18 @@
+Local production build (next start, HEAD), Supabase local 127.0.0.1:54322, curl x5 with session cookie from Playwright login, Accept-Encoding gzip
+admin        /admin/dashboard             min=238ms med=488ms max=541ms   (HTML 1.09 MB raw / 256 KB gz)
+admin        /admin/finance               min=146ms med=168ms max=193ms   (HTML 822 KB raw / 204 KB gz)
+admin        /admin/registrations         min=166ms med=185ms max=258ms
+admin        /admin/invoices              min=124ms med=152ms max=179ms
+admin        /admin/athletes              min=161ms med=184ms max=232ms
+admin        /admin/families              min=123ms med=127ms max=172ms
+admin        /admin/attendance            min=133ms med=175ms max=282ms
+admin        /admin/reports               min=123ms med=164ms max=200ms
+admin        /admin/camps                 min=63ms med=74ms max=105ms
+parent1      /parent/home                 min=118ms med=137ms max=203ms
+parent1      /parent/invoices             min=90ms med=114ms max=151ms
+coach2       /coach                       min=113ms med=185ms max=237ms
+coach2       /coach/trainings             min=98ms med=109ms max=116ms
+anon         / /login /join /register/camps  med 39-53ms
+Production (anonymous, via proxy) TTFB median of 3: / 599ms, /login 351ms, /join 356ms, /register/dlang-summer-camp-2027 563ms, /register/camps 522ms; all Cache-Control private,no-store; x-vercel-cache MISS
+Production /api/health: status ok, version "dev", commit null, errorReporting not_configured, storageLinks foreign_links count 2
+RSC payload analysis (/admin/finance): 655 KB of 822 KB HTML is RSC flight data; the I18nProvider "messages" prop = 548,237 bytes (92 namespaces, full catalog) serialized into every page (src/app/layout.tsx:114)

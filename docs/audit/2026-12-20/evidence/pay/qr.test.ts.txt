@@ -1,0 +1,36 @@
+import { describe, it, expect } from "vitest";
+import { applyBillingEntity, resolveQrBillAccount, buildSpcPayload, isQrIban, isValidQrr, qrrCheckDigit } from "@/lib/swiss-payments";
+// Synthetic, publicly documented sample IBANs only.
+const SIX_SAMPLE_QR_IBAN = "CH4431999123000889012";
+const NORMAL_IBAN = "CH9300762011623852957";
+const orgLevel = { creditorName: "Club (Demo)", creditorStreet: "", creditorBuilding: "", creditorZip: "", creditorCity: "", creditorCountry: "CH",
+  iban: "", qrIban: SIX_SAMPLE_QR_IBAN, twintNumber: "+41 00 000 00 00", referenceType: "QRR" as const, referencePrefix: "21" };
+const ref = "000000000000000021202602280"; // as generated locally for DL-2026-0228
+
+describe("QR-bill with production-like settings", () => {
+  it("reference has a valid mod-10 check digit", () => { expect(isValidQrr(ref)).toBe(true); });
+  it("entity with a normal IBAN stored in both iban and qr_iban (prod shape) -> QRR invoice gets NO QR-bill", () => {
+    const s = applyBillingEntity(orgLevel, { name: "Entity", legal_name: "Entity Legal", street: "Rue", building_number: "1", postal_code: "1000", city: "Lausanne", country: "CH", iban: NORMAL_IBAN, qr_iban: NORMAL_IBAN });
+    expect(isQrIban(s.qrIban)).toBe(false);
+    const acct = resolveQrBillAccount(s, ref);
+    console.log("prod-shape entity account:", acct);
+    expect(acct).toBeNull();
+  });
+  it("invoice without an entity falls back to org settings = SIX sample QR-IBAN (payable to a non-existent account)", () => {
+    const acct = resolveQrBillAccount(applyBillingEntity(orgLevel, null), ref);
+    console.log("org fallback account:", acct);
+    expect(acct?.iban).toBe(SIX_SAMPLE_QR_IBAN);
+  });
+  it("SPC payload structure (QR-IBAN entity)", () => {
+    const s = applyBillingEntity(orgLevel, { name: "Entity", street: "Rue", building_number: "1", postal_code: "1000", city: "Lausanne", country: "CH", iban: NORMAL_IBAN, qr_iban: SIX_SAMPLE_QR_IBAN });
+    const p = buildSpcPayload({ settings: s, amount: 1490, currency: "CHF", reference: ref, debtorName: "Synthetic Payer", message: "DL-2026-0228" });
+    const L = p.split("\r\n");
+    console.log(JSON.stringify(L));
+    console.log("element count", L.length, "debtor type", L[20], "debtor zip/city", JSON.stringify([L[24], L[25]]));
+    expect(L[0]).toBe("SPC"); expect(L[3]).toBe(SIX_SAMPLE_QR_IBAN); expect(L[18]).toBe("1490.00"); expect(L[19]).toBe("CHF"); expect(L[27]).toBe("QRR");
+  });
+  it("EUR invoice keeps EUR in the payload (no hard-coded CHF)", () => {
+    const s = applyBillingEntity(orgLevel, { name: "E", postal_code: "1000", city: "L", country: "CH", iban: NORMAL_IBAN, qr_iban: SIX_SAMPLE_QR_IBAN });
+    expect(buildSpcPayload({ settings: s, amount: 10, currency: "EUR", reference: ref }).split("\r\n")[19]).toBe("EUR");
+  });
+});

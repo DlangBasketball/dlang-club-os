@@ -1,0 +1,56 @@
+  status: [32m'failed'[39m,
+  retry: [33mtrue[39m,
+  detail: [32m'apply_stripe_payment: duplicate key value violates unique constraint "payments_stripe_pi_uidx"'[39m
+} { status: [32m'processed'[39m, retry: [33mfalse[39m } 1:1490.00 paid
+stdout | ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts > webhook against local DB > redelivery of the same event id is a no-op
+redelivery { status: [32m'processed'[39m, retry: [33mfalse[39m } 1:1490.00
+stdout | ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts > webhook against local DB > a second checkout session paid for the same invoice is recorded as an overpayment
+second PI { status: [32m'processed'[39m, retry: [33mfalse[39m } 2:2980.00 paid 1
+stdout | ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts > webhook against local DB > wrong connected account and wrong currency are acknowledged without a payment
+mismatch {
+  status: [32m'failed'[39m,
+  retry: [33mfalse[39m,
+  detail: [32m'apply_stripe_payment: ACCOUNT_MISMATCH'[39m
+} {
+  status: [32m'failed'[39m,
+  retry: [33mfalse[39m,
+  detail: [32m'apply_stripe_payment: CURRENCY_MISMATCH'[39m
+}
+stdout | ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts > webhook against local DB > refund is recorded once (charge.refunded delivered twice with different event ids)
+refund { status: [32m'processed'[39m, retry: [33mfalse[39m } { status: [32m'processed'[39m, retry: [33mfalse[39m } 3:2480.00 paid succeeded 1490.00, succeeded 1490.00, partially_refunded -500.00
+ ❯ ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts (6 tests | 1 failed) 1689ms
+   ✓ webhook against local DB > rejects a bad signature 2ms
+   ✓ webhook against local DB > checkout.session.completed + payment_intent.succeeded for the same PI concurrently -> one payment  626ms
+   × webhook against local DB > redelivery of the same event id is a no-op 74ms
+     → expected 'processed' to be 'duplicate' // Object.is equality
+   ✓ webhook against local DB > a second checkout session paid for the same invoice is recorded as an overpayment 216ms
+   ✓ webhook against local DB > wrong connected account and wrong currency are acknowledged without a payment  462ms
+   ✓ webhook against local DB > refund is recorded once (charge.refunded delivered twice with different event ids)  305ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts > webhook against local DB > redelivery of the same event id is a no-op
+AssertionError: expected 'processed' to be 'duplicate' // Object.is equality
+Expected: [32m"duplicate"[39m
+Received: [31m"processed"[39m
+ ❯ ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts:54:24
+     52|     const out = await handleStripeEvent(stub, signed(ev("cs1", "checko…
+     53|     console.log("redelivery", out, pays());
+     54|     expect(out.status).toBe("duplicate");
+       |                        ^
+     55|   });
+     56| 
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  03:22:31
+   Duration  3.73s (transform 825ms, setup 0ms, collect 1.39s, tests 1.69s, environment 0ms, prepare 114ms)
+--- run 2 (fresh event ids, same invoice) ---
+concurrent outcomes 6:4960.00 { status: 'processed', retry: false } {
+stdout | ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts > webhook against local DB > redelivery of the same event id is a no-op
+redelivery { status: 'duplicate', retry: false } 7:6450.00
+second PI { status: 'processed', retry: false } 8:7940.00 paid 7
+mismatch {
+stdout | ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts > webhook against local DB > refund is recorded once (charge.refunded delivered twice with different event ids)
+refund { status: 'processed', retry: false } { status: 'processed', retry: false } 9:7440.00 paid succeeded 1490.00, succeeded 1490.00, partially_refunded -500.00, succeeded 1490.00, succeeded 1490.00, partially_refunded -500.00, succeeded 1490.00, succeeded 1490.00, partially_refunded -500.00
+ ✓ ../../../tmp/claude-0/s/967011967647/scratchpad/audit/pay/vt/webhook-db.test.ts (6 tests) 1104ms
+   ✓ webhook against local DB > checkout.session.completed + payment_intent.succeeded for the same PI concurrently -> one payment  428ms
+      Tests  6 passed (6)

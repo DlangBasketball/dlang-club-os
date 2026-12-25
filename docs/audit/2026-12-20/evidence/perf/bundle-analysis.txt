@@ -1,0 +1,51 @@
+routes 358
+median gz KB 128 max 226 min 100
+  226 KB gz    796 KB raw 18 files /(coach)/coach/development/athletes/[id]/page
+  217 KB gz    770 KB raw 15 files /(admin)/admin/development/assessments/[id]/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/assessments/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/evaluate/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/exercises/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/nutrition/[id]/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/athletes/[id]/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/plans/[id]/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/plans/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/nutrition/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/rankings/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/settings/page
+  213 KB gz    759 KB raw 15 files /(admin)/admin/development/wellness/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/assessments/[id]/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/assessments/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/evaluate/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/exercises/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/nutrition/[id]/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/plans/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/plans/[id]/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/nutrition/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/wellness/page
+  213 KB gz    759 KB raw 15 files /(coach)/coach/development/rankings/page
+KEY /(parent)/parent/home/page 127KB gz / 419KB raw
+KEY /(coach)/coach/page 123KB gz / 404KB raw
+KEY /(admin)/admin/dashboard/page 113KB gz / 379KB raw
+KEY /(admin)/admin/finance/page 121KB gz / 401KB raw
+KEY /page 166KB gz / 550KB raw
+KEY /(auth)/login/page 188KB gz / 649KB raw
+KEY /join/page 187KB gz / 646KB raw
+KEY /register/[programSlug]/page 182KB gz / 607KB raw
+total chunks 651 total gz MB 1.66
+   58 KB gz   185 KB raw routes 0 static/chunks/framework-a85e855346198b86.js
+   53 KB gz   169 KB raw routes 527 static/chunks/4bd1b696-bad92808725a934a.js
+   51 KB gz   183 KB raw routes 31 static/chunks/89094-07c19ab70e45a8c8.js
+   45 KB gz   170 KB raw routes 527 static/chunks/31255-c7473391749ab718.js
+   39 KB gz   110 KB raw routes 0 static/chunks/polyfills-42372ed130431b0a.js
+   37 KB gz   126 KB raw routes 0 static/chunks/main-efb750c64a93b1a6.js
+   21 KB gz    84 KB raw routes 1 static/chunks/app/(admin)/admin/bookings/new/page-cb8f2da5f7edc277.js
+   14 KB gz    61 KB raw routes 15 static/chunks/39254-6e3359e5e9bd9761.js
+   14 KB gz    53 KB raw routes 27 static/chunks/72416-456fb1341633792a.js
+   14 KB gz    50 KB raw routes 5 static/chunks/1894-46b7a87b5c1a971b.js
+   13 KB gz    57 KB raw routes 170 static/chunks/10420-505c6f369154c74a.js
+   12 KB gz    58 KB raw routes 31 static/chunks/44530001-bae9919a30c5a42d.js
+   12 KB gz    47 KB raw routes 10 static/chunks/61339-f6a77f7d7a1bd7de.js
+   12 KB gz    48 KB raw routes 8 static/chunks/92206-6d29db6116419567.js
+   12 KB gz    46 KB raw routes 1 static/chunks/app/(admin)/admin/bookings/orders/[id]/page-671cc729a855efa1.js

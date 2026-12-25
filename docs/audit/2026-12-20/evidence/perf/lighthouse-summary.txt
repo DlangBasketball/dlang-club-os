@@ -1,0 +1,10 @@
+Lighthouse 12.8.2, headless Chromium 1243, simulated throttling, run 2026-12-20 via agent proxy (adds RTT)
+run | perf | a11y | best-practices | seo | FCP | LCP | TBT | CLS | SI | weight | LCP element | render-blocking
+desktop_join | 95 | 96 | 100 | 100 | 0.6 s | 1.5 s | 0 ms | 0.002 | 0.7 s | Total size was 1,169 KiB | <p class="mt-1.5 text-xs text-ink-2 sm:text-sm"> | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']
+desktop_login | 97 | 96 | 100 | 100 | 0.7 s | 1.2 s | 20 ms | 0.004 | 0.8 s | Total size was 1,171 KiB | <p class="max-w-[480px] font-display text-[38px] font-normal | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']
+desktop_register_dlang-summer-camp-2027 | 94 | 96 | 96 | 100 | 0.7 s | 1.5 s | 50 ms | 0 | 1.2 s | Total size was 1,161 KiB | <p class="mt-1.5 text-xs text-ink-2 sm:text-sm"> | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']
+desktop_root | 87 | 97 | 96 | 100 | 0.8 s | 1.9 s | 130 ms | 0.017 | 1.5 s | Total size was 1,144 KiB | <p class="mt-1.5 text-xs text-ink-2 sm:text-sm"> | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']
+mobile_join | 57 | 96 | 100 | 100 | 2.6 s | 7.5 s | 550 ms | 0 | 2.6 s | Total size was 1,169 KiB | <p class="mt-1.5 text-xs text-ink-2 sm:text-sm"> | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']
+mobile_login | 56 | 96 | 100 | 100 | 2.6 s | 7.7 s | 640 ms | 0 | 2.6 s | Total size was 1,171 KiB | <p class="mt-1.5 text-xs text-ink-2 sm:text-sm"> | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']
+mobile_register_dlang-summer-camp-2027 | 69 | 96 | 96 | 100 | 2.5 s | 7.6 s | 200 ms | 0 | 2.6 s | Total size was 1,161 KiB | <p class="mt-1.5 text-xs text-ink-2 sm:text-sm"> | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']
+mobile_root | 47 | 97 | 96 | 100 | 2.7 s | 7.7 s | 1,260 ms | 0 | 3.2 s | Total size was 1,143 KiB | <p class="mt-1.5 text-xs text-ink-2 sm:text-sm"> | ['fonts.googleapis.com/css2?family=Anton:wght@400;500;600;700&d']

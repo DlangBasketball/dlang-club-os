@@ -1,0 +1,12 @@
+profile created|1|null
+provision|{"plan": "club", "slug": "zz-audit-volley", "org_id": "8989fb02-5992-46b6-8123-d0d43cbb2dff", "trial_ends_at": "2027-01-03T03:25:06.547093+00:00"}
+current_org slug|zz-audit-volley
+org row|zz-audit-volley|DE|EUR|UTC|en|volleyball|starter|trial|eu
+subscription|club|trialing|EUR|t|t
+app_settings|EUR|Europe/Zurich|de
+roles|admin
+sports rows|0
+second provision same user
+psql:provision.sql:17: ERROR:  ALREADY_MEMBER
+CONTEXT:  PL/pgSQL function provision_tenant(text,text,text,text,text,text,text,text) line 28 at RAISE
+psql:provision.sql:18: ERROR:  current transaction is aborted, commands ignored until end of transaction block

@@ -1,0 +1,21 @@
+  ✓ supabase/migrations/20250420090600_invoice_status_enum.sql
+  ✓ supabase/migrations/20250420090700_invoices_payments.sql
+  ✓ supabase/migrations/20250420090800_swiss_payments.sql
+  ✓ supabase/migrations/20250420091800_regional_payments.sql
+  ✓ supabase/migrations/20250420095300_payments_review_fixes.sql
+  ✓ supabase/migrations/20250420101300_accounting_bank_refunds_dunning.sql
+  ✓ supabase/migrations/20250420102400_sponsored_players.sql
+  ✓ supabase/migrations/20250420103000_draft_invoices_staff_only.sql
+  ✓ supabase/migrations/20250420103400_selection_payment_period.sql
+  ✓ supabase/migrations/20250420103500_billing_foundation.sql
+  ✓ supabase/migrations/20250420103900_category_payment_reference.sql
+  ✓ supabase/migrations/20250420105500_service_instalments_package_invoice.sql
+  ✓ supabase/migrations/20250420106000_offline_payment_request_id.sql
+  ✓ supabase/migrations/20250420106800_booker_invoice_access.sql
+  ✓ supabase/migrations/20250420107500_team_enrolment_without_payment.sql
+✓ testing/regional_payments_test.sql  (1 passed)
+✓ tests/db/billing_foundation.sql  (266 passed)
+✓ tests/db/booker_invoice_access.sql  (14 passed)
+✓ tests/db/draft_invoices.sql  (12 passed)
+✓ tests/db/offline_payment_idempotency.sql  (12 passed)
+DB tests passed: 75 suite(s), 6087 assertion(s), 107 migration(s)

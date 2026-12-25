@@ -1,0 +1,26 @@
+{
+ "status": "ok",
+ "service": "club-os",
+ "version": "dev",
+ "commit": null,
+ "environment": "production",
+ "region": "eu",
+ "hostRegion": "fra1",
+ "uptimeSec": 208,
+ "checks": {
+  "database": {
+   "status": "ok",
+   "latencyMs": 99
+  },
+  "config": {
+   "status": "ok"
+  },
+  "errorReporting": {
+   "status": "not_configured"
+  },
+  "storageLinks": {
+   "status": "foreign_links",
+   "count": 2
+  }
+ }
+}

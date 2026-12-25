@@ -1,0 +1,608 @@
+# role mode path status ms small_targets problems
+admin	mobile	/admin	200	1557	21	EN in FR: Rechercher : Players / Total des élèves / Élèves (12 mois)	Total des élèves	Élèves actifs / SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 1 · il y a 17 heures
+admin	mobile	/admin/accounting	200	766	13	
+admin	mobile	/admin/accounting/bank	200	1192	15	
+admin	mobile	/admin/accounting/chart	200	803	13	
+admin	mobile	/admin/accounting/dunning	200	1310	15	
+admin	mobile	/admin/accounting/exports	200	1315	19	
+admin	mobile	/admin/accounting/periods	200	846	13	
+admin	mobile	/admin/accounting/refunds	200	1004	17	
+admin	mobile	/admin/accounting/refunds/new	200	772	19	
+admin	mobile	/admin/accounting/support	200	982	14	
+admin	mobile	/admin/alerts	200	709	6	
+admin	mobile	/admin/alumni	200	940	8	
+admin	mobile	/admin/alumni/import	200	849	8	
+admin	mobile	/admin/alumni/new	200	964	9	
+admin	mobile	/admin/approvals	200	878	12	
+admin	mobile	/admin/assistant	200	842	5	
+admin	mobile	/admin/athletes	200	1166	30	EN in FR: Players
+admin	mobile	/admin/athletes/new	200	1168	5	EN in FR: Choose the family this athlete belongs to.
+admin	mobile	/admin/attendance	200	993	8	
+admin	mobile	/admin/attendance/access	200	912	7	
+admin	mobile	/admin/attendance/corrections	200	932	6	
+admin	mobile	/admin/attendance/team	200	800	9	
+admin	mobile	/admin/availability	200	885	25	
+admin	mobile	/admin/bookings	200	812	15	
+admin	mobile	/admin/bookings/new	200	820	8	
+admin	mobile	/admin/calendar	200	1114	60	
+admin	mobile	/admin/calendar/events/new	200	756	6	
+admin	mobile	/admin/camps/approvals	200	692	5	
+admin	mobile	/admin/camps/basket	200	689	5	
+admin	mobile	/admin/carpool	200	1047	5	
+admin	mobile	/admin/coaches	200	1025	20	
+admin	mobile	/admin/coaches/new	200	672	13	
+admin	mobile	/admin/consents	200	1065	21	EN in FR: Versioned agreements, acceptance tracking and audit trail.
+admin	mobile	/admin/contracts	200	853	10	
+admin	mobile	/admin/contracts/templates	200	806	9	
+admin	mobile	/admin/credits	200	700	6	unlabeled inputs: text,select-one,number,number ; EN in FR: Name / Add package / No packages yet
+admin	mobile	/admin/dashboard	200	1342	21	EN in FR: Rechercher : Players / Total des élèves / Élèves (12 mois)	Total des élèves	Élèves actifs / SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 1 · il y a 17 heures
+admin	mobile	/admin/data-review	200	792	18	
+admin	mobile	/admin/deleted	200	723	7	
+admin	mobile	/admin/development	200	827	12	EN in FR: Players
+admin	mobile	/admin/development/assessments	200	972	5	
+admin	mobile	/admin/development/evaluate	200	901	5	
+admin	mobile	/admin/development/exercises	200	827	6	
+admin	mobile	/admin/development/nutrition	200	807	5	
+admin	mobile	/admin/development/plans	200	857	5	
+admin	mobile	/admin/development/rankings	200	869	10	
+admin	mobile	/admin/development/settings	200	962	10	
+admin	mobile	/admin/development/wellness	200	1198	6	
+admin	mobile	/admin/discounts	200	724	5	
+admin	mobile	/admin/documents	200	688	8	unlabeled inputs: select-one,select-one,select-one,file ; EN in FR: Upload and share files — globally, or scoped to a program, family or athlete.
+admin	mobile	/admin/families	200	842	19	
+admin	mobile	/admin/families/new	200	682	5	EN in FR: Create a household, then add athletes and invite a guardian.
+admin	mobile	/admin/family-billing	200	697	5	
+admin	mobile	/admin/finance	200	1122	23	
+admin	mobile	/admin/finance/club-membership-payments	200	892	8	EN in FR: Total en CHF · 3 membres	1'800.00 CHF	225.00 CHF	0.00 CHF	0.00 CHF	225.00 CHF	0.00 CHF	1'800.00 CHF	0.00 CHF	
+admin	mobile	/admin/finance/expenses/new	200	761	7	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/finance/lists	200	1126	14	
+admin	mobile	/admin/finance/payouts	200	1165	25	
+admin	mobile	/admin/finance/reports	200	770	20	EN in FR: Total	580.00 CHF	0.00 CHF	580.00 CHF	100%
+admin	mobile	/admin/finance/selection-payments	200	748	5	
+admin	mobile	/admin/finance/to-invoice	200	765	14	
+admin	mobile	/admin/forms	200	806	9	
+admin	mobile	/admin/forms/completion	200	1140	10	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/forms/new	200	864	9	
+admin	mobile	/admin/import	200	682	9	
+admin	mobile	/admin/incidents	200	891	5	
+admin	mobile	/admin/incidents/new	200	724	6	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/invitations	200	808	7	EN in FR: Invite parents and staff by email. They're auto-linked to their family or role on first sign-in. / Select family… / No invitations yet
+admin	mobile	/admin/invoices	200	949	28	EN in FR: SPSA Summer Camp 2026 · Week 1
+admin	mobile	/admin/invoices/new	200	697	7	EN in FR: Total
+admin	mobile	/admin/invoices/reconcile	200	796	8	
+admin	mobile	/admin/journey	200	1075	5	
+admin	mobile	/admin/js	200	805	13	EN in FR: Total : 0 heures, 0 heures-participants, estimation —. / SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/leads	200	844	10	
+admin	mobile	/admin/lesson-plans	200	810	5	
+admin	mobile	/admin/locations	200	1062	11	
+admin	mobile	/admin/media	200	793	6	unlabeled inputs: media-files ; h1 count 2
+admin	mobile	/admin/memberships	200	1424	20	
+admin	mobile	/admin/memberships/new	200	1036	7	pageerror: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors a
+admin	mobile	/admin/messages	200	1361	7	
+admin	mobile	/admin/messages/new	200	817	8	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/messages/preferences	200	1101	24	
+admin	mobile	/admin/messages/settings	200	754	10	
+admin	mobile	/admin/notifications	200	806	9	EN in FR: Send reminders and broadcasts, and monitor email delivery. / Email delivery log / Payment reminder · INV-2026-0211
+admin	mobile	/admin/operations	200	1079	5	
+admin	mobile	/admin/operations/donations	200	773	8	
+admin	mobile	/admin/operations/equipment	200	842	7	unlabeled inputs: quantity,notes
+admin	mobile	/admin/operations/facilities	200	957	6	unlabeled inputs: venueId,spaceId,startTime,endTime
+admin	mobile	/admin/operations/invoices	200	783	6	
+admin	mobile	/admin/operations/kit	200	1307	10	unlabeled inputs: depositAmount
+admin	mobile	/admin/operations/sponsors	200	1097	6	
+admin	mobile	/admin/payment-plans	200	991	9	
+admin	mobile	/admin/payment-plans/settings	200	1035	27	
+admin	mobile	/admin/payments	200	1620	15	EN in FR: Total encaissé : 580.00 CHF
+admin	mobile	/admin/payments/record	200	940	6	
+admin	mobile	/admin/programs	200	976	17	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/programs/new	200	780	6	
+admin	mobile	/admin/recurring-fees	200	775	8	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/registrations	200	1492	25	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2 / Mateo Lopes	SPSA Summer Camp 2026 · Week 1	Lopes family	19 déc. 2026	En attente	
+admin	mobile	/admin/registrations/unpaid	200	1126	5	
+admin	mobile	/admin/reports	200	1472	14	EN in FR: Update / Invoices issued in the period (void, cancelled and drafts excluded). / Open, sent, partially paid and overdue invoices with a balance. / INV-2026-0211	Lopes family	SPSA Summer Camp 2026 · Wee
+admin	mobile	/admin/schedule	200	884	8	EN in FR: Today / Week
+admin	mobile	/admin/schedule/new	200	765	10	EN in FR: Overlapping bookings at the same venue are flagged before you save.
+admin	mobile	/admin/schedule/sessions/new	200	982	9	
+admin	mobile	/admin/schedule/venues	200	1214	11	
+admin	mobile	/admin/selection	200	1080	6	
+admin	mobile	/admin/selection/report	200	852	6	
+admin	mobile	/admin/services	200	1196	21	
+admin	mobile	/admin/services/new	200	1029	21	
+admin	mobile	/admin/settings	200	1122	18	unlabeled inputs: text,text,text,text ; EN in FR: Club configuration, billing, staff, privacy and audit. / Save changes
+admin	mobile	/admin/settings/app	200	969	18	EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/audit	200	1116	52	raw keys?: 20 déc. 2026 04:20	System	athlete.profile.created	athletes ; EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/billing	200	1032	24	unlabeled inputs: text,text,text,text ; EN in FR: Club configuration, billing, staff, privacy and audit. / Payment instructions / Save changes / Invoice numbering
+admin	mobile	/admin/settings/billing-entities	200	1142	22	EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/billing-entities/card-preview	200	1170	19	EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/branding	200	960	46	EN in FR: Club configuration, billing, staff, privacy and audit. / Square PNG/SVG works best. Used in the app, browser tab, invoices and emails. / Status / Managed by the platform. Contact support to connect a 
+admin	mobile	/admin/settings/languages	200	1409	29	EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/notifications	200	1110	27	unlabeled inputs: select-one,text,textarea ; EN in FR: Club configuration, billing, staff, privacy and audit. / Save template
+admin	mobile	/admin/settings/payments	200	827	25	EN in FR: Club configuration, billing, staff, privacy and audit. / Payment methods & tax / Apple Pay and Google Pay are offered automatically with card. / Save payment settings
+admin	mobile	/admin/settings/privacy	200	896	21	unlabeled inputs: number ; EN in FR: Club configuration, billing, staff, privacy and audit. / Save changes / Download a JSON export of the club's configuration and record counts (FADP/GDPR data-portability).
+admin	mobile	/admin/settings/seasons	200	854	18	pageerror: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors a ; EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/staff	200	809	29	unlabeled inputs: select-one,select-one,select-one,select-one ; EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/website	200	848	69	EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/website/import	200	845	21	EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/settings/website/news	200	821	21	EN in FR: Club configuration, billing, staff, privacy and audit.
+admin	mobile	/admin/shop	200	769	5	
+admin	mobile	/admin/shop/new	200	698	8	
+admin	mobile	/admin/shop/orders	200	835	6	
+admin	mobile	/admin/site	200	807	7	
+admin	mobile	/admin/site/forms	200	792	5	
+admin	mobile	/admin/site/import	200	781	5	
+admin	mobile	/admin/site/posts	200	788	6	
+admin	mobile	/admin/site/redirects	200	765	5	
+admin	mobile	/admin/site/settings	200	773	12	EN in FR: Open Sans
+admin	mobile	/admin/sponsorships	200	691	5	
+admin	mobile	/admin/sports	200	680	5	
+admin	mobile	/admin/staff-compliance	200	715	23	
+admin	mobile	/admin/staff-schedules	200	773	5	
+admin	mobile	/admin/teams	200	996	15	
+admin	mobile	/admin/teams/new	200	703	11	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2 / Open / Add coach / Create team / Cancel
+admin	mobile	/admin/timesheets	200	795	11	
+admin	mobile	/admin/training	200	917	9	
+admin	mobile	/admin/upgrades	200	715	44	
+admin	mobile	/admin/waitlists	200	698	6	
+admin	mobile	/admin/schedule/<id>	200	772	19	EN in FR: Edit / Save result
+admin	mobile	/admin/schedule/<id>/attendance	200	1051	10	
+admin	mobile	/admin/registrations/<id>	200	705	9	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/invoices/<id>	200	1097	7	pageerror: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors a ; EN in FR: Total de la facture	290.00 CHF
+admin	mobile	/admin/athletes/<id>	200	1682	12	unlabeled inputs: photo-default-athlete-00000000-0000-0000-0000-000000000071,photo-card-athlete-00000000-0000-0000-0000-000000000071 ; EN in FR: Registered for SPSA Summer Camp 2026 · Week 1
+admin	mobile	/admin/athletes/<id>/edit	200	1005	7	unlabeled inputs: photo-default-athlete-00000000-0000-0000-0000-000000000071 ; EN in FR: Total (100 %) / SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/teams/<id>	200	1090	26	
+admin	mobile	/admin/carpool/<id>	200	760	6	
+admin	mobile	/admin/coaches/<id>	200	751	16	unlabeled inputs: photo-default-coach-dd010001-0000-4000-8000-000000000001
+admin	mobile	/admin/consents/<id>	200	757	6	
+admin	mobile	/admin/contracts/templates/new	200	758	29	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+admin	mobile	/admin/development/athletes/<id>	200	985	11	
+admin	mobile	/admin/development/assessments/new	200	813	8	
+admin	mobile	/admin/development/nutrition/new	200	825	7	
+admin	mobile	/admin/development/plans/new	200	1010	9	
+admin	mobile	/admin/families/<id>	200	855	7	EN in FR: Players
+admin	mobile	/admin/families/<id>/edit	200	762	10	
+admin	mobile	/admin/import/template	-1			nav: Error: page.goto: Download is starting
+Call log:
+[2m  - navigating to "http://localhost:3000/admin/
+admin	mobile	/admin/invoices/<id>/edit	200	758	7	
+admin	mobile	/admin/journey/<id>	200	753	6	
+admin	mobile	/admin/locations/new	200	773	7	
+admin	mobile	/admin/locations/<id>	200	1050	8	
+admin	mobile	/admin/memberships/<id>	200	1069	6	
+admin	mobile	/admin/payment-plans/<id>	200	1031	15	
+admin	mobile	/admin/programs/<id>	200	1012	7	h1 count 2 ; EN in FR: SPSA Summer Camp 2026 · Week 1
+admin	mobile	/admin/programs/<id>/edit	200	683	6	
+admin	mobile	/admin/services/<id>	200	765	39	
+admin	mobile	/admin/site/posts/new	200	769	13	
+admin	mobile	/admin/teams/<id>/edit	200	761	15	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2 / Open / Select coach… / Add coach / Save team
+admin	mobile	/admin/timesheets/<id>	200	779	7	
+admin	mobile	/admin/camps	404	686	3	HTTP 404 ; error screen: This page could not be found. ; console: Failed to load resource: the server responded with a status of 404 (Not Found)
+admin	mobile	/admin/schedule/<id>/edit	200	1205	11	
+admin	mobile	/admin/lesson-plans/event/<id>	200	687	6	
+admin	mobile	/admin/invoices/<id>/pdf	-1			nav: Error: page.goto: Download is starting
+Call log:
+[2m  - navigating to "http://localhost:3000/admin/
+admin	mobile	/admin/athletes/<id>/training	200	751	6	
+admin	mobile	/admin/programs/<id>/registration-form	200	735	26	EN in FR: SPSA Summer Camp 2026 · Week 1
+admin	desktop	/admin	200	1454	0	
+admin	desktop	/admin/accounting	200	866	0	
+admin	desktop	/admin/accounting/bank	200	857	0	
+admin	desktop	/admin/accounting/chart	200	861	0	
+admin	desktop	/admin/accounting/dunning	200	886	0	
+admin	desktop	/admin/accounting/exports	200	925	0	
+admin	desktop	/admin/accounting/periods	200	904	0	
+admin	desktop	/admin/accounting/refunds	200	1323	0	
+admin	desktop	/admin/accounting/refunds/new	200	1226	0	
+admin	desktop	/admin/accounting/support	200	1091	0	
+admin	desktop	/admin/alerts	200	1113	0	
+admin	desktop	/admin/alumni	200	1099	0	
+admin	desktop	/admin/alumni/import	200	854	0	
+admin	desktop	/admin/alumni/new	200	874	0	
+admin	desktop	/admin/approvals	200	1286	0	
+admin	desktop	/admin/assistant	200	1169	0	
+admin	desktop	/admin/athletes	200	1408	0	
+admin	desktop	/admin/athletes/new	200	1093	0	
+admin	desktop	/admin/attendance	200	912	0	
+admin	desktop	/admin/attendance/access	200	875	0	
+admin	desktop	/admin/attendance/corrections	200	1099	0	
+admin	desktop	/admin/attendance/team	200	1028	0	
+admin	desktop	/admin/availability	200	954	0	
+admin	desktop	/admin/bookings	200	1056	0	
+admin	desktop	/admin/bookings/new	200	1057	0	
+admin	desktop	/admin/calendar	200	1193	0	
+admin	desktop	/admin/calendar/events/new	200	1019	0	
+admin	desktop	/admin/camps/approvals	200	904	0	
+admin	desktop	/admin/camps/basket	200	1022	0	
+admin	desktop	/admin/carpool	200	1053	0	
+admin	desktop	/admin/coaches	200	935	0	
+admin	desktop	/admin/coaches/new	200	837	0	
+admin	desktop	/admin/consents	200	907	0	
+admin	desktop	/admin/contracts	200	882	0	
+admin	desktop	/admin/contracts/templates	200	877	0	
+admin	desktop	/admin/credits	200	900	0	unlabeled inputs: text,select-one,number,number
+admin	desktop	/admin/dashboard	200	1363	0	
+admin	desktop	/admin/data-review	200	917	0	
+admin	desktop	/admin/deleted	200	819	0	
+admin	desktop	/admin/development	200	1006	0	
+admin	desktop	/admin/development/assessments	200	865	0	
+admin	desktop	/admin/development/evaluate	200	988	0	
+admin	desktop	/admin/development/exercises	200	903	0	
+admin	desktop	/admin/development/nutrition	200	874	0	
+admin	desktop	/admin/development/plans	200	1064	0	
+admin	desktop	/admin/development/rankings	200	903	0	
+admin	desktop	/admin/development/settings	200	1077	0	
+admin	desktop	/admin/development/wellness	200	872	0	
+admin	desktop	/admin/discounts	200	870	0	
+admin	desktop	/admin/documents	200	842	0	unlabeled inputs: select-one,select-one,select-one,file
+admin	desktop	/admin/families	200	913	0	
+admin	desktop	/admin/families/new	200	904	0	
+admin	desktop	/admin/family-billing	200	861	0	
+admin	desktop	/admin/finance	200	1109	0	
+admin	desktop	/admin/finance/club-membership-payments	200	1048	0	
+admin	desktop	/admin/finance/expenses/new	200	870	0	
+admin	desktop	/admin/finance/lists	200	897	0	
+admin	desktop	/admin/finance/payouts	200	948	0	
+admin	desktop	/admin/finance/reports	200	1031	0	
+admin	desktop	/admin/finance/selection-payments	200	994	0	
+admin	desktop	/admin/finance/to-invoice	200	1106	0	
+admin	desktop	/admin/forms	200	858	0	
+admin	desktop	/admin/forms/completion	200	851	0	
+admin	desktop	/admin/forms/new	200	957	0	
+admin	desktop	/admin/import	200	1204	0	
+admin	desktop	/admin/incidents	200	908	0	
+admin	desktop	/admin/incidents/new	200	1153	0	
+admin	desktop	/admin/invitations	200	1092	0	
+admin	desktop	/admin/invoices	200	956	0	
+admin	desktop	/admin/invoices/new	200	1404	0	
+admin	desktop	/admin/invoices/reconcile	200	1574	0	
+admin	desktop	/admin/journey	200	1281	0	
+admin	desktop	/admin/js	200	1079	0	
+admin	desktop	/admin/leads	200	1109	0	
+admin	desktop	/admin/lesson-plans	200	1302	0	
+admin	desktop	/admin/locations	200	1036	0	
+admin	desktop	/admin/media	200	1253	0	unlabeled inputs: media-files ; h1 count 2
+admin	desktop	/admin/memberships	200	1477	0	
+admin	desktop	/admin/memberships/new	200	1106	0	pageerror: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors a
+admin	desktop	/admin/messages	200	1135	0	
+admin	desktop	/admin/messages/new	200	1165	0	
+admin	desktop	/admin/messages/preferences	200	1244	0	
+admin	desktop	/admin/messages/settings	200	1185	0	
+admin	desktop	/admin/notifications	200	1108	0	
+admin	desktop	/admin/operations	200	1401	0	
+admin	desktop	/admin/operations/donations	200	1652	0	
+admin	desktop	/admin/operations/equipment	200	1284	0	unlabeled inputs: quantity,notes
+admin	desktop	/admin/operations/facilities	200	1125	0	unlabeled inputs: venueId,spaceId,startTime,endTime
+admin	desktop	/admin/operations/invoices	200	927	0	
+admin	desktop	/admin/operations/kit	200	1010	0	unlabeled inputs: depositAmount
+admin	desktop	/admin/operations/sponsors	200	874	0	
+admin	desktop	/admin/payment-plans	200	1285	0	
+admin	desktop	/admin/payment-plans/settings	200	818	0	
+admin	desktop	/admin/payments	200	908	0	
+admin	desktop	/admin/payments/record	200	1164	0	
+admin	desktop	/admin/programs	200	983	0	
+admin	desktop	/admin/programs/new	200	1160	0	
+admin	desktop	/admin/recurring-fees	200	1170	0	
+admin	desktop	/admin/registrations	200	1087	0	
+admin	desktop	/admin/registrations/unpaid	200	1053	0	
+admin	desktop	/admin/reports	200	1050	0	
+admin	desktop	/admin/schedule	200	1289	0	
+admin	desktop	/admin/schedule/new	200	1170	0	
+admin	desktop	/admin/schedule/sessions/new	200	948	0	
+admin	desktop	/admin/schedule/venues	200	1088	0	
+admin	desktop	/admin/selection	200	859	0	
+admin	desktop	/admin/selection/report	200	955	0	
+admin	desktop	/admin/services	200	989	0	
+admin	desktop	/admin/services/new	200	1120	0	
+admin	desktop	/admin/settings	200	1210	0	unlabeled inputs: text,text,text,text
+admin	desktop	/admin/settings/app	200	1413	0	
+admin	desktop	/admin/settings/audit	200	1491	0	raw keys?: 20 Dec 2026 04:21	Test parent1	message.thread.start	msg_conversations / 20 Dec 2026 04:21	Test parent1	notification.pref
+admin	desktop	/admin/settings/billing	200	1086	0	unlabeled inputs: text,text,text,text
+admin	desktop	/admin/settings/billing-entities	200	1044	0	
+admin	desktop	/admin/settings/billing-entities/card-preview	200	1021	0	
+admin	desktop	/admin/settings/branding	200	933	0	
+admin	desktop	/admin/settings/languages	200	958	0	
+admin	desktop	/admin/settings/notifications	200	979	0	unlabeled inputs: select-one,text,textarea
+admin	desktop	/admin/settings/payments	200	1066	0	
+admin	desktop	/admin/settings/privacy	200	1416	0	unlabeled inputs: number
+admin	desktop	/admin/settings/seasons	200	1434	0	pageerror: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors a
+admin	desktop	/admin/settings/staff	200	1227	0	unlabeled inputs: select-one,select-one,select-one,select-one
+admin	desktop	/admin/settings/website	200	1195	0	
+admin	desktop	/admin/settings/website/import	200	1095	0	
+admin	desktop	/admin/settings/website/news	200	1039	0	
+admin	desktop	/admin/shop	200	898	0	
+admin	desktop	/admin/shop/new	200	871	0	
+admin	desktop	/admin/shop/orders	200	963	0	
+admin	desktop	/admin/site	200	882	0	
+admin	desktop	/admin/site/forms	200	1074	0	
+admin	desktop	/admin/site/import	200	1115	0	
+admin	desktop	/admin/site/posts	200	972	0	
+admin	desktop	/admin/site/redirects	200	866	0	
+admin	desktop	/admin/site/settings	200	1270	0	
+admin	desktop	/admin/sponsorships	200	1470	0	
+admin	desktop	/admin/sports	200	954	0	
+admin	desktop	/admin/staff-compliance	200	853	0	
+admin	desktop	/admin/staff-schedules	200	997	0	
+admin	desktop	/admin/teams	200	1112	0	
+admin	desktop	/admin/teams/new	200	1352	0	
+admin	desktop	/admin/timesheets	200	897	0	
+admin	desktop	/admin/training	200	1252	0	
+admin	desktop	/admin/upgrades	200	1830	0	
+admin	desktop	/admin/waitlists	200	1566	0	
+admin	desktop	/admin/schedule/<id>	200	897	0	
+admin	desktop	/admin/schedule/<id>/attendance	200	1044	0	
+admin	desktop	/admin/registrations/<id>	200	885	0	
+admin	desktop	/admin/invoices/<id>	200	1055	0	
+admin	desktop	/admin/athletes/<id>	200	1382	0	unlabeled inputs: photo-default-athlete-157fc421-6966-45f6-9e66-dcca99b635d4,photo-card-athlete-157fc421-6966-45f6-9e66-dcca99b635d4
+admin	desktop	/admin/athletes/<id>/edit	200	924	0	unlabeled inputs: photo-default-athlete-157fc421-6966-45f6-9e66-dcca99b635d4
+admin	desktop	/admin/teams/<id>	200	1083	0	
+admin	desktop	/admin/carpool/<id>	200	830	0	
+admin	desktop	/admin/coaches/<id>	200	876	0	unlabeled inputs: photo-default-coach-dd010001-0000-4000-8000-000000000001
+admin	desktop	/admin/consents/<id>	200	1194	0	
+admin	desktop	/admin/contracts/templates/new	200	945	0	
+admin	desktop	/admin/development/athletes/<id>	200	1042	0	
+admin	desktop	/admin/development/assessments/new	200	1006	0	
+admin	desktop	/admin/development/nutrition/new	200	1004	0	
+admin	desktop	/admin/development/plans/new	200	1006	0	
+admin	desktop	/admin/families/<id>	200	1249	0	h-overflow: 
+admin	desktop	/admin/families/<id>/edit	200	1130	0	
+admin	desktop	/admin/import/template	-1			nav: Error: page.goto: Download is starting
+Call log:
+[2m  - navigating to "http://localhost:3000/admin/
+admin	desktop	/admin/invoices/<id>/edit	200	1476	0	
+admin	desktop	/admin/journey/<id>	200	1652	0	
+admin	desktop	/admin/locations/new	200	1759	0	
+admin	desktop	/admin/locations/<id>	200	1377	0	
+admin	desktop	/admin/memberships/<id>	200	1086	0	
+admin	desktop	/admin/payment-plans/<id>	200	1640	0	
+admin	desktop	/admin/programs/<id>	200	1455	0	h1 count 2
+admin	desktop	/admin/programs/<id>/edit	200	1391	0	
+admin	desktop	/admin/services/<id>	200	2168	0	
+admin	desktop	/admin/site/posts/new	200	1127	0	
+admin	desktop	/admin/teams/<id>/edit	200	1246	0	
+admin	desktop	/admin/timesheets/<id>	200	1055	0	
+admin	desktop	/admin/camps	404	711	0	HTTP 404 ; error screen: This page could not be found. ; console: Failed to load resource: the server responded with a status of 404 (Not Found)
+admin	desktop	/admin/schedule/<id>/edit	200	1466	0	
+admin	desktop	/admin/lesson-plans/event/<id>	200	1113	0	
+admin	desktop	/admin/invoices/<id>/pdf	-1			nav: Error: page.goto: Download is starting
+Call log:
+[2m  - navigating to "http://localhost:3000/admin/
+admin	desktop	/admin/athletes/<id>/training	200	1020	0	
+admin	desktop	/admin/programs/<id>/registration-form	200	918	0	
+coach	mobile	/coach	200	1047	9	EN in FR: Open the app to read it.
+coach	mobile	/coach/alerts	200	809	3	
+coach	mobile	/coach/alumni	200	820	2	error screen: This page could not be found.
+coach	mobile	/coach/alumni/import	200	816	2	error screen: This page could not be found.
+coach	mobile	/coach/alumni/new	200	836	2	error screen: This page could not be found.
+coach	mobile	/coach/approvals	200	789	2	
+coach	mobile	/coach/assistant	200	762	2	
+coach	mobile	/coach/attendance	200	739	2	
+coach	mobile	/coach/attendance/corrections	200	776	3	
+coach	mobile	/coach/availability	200	798	8	
+coach	mobile	/coach/calendar	200	778	7	
+coach	mobile	/coach/carpool	200	1026	2	
+coach	mobile	/coach/clock	200	804	2	
+coach	mobile	/coach/compliance	200	803	3	
+coach	mobile	/coach/development	200	1070	2	EN in FR: Players
+coach	mobile	/coach/development/assessments	200	816	2	
+coach	mobile	/coach/development/evaluate	200	1053	2	
+coach	mobile	/coach/development/exercises	200	832	3	
+coach	mobile	/coach/development/nutrition	200	892	2	
+coach	mobile	/coach/development/plans	200	902	2	
+coach	mobile	/coach/development/rankings	200	1098	2	
+coach	mobile	/coach/development/wellness	200	1053	2	
+coach	mobile	/coach/equipment	200	792	2	
+coach	mobile	/coach/incidents	200	836	2	
+coach	mobile	/coach/incidents/new	200	783	3	EN in FR: SPSA Summer Camp 2026 · Week 1 / SPSA Summer Camp 2026 · Week 2
+coach	mobile	/coach/journey	200	822	2	
+coach	mobile	/coach/messages	200	749	2	
+coach	mobile	/coach/messages/new	200	757	5	
+coach	mobile	/coach/messages/preferences	200	766	15	
+coach	mobile	/coach/roll-calls	200	762	2	
+coach	mobile	/coach/schedule	200	1093	2	
+coach	mobile	/coach/selection	200	767	2	
+coach	mobile	/coach/team	200	1054	7	
+coach	mobile	/coach/team/events/new	200	893	7	
+coach	mobile	/coach/team/weekly	200	966	6	
+coach	mobile	/coach/training	200	758	2	
+coach	mobile	/coach/trainings	200	1134	4	
+coach	mobile	/coach/team/events/<id>	200	1149	4	
+coach	mobile	/coach/messages/<id>	200	1206	5	
+coach	mobile	/coach/carpool/<id>	200	813	2	error screen: This page could not be found.
+coach	mobile	/coach/development/assessments/new	200	908	5	
+coach	mobile	/coach/development/nutrition/new	200	1122	4	
+coach	mobile	/coach/development/plans/new	200	1161	6	
+coach	mobile	/coach/trainings/<id>	200	759	2	
+coach	mobile	/coach/trainings/<id>/attendance	200	1046	2	
+coach	desktop	/coach	200	1075	0	
+coach	desktop	/coach/alerts	200	831	0	
+coach	desktop	/coach/alumni	200	867	0	error screen: This page could not be found.
+coach	desktop	/coach/alumni/import	200	1199	0	error screen: This page could not be found.
+coach	desktop	/coach/alumni/new	200	1077	0	error screen: This page could not be found.
+coach	desktop	/coach/approvals	200	774	0	
+coach	desktop	/coach/assistant	200	852	0	
+coach	desktop	/coach/attendance	200	1243	0	
+coach	desktop	/coach/attendance/corrections	200	785	0	
+coach	desktop	/coach/availability	200	1317	0	
+coach	desktop	/coach/calendar	200	875	0	
+coach	desktop	/coach/carpool	200	1599	0	
+coach	desktop	/coach/clock	200	730	0	
+coach	desktop	/coach/compliance	200	717	0	
+coach	desktop	/coach/development	200	1038	0	
+coach	desktop	/coach/development/assessments	200	781	0	
+coach	desktop	/coach/development/evaluate	200	1070	0	
+coach	desktop	/coach/development/exercises	200	835	0	
+coach	desktop	/coach/development/nutrition	200	920	0	
+coach	desktop	/coach/development/plans	200	780	0	
+coach	desktop	/coach/development/rankings	200	1093	0	
+coach	desktop	/coach/development/wellness	200	1050	0	
+coach	desktop	/coach/equipment	200	748	0	
+coach	desktop	/coach/incidents	200	753	0	
+coach	desktop	/coach/incidents/new	200	771	0	
+coach	desktop	/coach/journey	200	865	0	
+coach	desktop	/coach/messages	200	776	0	
+coach	desktop	/coach/messages/new	200	1040	0	
+coach	desktop	/coach/messages/preferences	200	918	0	
+coach	desktop	/coach/roll-calls	200	813	0	
+coach	desktop	/coach/schedule	200	801	0	
+coach	desktop	/coach/selection	200	797	0	
+coach	desktop	/coach/team	200	1150	0	
+coach	desktop	/coach/team/events/new	200	1426	0	
+coach	desktop	/coach/team/weekly	200	1086	0	
+coach	desktop	/coach/training	200	844	0	
+coach	desktop	/coach/trainings	200	1161	0	
+coach	desktop	/coach/team/events/<id>	200	1172	0	
+coach	desktop	/coach/messages/<id>	200	1244	0	
+coach	desktop	/coach/carpool/<id>	200	1358	0	error screen: This page could not be found.
+coach	desktop	/coach/development/assessments/new	200	1221	0	
+coach	desktop	/coach/development/nutrition/new	200	1175	0	
+coach	desktop	/coach/development/plans/new	200	1306	0	
+coach	desktop	/coach/trainings/<id>	200	912	0	
+coach	desktop	/coach/trainings/<id>/attendance	200	1269	0	
+parent	mobile	/parent	200	1510	12	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/account	200	1072	3	EN in FR: Tous les Players / Save changes / Mes Players
+parent	mobile	/parent/assistant	200	750	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/athletes	200	1071	3	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/attendance	200	798	4	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/bookings	200	788	8	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/bookings/new	200	1035	3	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/bookings/others	200	748	3	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/bookings/request	200	1054	3	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/calendar	200	1114	52	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/camps	200	1021	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/camps/basket	200	890	5	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/carpool	200	1017	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/children	200	1395	3	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/club-programmes	200	810	6	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/contracts	200	828	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/development	200	1157	5	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/documents	200	755	5	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/family	200	870	8	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/forms	200	809	5	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/home	200	1016	12	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/incidents	200	781	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/invoices	200	1001	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/journey	200	1015	5	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/kit	200	802	5	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/membership	200	8277	4	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/messages	200	794	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/messages/new	200	1133	3	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/messages/preferences	200	777	18	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/notifications	200	867	26	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/payment-plans	200	982	12	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/privacy	200	891	21	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/programmes	200	757	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/refunds	200	728	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/refunds/cancel	200	963	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/schedule	200	881	165	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/support	200	817	2	EN in FR: Tous les Players / Answers to common questions, and how to reach the club. / Contact the club / Open your child's profile and edit the medical section. Changes are saved immediately and recorded for s
+parent	mobile	/parent/waitlist	200	790	2	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/children/<id>	200	1006	5	unlabeled inputs: photo-default-athlete-ee000000-0000-4000-8000-0000000000a1,photo-card-athlete-ee000000-0000-4000-8000-0000000000a1 ; EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/carpool/<id>	200	1001	5	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/development/<id>	200	1006	6	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/invoices/<id>	200	810	12	EN in FR: Tous les Players / Total / Mes Players
+parent	mobile	/parent/journey/<id>	200	1035	15	pageerror: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors a ; EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/children/<id>/card	-1			nav: Error: page.goto: Download is starting
+Call log:
+[2m  - navigating to "http://localhost:3000/parent
+parent	mobile	/parent/messages/<id>	200	787	4	EN in FR: Tous les Players / Mes Players
+parent	mobile	/parent/invoices/<id>/pdf	404	563	0	HTTP 404 ; console: Failed to load resource: the server responded with a status of 404 (Not Found) ; h1 count 0
+parent	mobile	/parent/children/<id>/training	200	861	3	EN in FR: Tous les Players / Mes Players
+parent	desktop	/parent	200	1225	0	
+parent	desktop	/parent/account	200	819	0	
+parent	desktop	/parent/assistant	200	731	0	
+parent	desktop	/parent/athletes	200	993	0	
+parent	desktop	/parent/attendance	200	735	0	
+parent	desktop	/parent/bookings	200	721	0	
+parent	desktop	/parent/bookings/new	200	1009	0	
+parent	desktop	/parent/bookings/others	200	742	0	
+parent	desktop	/parent/bookings/request	200	972	0	
+parent	desktop	/parent/calendar	200	1083	0	
+parent	desktop	/parent/camps	200	745	0	
+parent	desktop	/parent/camps/basket	200	873	0	
+parent	desktop	/parent/carpool	200	1039	0	
+parent	desktop	/parent/children	200	1204	0	
+parent	desktop	/parent/club-programmes	200	762	0	
+parent	desktop	/parent/contracts	200	722	0	
+parent	desktop	/parent/development	200	979	0	
+parent	desktop	/parent/documents	200	779	0	
+parent	desktop	/parent/family	200	780	0	
+parent	desktop	/parent/forms	200	776	0	
+parent	desktop	/parent/home	200	1138	0	
+parent	desktop	/parent/incidents	200	705	0	
+parent	desktop	/parent/invoices	200	844	0	
+parent	desktop	/parent/journey	200	725	0	
+parent	desktop	/parent/kit	200	967	0	
+parent	desktop	/parent/membership	200	8253	0	
+parent	desktop	/parent/messages	200	859	0	
+parent	desktop	/parent/messages/new	200	723	0	
+parent	desktop	/parent/messages/preferences	200	754	0	
+parent	desktop	/parent/notifications	200	1126	0	
+parent	desktop	/parent/payment-plans	200	771	0	
+parent	desktop	/parent/privacy	200	917	0	
+parent	desktop	/parent/programmes	200	705	0	
+parent	desktop	/parent/refunds	200	745	0	
+parent	desktop	/parent/refunds/cancel	200	901	0	
+parent	desktop	/parent/schedule	200	1050	0	
+parent	desktop	/parent/support	200	779	0	
+parent	desktop	/parent/waitlist	200	719	0	
+parent	desktop	/parent/children/<id>	200	1056	0	unlabeled inputs: photo-default-athlete-ee000000-0000-4000-8000-0000000000a1,photo-card-athlete-ee000000-0000-4000-8000-0000000000a1
+parent	desktop	/parent/carpool/<id>	200	1061	0	
+parent	desktop	/parent/development/<id>	200	981	0	
+parent	desktop	/parent/invoices/<id>	200	738	0	
+parent	desktop	/parent/journey/<id>	200	965	0	pageerror: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors a
+parent	desktop	/parent/children/<id>/card	-1			nav: Error: page.goto: Download is starting
+Call log:
+[2m  - navigating to "http://localhost:3000/parent
+parent	desktop	/parent/messages/<id>	200	756	0	
+parent	desktop	/parent/children/<id>/training	200	1083	0	
+player	mobile	/player	200	933	2	
+player	mobile	/player/attendance	200	771	2	
+player	mobile	/player/bookings	200	808	2	
+player	mobile	/player/home	200	706	2	
+player	mobile	/player/notifications	200	832	7	
+player	desktop	/player	200	1274	0	
+player	desktop	/player/attendance	200	713	0	
+player	desktop	/player/bookings	200	855	0	
+player	desktop	/player/home	200	696	0	
+player	desktop	/player/notifications	200	705	0	
+public	mobile	/	200	748	4	
+public	mobile	/login	200	618	1	
+public	mobile	/signup	200	658	7	EN in FR: I accept the terms of service and the data-processing agreement on behalf of my organization (GDPR / Swiss FADP). / Prices exclude VAT where applicable. Data hosted in the EU. Already have an account?
+public	mobile	/join	200	615	2	
+public	mobile	/register/camps	200	635	2	
+public	mobile	/register/camps/basket	200	677	4	
+public	mobile	/club	200	641	4	
+public	mobile	/club/schedule	200	727	2	
+public	mobile	/shop	200	646	2	
+public	mobile	/book	404	785	0	HTTP 404 ; error screen: This page could not be found. ; console: Failed to load resource: the server responded with a status of 404 (Not Found)
+public	mobile	/book/dlang	404	604	0	HTTP 404 ; error screen: This page could not be found. ; console: Failed to load resource: the server responded with a status of 404 (Not Found)
+public	mobile	/legal	200	800	2	
+public	mobile	/legal/dlang	200	650	2	
+public	mobile	/legal/dlang/privacy	200	750	5	EN in FR: Participant details: name, date of birth, gender (optional), school (optional), team and programme. / Parent / guardian details: name, email, phone, address, relationship to the participant. / Attenda
+public	mobile	/onboarding	200	698	1	
+public	mobile	/waitlist/x	200	606	1	h1 count 0
+public	mobile	/offline	200	536	0	
+public	mobile	/board	200	713	1	
+public	mobile	/legal/dlang/terms	200	679	5	EN in FR: 3. Fees and payment
+public	mobile	/legal/dlang/imprint	200	639	5	EN in FR: Name: DLang Basketball / Email: [to be completed]
+public	mobile	/legal/dlang/cookies	200	668	5	EN in FR: Analytics: Anonymous usage statistics to improve the product. Off by default; none are active today. / Marketing: Advertising or cross-site tracking. Off by default; the platform does not use any.
+public	desktop	/	200	860	0	
+public	desktop	/login	200	615	0	
+public	desktop	/signup	200	708	0	
+public	desktop	/join	200	629	0	
+public	desktop	/register/camps	200	703	0	
+public	desktop	/register/camps/basket	200	665	0	
+public	desktop	/club	200	647	0	
+public	desktop	/club/schedule	200	633	0	
+public	desktop	/shop	200	633	0	
+public	desktop	/book	404	661	0	HTTP 404 ; error screen: This page could not be found. ; console: Failed to load resource: the server responded with a status of 404 (Not Found)
+public	desktop	/book/dlang	404	601	0	HTTP 404 ; error screen: This page could not be found. ; console: Failed to load resource: the server responded with a status of 404 (Not Found)
+public	desktop	/legal	200	670	0	
+public	desktop	/legal/dlang	200	633	0	
+public	desktop	/legal/dlang/privacy	200	628	0	
+public	desktop	/onboarding	200	569	0	
+public	desktop	/waitlist/x	200	578	0	h1 count 0
+public	desktop	/offline	200	525	0	
+public	desktop	/board	200	583	0	
+public	desktop	/legal/dlang/terms	200	635	0	
+public	desktop	/legal/dlang/imprint	200	688	0	
+public	desktop	/legal/dlang/cookies	200	702	0	

@@ -1,0 +1,27 @@
+Q1 invoices open by org ordered by due
+psql:ex2.sql:3: ERROR:  invalid input value for enum invoice_status: "open"
+LINE 1: ...00000-0000-0000-0000-000000000001' and status in ('open','ov...
+                                                             ^
+Q2 registrations count per camp edition/status
+ Aggregate
+   ->  Index Scan using registrations_athlete_edition_uidx on registrations
+         Index Cond: (camp_edition_id = '00000000-0000-0000-0000-000000000001'::uuid)
+         Filter: (status = ANY ('{pending,confirmed}'::registration_status[]))
+Q3 invoices by registration_id (webhook / registration detail)
+ Seq Scan on invoices
+   Filter: (registration_id = '00000000-0000-0000-0000-000000000001'::uuid)
+Q4 attendance_marks by org
+ Seq Scan on attendance_marks
+   Filter: (org_id = '00000000-0000-0000-0000-000000000001'::uuid)
+Q5 audit_logs by org recent
+ Limit
+   ->  Index Scan using idx_audit_logs_org on audit_logs
+         Index Cond: (org_id = '00000000-0000-0000-0000-000000000001'::uuid)
+Q6 waitlist ahead count
+ Aggregate
+   ->  Index Scan using waitlist_one_active_uidx on waitlist_entries
+         Index Cond: ((org_id = '00000000-0000-0000-0000-000000000001'::uuid) AND (target_key = 'x'::text))
+         Filter: (("position" < 5) AND (status = 'waiting'::text))
+Q7 payment_plans by athlete
+ Seq Scan on payment_plans
+   Filter: (athlete_id = '00000000-0000-0000-0000-000000000001'::uuid)

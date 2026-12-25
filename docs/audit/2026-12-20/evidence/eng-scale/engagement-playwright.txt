@@ -1,0 +1,22 @@
+prefs status 200
+announcements email before true
+push column checkboxes 5 push opt-in card text present true
+after reload false PERSISTED
+restored
+new msg status 200
+recipients 7 Choose… | Club office | Club Admin | Finance Staff | Coach Two | Derrick Lang | Test parent2
+chosen group Coaches and staff
+after send url /parent/messages/641b8880-ced8-4c9a-a996-d0fe1211b516
+calendar status 200
+feed url http://localhost:3000/api/calendar/feed/<token>
+support status 200
+support linked from nav/home? 0
+assistant parent 200 ASSISTANT / AI assistant unavailable /  / The AI assistant is available to club admins and finance staff only.
+parent errors 0 
+/coach/messages 200 has AUDIT msg: false
+/admin/messages 200 has AUDIT msg: false
+coach2 /coach/messages 200 has AUDIT msg: true
+admin assistant 200 ASSISTANT /  / Summarise club operations, invoices, attendance and bookings. /  / AI assistant unavailable /  / The AI assistant is not available on this platform yet.
+admin memberships 200 MEMBERSHIPS /  / Description /  / Team rosters → club membership /  / Every player on a team with a season fee becomes a club member for that season. Check first: nothing changes until you press Link. /  / Check rosters / Season memberships / Add club membership / SEASON / Season 2026-27 / TEAM / All / U10 Mixed / U12 Boys / U12 Gir
+player notifications 200
+player prefs link 0

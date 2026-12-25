@@ -1,0 +1,8 @@
+riverside login h1/text: Change language / English / Deutsch / Français / Italiano / Español / R / Riverside High Soccer / CLUB OS /  / Run the club. / Develop the players. / Grow the business. /  / One operating 
+riverside register/camps: R / Riverside High Soccer / CLUB OS / Change language / EN / DE / FR / IT / ES / CAMP / Camps by season /  / Each season has its own camp. Open a camp to see its weeks, or add several weeks to the basket and book them in one
+riverside dlang admin login -> /admin/dashboard | Skip to content / R / Riverside High Soccer / CLUB OS / Dashboard / PLAYERS & FAMILIES / CLUB OPERATIONS / SELECTION PROGRAMMES / CALENDAR & BOOKINGS / FINANCE / SETTINGS / MORE / CA / Club Admin / admin@dlang.test / Search / ⌘K / Cha
+riverside /admin/athletes -> /admin/athletes shows DLang athlete names: true
+fc-seeblick login h1/text: Sprache ändern / Deutsch / Français / S / Seeblick Club / FC SEEBLICK /  / Den Verein führen. / Die Spieler entwickeln. / Das Geschäft ausbauen. /  / Ein Betriebssystem für Anmeldung
+fc-seeblick register/camps: S / Seeblick Club / FC SEEBLICK / Sprache ändern / DE / FR / CAMP / Camps nach Saison /  / Jede Saison hat ihr eigenes Camp. Öffnen Sie ein Camp für seine Wochen oder legen Sie mehrere Wochen in den Warenkorb und buche
+fc-seeblick dlang admin login -> /admin/dashboard | Skip to content / S / Seeblick Club / FC SEEBLICK / Dashboard / PLAYERS & FAMILIES / CLUB OPERATIONS / SELECTION PROGRAMMES / CALENDAR & BOOKINGS / FINANCE / SETTINGS / MORE / CA / Club Admin / admin@dlang.test / Search / ⌘K / Change 
+fc-seeblick /admin/athletes -> /admin/athletes shows DLang athlete names: true

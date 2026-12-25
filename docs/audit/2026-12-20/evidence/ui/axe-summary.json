@@ -1,0 +1,371 @@
+[
+ {
+  "screen": "public-home",
+  "path": "/",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 4
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "public-login",
+  "path": "/login",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2
+   }
+  ],
+  "focus_tabbed": 10,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "public-camps",
+  "path": "/register/camps",
+  "violations": [
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 10,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "public-club",
+  "path": "/club",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 4
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "public-signup",
+  "path": "/signup",
+  "violations": [],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "admin-dashboard",
+  "path": "/admin/dashboard",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 10
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "admin-athletes",
+  "path": "/admin/athletes",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 4
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "nodes": 1
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "admin-families",
+  "path": "/admin/families",
+  "violations": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "nodes": 1
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "admin-invoices",
+  "path": "/admin/invoices",
+  "violations": [
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "nodes": 1
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "admin-registrations",
+  "path": "/admin/registrations",
+  "violations": [
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "admin-programs",
+  "path": "/admin/programs",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 4
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "coach-home",
+  "path": "/coach",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 3
+   },
+   {
+    "id": "definition-list",
+    "impact": "serious",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "coach-trainings",
+  "path": "/coach/trainings",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 2
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "coach-attendance",
+  "path": "/coach/attendance",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 2
+   },
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 11,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "parent-home",
+  "path": "/parent/home",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 2
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "parent-invoices",
+  "path": "/parent/invoices",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "parent-children",
+  "path": "/parent/children",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "parent-camps",
+  "path": "/parent/camps",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "parent-bookings",
+  "path": "/parent/bookings",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "nodes": 1
+   },
+   {
+    "id": "label-content-name-mismatch",
+    "impact": "serious",
+    "nodes": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ },
+ {
+  "screen": "player-home",
+  "path": "/player/home",
+  "violations": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 16
+   },
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "nodes": 1
+   }
+  ],
+  "focus_tabbed": 12,
+  "focus_without_ring": 0
+ }
+]

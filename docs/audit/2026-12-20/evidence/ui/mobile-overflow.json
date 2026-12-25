@@ -1,0 +1,32 @@
+[
+ {
+  "role": "admin",
+  "path": "/admin/dashboard",
+  "sw": 463,
+  "leaf": [
+   "caption.",
+   "th."
+  ],
+  "table": true
+ },
+ {
+  "role": "admin",
+  "path": "/admin/finance/reports",
+  "sw": 462,
+  "leaf": [
+   "a.inline-block.border-b-2.px-3.py-2",
+   "a.inline-block.border-b-2.px-3.py-2"
+  ],
+  "table": true
+ },
+ {
+  "role": "admin",
+  "path": "/admin/memberships",
+  "sw": 782,
+  "leaf": [
+   "th.px-3.py-2.text-right",
+   "th.px-3.py-2.text-right"
+  ],
+  "table": true
+ }
+]

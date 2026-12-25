@@ -1,0 +1,500 @@
+-- ROLLBACK of supabase/migrations/20250420109870_player_revoke_protection.sql
+-- (player portal: revoke protection, notice lease, 24 h guardian rule).
+-- Transaction-free on purpose: run it with psql -1 -f (one transaction) or
+-- statement by statement. Run it BEFORE the 109860 rollback if that runs too.
+--
+-- Restores the previous bodies (copied from the migrations named in each
+-- comment), then drops the guard triggers and the new helpers.
+-- WARNING: after this rollback the round-2 findings are open again (an admin
+-- can override a guardian's pause by unlink + re-link, by removing the
+-- guardian from the family, or by changing the family contact e-mail; a
+-- failed safeguard notice is lost). Roll back only to recover from a defect.
+--
+-- Data: the columns player_accounts.revoked_by_guardian / revoke_contact_hash
+-- and player_account_assisted_consents.notice_claimed_at are KEPT (additive,
+-- unused by the old code; they hold the revoke evidence). To drop them too,
+-- run the commented block at the end. Outbox rows claimed but not yet sent
+-- (notice_sent_at null) are picked up again by the old claim function.
+
+-- player_accounts_sync: as in 20250420109840_player_portal_security.sql
+create or replace function public.player_accounts_sync()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v_method   text := nullif(current_setting('app.player_link_method', true), '');
+  v_approver uuid := nullif(current_setting('app.player_link_approved_by', true), '')::uuid;
+  v_reason   text := nullif(current_setting('app.player_unlink_reason', true), '');
+  v_on       boolean;
+  v_age      integer;
+  v_need     boolean;
+  v_status   text;
+  v_cv       integer := nullif(current_setting('app.player_link_consent_version', true), '')::integer;
+  pa         public.player_accounts%rowtype;
+  v_admin    boolean;
+begin
+  if new.player_profile_id is null then
+    if tg_op = 'UPDATE' and old.player_profile_id is not null then
+      update public.player_accounts
+         set revoked_by    = case when status = 'revoked' then revoked_by else auth.uid() end,
+             revoke_reason = case when status = 'revoked' then revoke_reason else coalesce(v_reason, 'unlinked') end,
+             revoked_at = coalesce(revoked_at, now()), status = 'revoked', profile_id = null, expires_at = null
+       where athlete_id = new.id;
+    end if;
+    return null;
+  end if;
+  if tg_op = 'UPDATE' and old.player_profile_id is not distinct from new.player_profile_id then return null; end if;
+
+  v_age := public.player_age_on(new.dob, public.ta_today(new.org_id));
+  -- A minor's player login: never a guardian of the athlete, never staff of the club.
+  if coalesce(v_age < 18, true)
+     and (public.player_is_guardian(new.id, new.player_profile_id)
+          or exists (select 1 from public.staff_roles sr where sr.profile_id = new.player_profile_id and sr.org_id = new.org_id
+                      and sr.role::text in ('admin', 'finance', 'coach'))) then
+    raise exception 'PLAYER_IS_GUARDIAN' using errcode = 'P0001';
+  end if;
+
+  v_on := public.player_portal_on(new.org_id);
+  v_need := v_on and (v_age is null or v_age < public.player_guardian_approval_age(new.org_id));
+  if v_need and v_approver is null then
+    select i.invited_by into v_approver
+      from public.invitations i
+      join public.profiles pf on pf.id = new.player_profile_id
+     where i.org_id = new.org_id and i.athlete_id = new.id and i.role::text = 'player'
+       and lower(i.email::text) = lower(pf.email::text) and i.created_at > now() - interval '30 days'
+       and i.status::text in ('pending', 'accepted') and public.player_is_guardian(new.id, i.invited_by)
+     order by i.created_at desc limit 1;
+    if v_approver is not null then
+      v_method := coalesce(v_method, 'email');
+      v_cv := coalesce(v_cv, (select f.version from public.consent_forms f where f.org_id = new.org_id and f.key = 'player_account'
+                               order by f.version desc limit 1));
+    end if;
+  end if;
+
+  -- "Most protective wins" also across a re-link.
+  select * into pa from public.player_accounts where athlete_id = new.id;
+  if found then
+    v_admin := auth.uid() is not null and public.is_admin() and new.org_id = public.current_org_id();
+    if not v_admin and public.player_revoke_blocks(pa.status, pa.revoke_reason, pa.revoked_by, coalesce(v_approver, auth.uid())) then
+      raise exception 'REVOKED_BY_OTHER' using errcode = 'P0001';
+    end if;
+  end if;
+
+  v_status := case when not v_on or not v_need or v_approver is not null then 'active' else 'pending' end;
+  insert into public.player_accounts as x
+    (org_id, athlete_id, profile_id, method, status, approval_required, approved_by, approved_at, consent_version,
+     expires_at, revoked_by, revoked_at, revoke_reason, guardians_notified_at, legacy_confirm_by)
+  values (new.org_id, new.id, new.player_profile_id, coalesce(v_method, 'email'), v_status, v_need,
+          v_approver, case when v_approver is not null then now() end, case when v_approver is not null then v_cv end,
+          case when v_status = 'pending' then now() + interval '14 days' end, null, null, null, null, null)
+  on conflict (athlete_id) do update
+     set org_id = excluded.org_id, profile_id = excluded.profile_id, method = excluded.method, status = excluded.status,
+         approval_required = excluded.approval_required, approved_by = excluded.approved_by,
+         approved_at = excluded.approved_at, consent_version = excluded.consent_version, expires_at = excluded.expires_at,
+         revoked_by = null, revoked_at = null, revoke_reason = null, guardians_notified_at = null,
+         legacy_confirm_by = null;
+  return null;
+end $$;
+
+-- player_account_approve_core: as in 20250420109840_player_portal_security.sql
+create or replace function public.player_account_approve_core(p_athlete uuid, p_me uuid, p_admin boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare pa public.player_accounts%rowtype; a public.athletes%rowtype; v_cv integer;
+begin
+  select * into pa from public.player_accounts where athlete_id = p_athlete for update;
+  if not found or pa.profile_id is null then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  select * into a from public.athletes where id = p_athlete;
+  if not p_admin and public.player_revoke_blocks(pa.status, pa.revoke_reason, pa.revoked_by, p_me) then
+    raise exception 'REVOKED_BY_OTHER' using errcode = 'P0001';
+  end if;
+  if pa.status = 'active' and pa.approved_at is not null then
+    return jsonb_build_object('status', 'active', 'replayed', true, 'athlete_id', p_athlete);
+  end if;
+  if p_admin then
+    -- COPPA: verifiable parental consent for under-13s is a guardian's act.
+    if public.org_requires_vpc(pa.org_id) and coalesce(public.player_age_on(a.dob, public.ta_today(pa.org_id)) < 13, true) then
+      raise exception 'GUARDIAN_REQUIRED' using errcode = 'P0001';
+    end if;
+    -- An admin approval is not a guardian's consent: audit only, no consent rows.
+    update public.player_accounts
+       set status = 'active', approved_by = p_me, approved_at = now(), consent_version = null,
+           revoked_by = null, revoked_at = null, revoke_reason = null, expires_at = null, legacy_confirm_by = null
+     where athlete_id = p_athlete;
+    insert into public.audit_logs (org_id, actor_id, action, target_table, target_id, new_data)
+    values (pa.org_id, p_me, 'player.account.approve', 'player_accounts', p_athlete,
+            jsonb_build_object('by', 'admin', 'previous_status', pa.status, 'previous_revoke_reason', pa.revoke_reason));
+    return jsonb_build_object('status', 'active', 'replayed', false, 'athlete_id', p_athlete, 'consent_version', null);
+  end if;
+  if not public.player_is_guardian(p_athlete, p_me) then
+    insert into public.family_members (family_id, profile_id, relation, is_primary)
+    values (a.family_id, p_me, 'guardian', false) on conflict (family_id, profile_id) do nothing;
+  end if;
+  v_cv := public.player_record_consent(pa.org_id, p_athlete, p_me);
+  update public.player_accounts
+     set status = 'active', approved_by = p_me, approved_at = now(), consent_version = v_cv,
+         revoked_by = null, revoked_at = null, revoke_reason = null, expires_at = null, legacy_confirm_by = null
+   where athlete_id = p_athlete;
+  insert into public.audit_logs (org_id, actor_id, action, target_table, target_id, new_data)
+  values (pa.org_id, p_me, 'player.account.approve', 'player_accounts', p_athlete,
+          jsonb_build_object('consent_version', v_cv, 'previous_status', pa.status));
+  return jsonb_build_object('status', 'active', 'replayed', false, 'athlete_id', p_athlete, 'consent_version', v_cv);
+end $$;
+
+-- player_pair_redeem: as in 20250420109860_player_admin_assisted.sql
+create or replace function public.player_pair_redeem(p_code_hash text, p_profile uuid, p_device_hash text)
+returns jsonb language plpgsql security definer set search_path = public, auth as $$
+declare c public.player_pairing_codes%rowtype; a public.athletes%rowtype; v_prev uuid; pa public.player_accounts%rowtype;
+        v_need boolean; v_age integer;
+begin
+  if not public.is_service_caller() then raise exception 'NOT_AUTHORIZED' using errcode = '42501'; end if;
+  if p_profile is null then raise exception 'INVALID_INPUT' using errcode = 'P0001'; end if;
+  select * into c from public.player_pairing_codes where code_hash = p_code_hash for update;
+  if not found then raise exception 'CODE_INVALID' using errcode = 'P0001'; end if;
+  if c.used_at is not null or c.expires_at <= now() then raise exception 'CODE_EXPIRED' using errcode = 'P0001'; end if;
+  if not public.player_portal_on(c.org_id) then raise exception 'FEATURE_OFF' using errcode = 'P0001'; end if;
+  select * into a from public.athletes where id = c.athlete_id and org_id = c.org_id and archived_at is null for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if public.player_is_guardian(a.id, p_profile)
+     or exists (select 1 from public.staff_roles where profile_id = p_profile and org_id = c.org_id and role::text in ('admin', 'finance', 'coach')) then
+    raise exception 'PLAYER_IS_GUARDIAN' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.athletes x where x.player_profile_id = p_profile and x.id <> a.id) then
+    raise exception 'ALREADY_LINKED' using errcode = 'P0001';
+  end if;
+  select * into pa from public.player_accounts where athlete_id = a.id;
+  if found and (public.player_revoke_blocks(pa.status, pa.revoke_reason, pa.revoked_by, c.created_by)
+                or (c.created_by_admin and public.player_revoke_protective(pa.status, pa.revoke_reason))) then
+    raise exception 'REVOKED_BY_OTHER' using errcode = 'P0001';
+  end if;
+  v_prev := a.player_profile_id;
+  update public.profiles set org_id = c.org_id where id = p_profile and org_id is null;
+  if v_prev is not null and v_prev <> p_profile then
+    perform set_config('app.player_unlink_reason', 'repaired', true);
+    update public.athletes set player_profile_id = null, player_linked_at = null where id = a.id;
+    perform set_config('app.player_unlink_reason', '', true);
+  end if;
+  perform set_config('app.player_link_method', 'device', true);
+  if not c.created_by_admin then
+    perform set_config('app.player_link_approved_by', c.created_by::text, true);
+    perform set_config('app.player_link_consent_version', coalesce(c.consent_version, 1)::text, true);
+  end if;
+  if v_prev is distinct from p_profile then
+    if not public.ta_link_player(a.id, p_profile, c.org_id) then raise exception 'ALREADY_LINKED' using errcode = 'P0001'; end if;
+  elsif not c.created_by_admin then
+    update public.player_accounts
+       set status = 'active', method = 'device', approved_by = c.created_by, approved_at = now(),
+           consent_version = c.consent_version, revoked_by = null, revoked_at = null, revoke_reason = null, expires_at = null,
+           legacy_confirm_by = null
+     where athlete_id = a.id;
+  else
+    -- Admin code, same login: an active account moves to the new phone as it
+    -- is; otherwise it waits for a guardian under the approval age.
+    v_age := public.player_age_on(a.dob, public.ta_today(c.org_id));
+    v_need := v_age is null or v_age < public.player_guardian_approval_age(c.org_id);
+    update public.player_accounts
+       set method = 'device',
+           status = case when status = 'active' or not v_need then 'active' else 'pending' end,
+           approval_required = case when status = 'active' then approval_required else v_need end,
+           approved_by = case when status = 'active' then approved_by end,
+           approved_at = case when status = 'active' then approved_at end,
+           consent_version = case when status = 'active' then consent_version end,
+           expires_at = case when status <> 'active' and v_need then now() + interval '14 days' end,
+           revoked_by = null, revoked_at = null, revoke_reason = null, guardians_notified_at = null
+     where athlete_id = a.id;
+  end if;
+  if v_prev is not distinct from p_profile then
+    -- One phone at a time: the old devices of this managed login are signed out.
+    if to_regclass('auth.sessions') is not null then
+      execute 'delete from auth.sessions where user_id = $1' using p_profile;
+    end if;
+  end if;
+  perform set_config('app.player_link_method', '', true);
+  perform set_config('app.player_link_approved_by', '', true);
+  perform set_config('app.player_link_consent_version', '', true);
+  if not c.created_by_admin then
+    update public.player_accounts set guardians_notified_at = now() where athlete_id = a.id;
+    insert into public.consent_acceptances (org_id, athlete_id, consent_form_id, accepted_version, status, accepted_by)
+    select c.org_id, a.id, f.id, f.version, 'accepted', c.created_by
+      from public.consent_forms f where f.org_id = c.org_id and f.key = 'player_account' and f.version = coalesce(c.consent_version, 1)
+     order by (f.locale = 'en') desc limit 1;
+  end if;
+  update public.player_pairing_codes set used_at = now(), used_by = p_profile where id = c.id;
+  insert into public.player_pair_attempts (device_hash, ok) values (coalesce(p_device_hash, repeat('0', 64)), true);
+  insert into public.audit_logs (org_id, actor_id, action, target_table, target_id, new_data)
+  values (c.org_id, c.created_by, 'player.pair.redeem', 'player_accounts', a.id,
+          jsonb_build_object('profile_id', p_profile, 'same_login', v_prev is not distinct from p_profile,
+                             'by', case when c.created_by_admin then 'admin' else 'guardian' end));
+  return jsonb_build_object('ok', true, 'org_id', c.org_id, 'athlete_id', a.id, 'profile_id', p_profile);
+end $$;
+
+-- player_restore_guardian_ok: as in 20250420109860_player_admin_assisted.sql
+create or replace function public.player_restore_guardian_ok(p_athlete uuid, p_guardian uuid)
+returns boolean language plpgsql stable security definer set search_path = public as $$
+declare pa public.player_accounts%rowtype; a public.athletes%rowtype;
+begin
+  select * into pa from public.player_accounts where athlete_id = p_athlete;
+  if not found or not public.player_revoke_protective(pa.status, pa.revoke_reason) then return true; end if;
+  select * into a from public.athletes where id = p_athlete;
+  if pa.revoked_by is null then
+    return exists (select 1 from public.families f join public.profiles pf on pf.id = p_guardian
+                    where f.id = a.family_id and f.contact_email is not null and lower(pf.email::text) = lower(f.contact_email::text));
+  end if;
+  if public.player_is_guardian(p_athlete, pa.revoked_by) then return pa.revoked_by = p_guardian; end if;
+  return true;
+end $$;
+
+-- player_account_assisted_approve: as in 20250420109860_player_admin_assisted.sql
+create or replace function public.player_account_assisted_approve(
+  p_athlete uuid, p_guardian uuid, p_channel text, p_confirmed_on date, p_note text, p_confirmed boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_me uuid := auth.uid();
+  v_org uuid := public.current_org_id();
+  a public.athletes%rowtype;
+  pa public.player_accounts%rowtype;
+  f public.consent_forms%rowtype;
+  v_today date;
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+  v_kind text;
+  v_ca uuid;
+  v_id uuid;
+  v_at timestamptz;
+  v_source text;
+begin
+  if v_me is null or v_org is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
+  if not public.player_admin_can_manage(p_athlete) then raise exception 'NOT_AUTHORIZED' using errcode = '42501'; end if;
+  if not public.player_portal_on(v_org) then raise exception 'FEATURE_OFF' using errcode = 'P0001'; end if;
+  if p_confirmed is not true then raise exception 'CONSENT_REQUIRED' using errcode = 'P0001'; end if;
+  v_today := public.ta_today(v_org);
+  if p_channel is null or p_channel not in ('in_person', 'phone', 'email', 'paper_form')
+     or p_confirmed_on is null or p_confirmed_on < v_today - 365
+     or (v_note is not null and length(v_note) > 300) or p_guardian is null then
+    raise exception 'INVALID_INPUT' using errcode = 'P0001';
+  end if;
+  if p_confirmed_on > v_today then raise exception 'DATE_IN_FUTURE' using errcode = 'P0001'; end if;
+
+  select * into a from public.athletes where id = p_athlete and org_id = v_org for update;
+  select * into pa from public.player_accounts where athlete_id = p_athlete for update;
+  if not found or pa.profile_id is null or a.player_profile_id is distinct from pa.profile_id then
+    raise exception 'NO_LOGIN' using errcode = 'P0001';
+  end if;
+  if pa.status = 'active' and not public.player_account_unconfirmed(pa) then
+    return jsonb_build_object('status', 'active', 'replayed', true, 'athlete_id', p_athlete);
+  end if;
+  -- COPPA: verifiable parental consent for a US under-13 is a guardian's own act.
+  if public.org_requires_vpc(v_org) and coalesce(public.player_age_on(a.dob, v_today) < 13, true) then
+    raise exception 'GUARDIAN_REQUIRED' using errcode = 'P0001';
+  end if;
+  if not public.player_is_guardian(p_athlete, p_guardian) then
+    raise exception 'GUARDIAN_MISMATCH' using errcode = 'P0001';
+  end if;
+  if pa.status = 'revoked' then
+    v_kind := 'restore';
+    if not public.player_restore_guardian_ok(p_athlete, p_guardian) then
+      raise exception 'RESTORE_GUARDIAN_ONLY' using errcode = 'P0001';
+    end if;
+  else
+    v_kind := 'approve';
+  end if;
+
+  f := public.player_account_consent_form(v_org);
+  v_at := case when p_confirmed_on = v_today then now()
+               else (p_confirmed_on::timestamp + time '12:00') at time zone public.ta_tz(v_org) end;
+  v_source := case p_channel when 'paper_form' then 'paper' when 'email' then 'email' else 'verbal' end;
+  insert into public.consent_acceptances (org_id, athlete_id, consent_form_id, accepted_version, status, accepted_by, accepted_at,
+                                          source, recorded_by)
+  values (v_org, p_athlete, f.id, f.version, 'accepted', p_guardian, v_at, v_source, v_me)
+  returning id into v_ca;
+  insert into public.player_account_assisted_consents
+    (org_id, athlete_id, account_profile_id, method, kind, guardian_profile_id, recorded_by, channel, confirmed_on, note,
+     consent_form_id, consent_version, consent_acceptance_id)
+  values (v_org, p_athlete, pa.profile_id, 'admin_assisted', v_kind, p_guardian, v_me, p_channel, p_confirmed_on, v_note,
+          f.id, f.version, v_ca)
+  returning id into v_id;
+  update public.player_accounts
+     set status = 'active', approved_by = p_guardian, approved_at = now(), consent_version = f.version,
+         revoked_by = null, revoked_at = null, revoke_reason = null, expires_at = null, legacy_confirm_by = null,
+         -- The assisted notice (outbox above) replaces the new-login notice.
+         guardians_notified_at = coalesce(guardians_notified_at, now())
+   where athlete_id = p_athlete;
+  -- Open e-mail approve links are void: the account is decided.
+  update public.player_account_tokens set used_at = coalesce(used_at, now())
+   where athlete_id = p_athlete and kind = 'approve' and used_at is null;
+  insert into public.audit_logs (org_id, actor_id, action, target_table, target_id, new_data)
+  values (v_org, v_me, 'player.account.assisted_approve', 'player_accounts', p_athlete,
+          jsonb_build_object('method', 'admin_assisted', 'kind', v_kind, 'guardian_profile_id', p_guardian, 'recorded_by', v_me,
+                             'channel', p_channel, 'confirmed_on', p_confirmed_on, 'consent_version', f.version,
+                             'assisted_consent_id', v_id, 'has_note', v_note is not null,
+                             'previous_status', pa.status, 'previous_revoke_reason',
+                             case when pa.revoke_reason in ('unlinked', 'expired', 'repaired', 'email_link') then pa.revoke_reason
+                                  when pa.revoke_reason is not null then 'note' end));
+  return jsonb_build_object('status', 'active', 'replayed', false, 'athlete_id', p_athlete, 'kind', v_kind,
+                            'consent_version', f.version, 'assisted_consent_id', v_id);
+end $$;
+
+-- player_account_admin_view: as in 20250420109860_player_admin_assisted.sql
+create or replace function public.player_account_admin_view(p_athlete uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_org uuid := public.current_org_id();
+  a public.athletes%rowtype;
+  pa public.player_accounts%rowtype;
+  v_age integer;
+  v_vpc boolean;
+  v_has boolean;
+  v_last jsonb;
+  v_guardians jsonb;
+  v_revoker text;
+begin
+  if not public.player_admin_can_manage(p_athlete) then raise exception 'NOT_AUTHORIZED' using errcode = '42501'; end if;
+  select * into a from public.athletes where id = p_athlete;
+  select * into pa from public.player_accounts where athlete_id = p_athlete;
+  v_has := found;
+  v_age := public.player_age_on(a.dob, public.ta_today(v_org));
+  v_vpc := public.org_requires_vpc(v_org) and coalesce(v_age < 13, true);
+  v_revoker := case when not v_has or pa.status <> 'revoked' then null
+                    when not public.player_revoke_protective(pa.status, pa.revoke_reason) then 'system'
+                    when pa.revoked_by is null then 'family_contact'
+                    when public.player_is_guardian(p_athlete, pa.revoked_by) then 'guardian'
+                    else 'staff' end;
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'profile_id', fm.profile_id,
+           'name', coalesce(nullif(btrim(pf.full_name), ''), split_part(pf.email::text, '@', 1)),
+           'relation', fm.relation,
+           'is_revoker', v_has and pa.status = 'revoked' and pa.revoked_by = fm.profile_id,
+           'can_confirm', public.player_restore_guardian_ok(p_athlete, fm.profile_id))
+           order by fm.is_primary desc, pf.full_name), '[]'::jsonb)
+    into v_guardians
+    from public.family_members fm join public.profiles pf on pf.id = fm.profile_id
+   where fm.family_id = a.family_id and fm.profile_id is distinct from a.player_profile_id;
+  select jsonb_build_object('kind', x.kind, 'channel', x.channel, 'confirmed_on', x.confirmed_on, 'created_at', x.created_at,
+                            'guardian_name', (select full_name from public.profiles where id = x.guardian_profile_id),
+                            'recorded_by_name', (select full_name from public.profiles where id = x.recorded_by),
+                            'consent_version', x.consent_version, 'notice_sent_at', x.notice_sent_at)
+    into v_last
+    from public.player_account_assisted_consents x where x.athlete_id = p_athlete order by x.created_at desc limit 1;
+  return jsonb_build_object(
+    'feature_on', public.player_portal_on(v_org),
+    'athlete_id', a.id, 'first_name', a.first_name, 'age', v_age,
+    'approval_age', public.player_guardian_approval_age(v_org),
+    'guardian_only', v_vpc,
+    'status', case when not v_has then 'none'
+                   when public.player_revoke_protective(pa.status, pa.revoke_reason) then 'revoked'
+                   when pa.profile_id is null then 'none' else pa.status end,
+    'has_login', v_has and pa.profile_id is not null and pa.profile_id = a.player_profile_id,
+    'unconfirmed', v_has and public.player_account_unconfirmed(pa),
+    'confirm_by', case when v_has then pa.legacy_confirm_by end,
+    'method', case when v_has then pa.method end,
+    'approval_required', coalesce(case when v_has then pa.approval_required end, false),
+    'approved_at', case when v_has then pa.approved_at end,
+    'approved_by_name', case when v_has then (select full_name from public.profiles where id = pa.approved_by) end,
+    'expires_at', case when v_has then pa.expires_at end,
+    'revoked_at', case when v_has then pa.revoked_at end,
+    'revoked_by', v_revoker,
+    'revoked_by_name', case when v_revoker in ('guardian', 'staff') then (select full_name from public.profiles where id = pa.revoked_by) end,
+    'restore_needs_form', v_has and public.player_revoke_protective(pa.status, pa.revoke_reason),
+    'guardians', v_guardians,
+    'last_assisted', v_last);
+end $$;
+
+-- player_assisted_notices_due: as in 20250420109860_player_admin_assisted.sql
+create or replace function public.player_assisted_notices_due(p_limit integer default 100)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if not public.is_service_caller() then raise exception 'NOT_AUTHORIZED' using errcode = '42501'; end if;
+  with picked as (
+    select x.id from public.player_account_assisted_consents x
+     where x.notice_sent_at is null
+     order by x.created_at limit greatest(1, least(coalesce(p_limit, 100), 500))
+     for update skip locked),
+  upd as (update public.player_account_assisted_consents x set notice_sent_at = now() from picked where x.id = picked.id returning x.*)
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', u.id, 'org_id', u.org_id, 'athlete_id', u.athlete_id, 'kind', u.kind, 'channel', u.channel,
+           'guardian_name', (select coalesce(nullif(btrim(pf.full_name), ''), split_part(pf.email::text, '@', 1))
+                               from public.profiles pf where pf.id = u.guardian_profile_id))), '[]'::jsonb)
+    into v from upd u;
+  return v;
+end $$;
+
+-- player_assisted_consent_guard: as in 20250420109860_player_admin_assisted.sql
+create or replace function public.player_assisted_consent_guard()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    -- Only the cascade of an athlete / club deletion removes a record (the
+    -- parent row is already gone when the cascade runs).
+    if not exists (select 1 from public.athletes where id = old.athlete_id) then return old; end if;
+    raise exception 'IMMUTABLE' using errcode = '42501';
+  end if;
+  if (to_jsonb(new) - 'notice_sent_at' - 'updated_at' - 'guardian_profile_id' - 'recorded_by' - 'account_profile_id'
+                    - 'consent_form_id' - 'consent_acceptance_id')
+     is distinct from
+     (to_jsonb(old) - 'notice_sent_at' - 'updated_at' - 'guardian_profile_id' - 'recorded_by' - 'account_profile_id'
+                    - 'consent_form_id' - 'consent_acceptance_id')
+     or (old.notice_sent_at is not null and new.notice_sent_at is distinct from old.notice_sent_at)
+     -- Reference columns only ever go to null (on delete set null of the referenced row).
+     or (new.guardian_profile_id is distinct from old.guardian_profile_id and new.guardian_profile_id is not null)
+     or (new.recorded_by is distinct from old.recorded_by and new.recorded_by is not null)
+     or (new.account_profile_id is distinct from old.account_profile_id and new.account_profile_id is not null)
+     or (new.consent_form_id is distinct from old.consent_form_id and new.consent_form_id is not null)
+     or (new.consent_acceptance_id is distinct from old.consent_acceptance_id and new.consent_acceptance_id is not null) then
+    raise exception 'IMMUTABLE' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+-- guardian_player_accounts: as in 20250420109840_player_portal_security.sql
+create or replace function public.guardian_player_accounts()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'athlete_id', a.id, 'first_name', a.first_name,
+           'age', public.player_age_on(a.dob, public.ta_today(a.org_id)),
+           'status', coalesce(case when a.player_profile_id is null and coalesce(pa.status, '') <> 'revoked' then 'none' end, pa.status, 'none'),
+           'method', pa.method, 'approval_required', coalesce(pa.approval_required, false),
+           'approved_at', pa.approved_at, 'revoked_at', pa.revoked_at, 'expires_at', pa.expires_at,
+           'can_reapprove', public.is_admin() or not public.player_revoke_blocks(pa.status, pa.revoke_reason, pa.revoked_by, auth.uid()))
+           order by a.first_name), '[]'::jsonb)
+    from public.athletes a
+    join public.family_members fm on fm.family_id = a.family_id and fm.profile_id = auth.uid()
+    left join public.player_accounts pa on pa.athlete_id = a.id
+   where a.org_id = public.current_org_id() and a.archived_at is null and a.status not in ('archived', 'erased');
+$$;
+
+-- player_account_revoke: as in 20250420109800_player_accounts.sql
+create or replace function public.player_account_revoke(p_athlete uuid, p_reason text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_org uuid := public.current_org_id();
+begin
+  if auth.uid() is null or v_org is null then raise exception 'NOT_AUTHENTICATED' using errcode = '42501'; end if;
+  if not exists (select 1 from public.player_accounts where athlete_id = p_athlete and org_id = v_org) then
+    raise exception 'NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if not (public.is_guardian_of_athlete(p_athlete) or public.is_admin()) then raise exception 'NOT_GUARDIAN' using errcode = '42501'; end if;
+  return public.player_account_revoke_core(p_athlete, v_org, auth.uid(), p_reason);
+end $$;
+
+-- player_account_revoke_token: as in 20250420109800_player_accounts.sql
+create or replace function public.player_account_revoke_token(p_token_hash text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare t public.player_account_tokens%rowtype; v jsonb;
+begin
+  t := public.player_token_row(p_token_hash, 'revoke');
+  update public.player_account_tokens set used_at = now() where id = t.id;
+  perform set_config('app.player_revoke_via', 'email_link', true);
+  v := public.player_account_revoke_core(t.athlete_id, t.org_id, t.recipient_profile_id, 'email_link');
+  perform set_config('app.player_revoke_via', '', true);
+  return v || jsonb_build_object('org_id', t.org_id, 'athlete_id', t.athlete_id, 'revoked_by', t.recipient_profile_id);
+end $$;
+
+-- Guard triggers and helpers of 109870.
+drop trigger if exists trg_player_accounts_revoke_guard on public.player_accounts;
+drop trigger if exists trg_family_members_created_at_guard on public.family_members;
+drop function if exists public.player_accounts_revoke_guard();
+drop function if exists public.family_members_created_at_guard();
+drop function if exists public.player_revoke_upgrade(uuid, uuid, uuid, text, text);
+drop function if exists public.player_assisted_notice_settle(uuid, timestamptz, boolean);
+drop function if exists public.player_email_hash(text);
+
+-- Optional (loses the stored revoker evidence):
+-- alter table public.player_accounts drop constraint if exists player_accounts_contact_hash_chk;
+-- alter table public.player_accounts drop column if exists revoked_by_guardian, drop column if exists revoke_contact_hash;
+-- alter table public.player_account_assisted_consents drop column if exists notice_claimed_at;

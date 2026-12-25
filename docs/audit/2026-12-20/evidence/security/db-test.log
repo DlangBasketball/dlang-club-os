@@ -1,0 +1,192 @@
+▶ Postgres: postgres@localhost:5432
+▶ Building template database zzsec_1797736565_3867_tpl
+  ✓ supabase compatibility stub
+  ✓ supabase/migrations/20250420090000_extensions_enums.sql
+  ✓ supabase/migrations/20250420090100_tables.sql
+  ✓ supabase/migrations/20250420090200_functions_rls.sql
+  ✓ supabase/seeds/seed.sql (seed, per testing/seed_plan.conf)
+  ✓ supabase/migrations/20250420090300_auth_invitations_onboarding.sql
+  ✓ supabase/migrations/20250420090400_family_module_rls.sql
+  ✓ supabase/migrations/20250420090500_public_registration.sql
+  ✓ supabase/migrations/20250420090600_invoice_status_enum.sql
+  ✓ supabase/migrations/20250420090700_invoices_payments.sql
+  ✓ supabase/migrations/20250420090800_swiss_payments.sql
+  ✓ supabase/migrations/20250420090900_attendance_module.sql
+  ✓ supabase/migrations/20250420091000_parent_bookings.sql
+  ✓ supabase/migrations/20250420091100_booking_module.sql
+  ✓ supabase/migrations/20250420091200_notifications.sql
+  ✓ supabase/migrations/20250420091300_documents_consent.sql
+  ✓ supabase/migrations/20250420091400_security_hardening.sql
+  ✓ supabase/migrations/20250420091500_ai_assistant.sql
+  ✓ supabase/migrations/20250420091600_white_label_tenancy.sql
+  ✓ supabase/migrations/20250420091700_platform_saas.sql
+  ✓ supabase/migrations/20250420091800_regional_payments.sql
+  ✓ supabase/migrations/20250420091900_compliance_regions.sql
+  ✓ supabase/migrations/20250420092000_teams_seasons_schedule.sql
+  ✓ supabase/migrations/20250420095000_i18n_localization.sql
+  ✓ supabase/migrations/20250420095100_integration_fixes.sql
+  ✓ supabase/migrations/20250420095200_tenant_rpc_hardening.sql
+  ✓ supabase/migrations/20250420095300_payments_review_fixes.sql
+  ✓ supabase/migrations/20250420095400_minors_privacy_fixes.sql
+  ✓ supabase/migrations/20250420095500_ai_assistant_opt_in_app_name.sql
+  ✓ supabase/migrations/20250420095600_ai_assistant_paid_addon.sql
+  ✓ supabase/migrations/20250420095700_people_records_editing.sql
+  ✓ supabase/migrations/20250420095800_club_ops_admin_edit.sql
+  ✓ supabase/migrations/20250420095900_money_editing.sql
+  ✓ supabase/migrations/20250420100000_coach_management.sql
+  ✓ supabase/migrations/20250420100100_camps_discounts.sql
+  ✓ supabase/migrations/20250420100200_training_system.sql
+  ✓ supabase/migrations/20250420100400_finance_expenses.sql
+  ✓ supabase/migrations/20250420100500_staff_clockin_calendar.sql
+  ✓ supabase/migrations/20250420100600_athlete_development.sql
+  ✓ supabase/migrations/20250420100700_messaging_alerts_leads.sql
+  ✓ supabase/migrations/20250420100800_forms_contracts.sql
+  ✓ supabase/migrations/20250420100900_shop_search_sports_rollcall.sql
+  ✓ supabase/migrations/20250420101000_instalments_recurring_autopay.sql
+  ✓ supabase/migrations/20250420101100_media_covers.sql
+  ✓ supabase/migrations/20250420101200_camp_seasons_basket.sql
+  ✓ supabase/migrations/20250420101300_accounting_bank_refunds_dunning.sql
+  ✓ supabase/migrations/20250420101400_family_multi_club.sql
+  ✓ supabase/migrations/20250420101500_club_admin.sql
+  ✓ supabase/migrations/20250420101600_operations.sql
+  ✓ supabase/migrations/20250420101700_website_connect.sql
+  ✓ supabase/migrations/20250420101800_website_import_fixes.sql
+  ✓ supabase/migrations/20250420101900_site_builder.sql
+  ✓ supabase/migrations/20250420102000_i18n_language_tags.sql
+  ✓ supabase/migrations/20250420102100_feature_upgrades.sql
+  ✓ supabase/migrations/20250420102200_site_import_polish.sql
+  ✓ supabase/migrations/20250420102300_federation_licences.sql
+  ✓ supabase/migrations/20250420102400_sponsored_players.sql
+  ✓ supabase/migrations/20250420102500_person_delete.sql
+  ✓ supabase/migrations/20250420102600_selection_programs.sql
+  ✓ supabase/migrations/20250420102700_team_delete.sql
+  ✓ supabase/migrations/20250420102800_alumni_placements.sql
+  ✓ supabase/migrations/20250420102900_selection_roster.sql
+  ✓ supabase/migrations/20250420103000_draft_invoices_staff_only.sql
+  ✓ supabase/migrations/20250420103100_selection_agreed_fee_backfill.sql
+  ✓ supabase/migrations/20250420103200_selection_unchanged_save.sql
+  ✓ supabase/migrations/20250420103300_selection_tournament_count_relax.sql
+  ✓ supabase/migrations/20250420103400_selection_payment_period.sql
+  ✓ supabase/migrations/20250420103500_billing_foundation.sql
+  ✓ supabase/migrations/20250420103700_finance_reports.sql
+  ✓ supabase/migrations/20250420103800_carry_forward_finance.sql
+  ✓ supabase/migrations/20250420103900_category_payment_reference.sql
+  ✓ supabase/migrations/20250420104000_team_attendance.sql
+  ✓ supabase/migrations/20250420104050_timezone_helper_perf.sql
+  ✓ supabase/migrations/20250420104100_coach_attendance_ui.sql
+  ✓ supabase/migrations/20250420104200_admin_attendance_ui.sql
+  ✓ supabase/migrations/20250420104300_family_attendance_ui.sql
+  ✓ supabase/migrations/20250420104400_booking_workflow.sql
+  ✓ supabase/migrations/20250420104600_booking_portals.sql
+  ✓ supabase/migrations/20250420104700_booking_requests.sql
+  ✓ supabase/migrations/20250420104800_booking_orders.sql
+  ✓ supabase/migrations/20250420104900_booking_order_balance.sql
+  ✓ supabase/migrations/20250420105000_attendance_consistency.sql
+  ✓ supabase/migrations/20250420105100_camp_age_approval.sql
+  ✓ supabase/migrations/20250420105200_member_card_courtside.sql
+  ✓ supabase/migrations/20250420105300_program_delete_archive.sql
+  ✓ supabase/migrations/20250420105400_service_instalments.sql
+  ✓ supabase/migrations/20250420105500_service_instalments_package_invoice.sql
+  ✓ supabase/migrations/20250420105600_participant_profiles.sql
+  ✓ supabase/migrations/20250420105800_club_approval_status.sql
+  ✓ supabase/migrations/20250420105900_public_entry_guardian_consent.sql
+  ✓ supabase/migrations/20250420106000_offline_payment_request_id.sql
+  ✓ supabase/migrations/20250420106100_camp_paid_confirm.sql
+  ✓ supabase/migrations/20250420106200_my_athletes_sync.sql
+  ✓ supabase/migrations/20250420106300_flexible_links_finance_scope.sql
+  ✓ supabase/migrations/20250420106400_link_request_relations.sql
+  ✓ supabase/migrations/20250420106500_relative_invites_carer_consent.sql
+  ✓ supabase/migrations/20250420106600_carer_consent_default.sql
+  ✓ supabase/migrations/20250420106700_attendance_repair.sql
+  ✓ supabase/migrations/20250420106800_booker_invoice_access.sql
+  ✓ supabase/migrations/20250420106900_card_check_in_setting.sql
+  ✓ supabase/migrations/20250420107000_active_role_mode.sql
+  ✓ supabase/migrations/20250420107100_active_role_mode_scopes.sql
+  ✓ supabase/migrations/20250420107200_coach_scope_requires_role.sql
+  ✓ supabase/migrations/20250420107300_team_placement.sql
+  ✓ supabase/migrations/20250420107400_team_join_requests.sql
+  ✓ supabase/migrations/20250420107500_team_enrolment_without_payment.sql
+  ✓ supabase/migrations/20250420107600_coach_club_visibility.sql
+  ✓ supabase/migrations/20250420107700_player_rsvp_read.sql
+  ✓ supabase/migrations/20250420107800_team_membership_sync.sql
+  ✓ supabase/seeds/seed_family_module.sql
+  ✓ supabase/seeds/seed_tenants.sql
+  ✓ all migrations apply to an empty database
+✓ testing/rls_test_suite.sql  (16 passed)
+✓ testing/platform_saas_test.sql  (37 passed)
+✓ testing/regional_payments_test.sql  (1 passed)
+✓ testing/sportsops_rls_test.sql  (6 passed)
+✓ testing/compliance_test_suite.sql  (25 passed)
+✓ supabase/tests/auth_tests.sql  (5 passed)
+✓ tests/db/accounting.sql  (212 passed)
+✓ tests/db/active_role_mode.sql  (42 passed)
+✓ tests/db/admin_attendance_ui.sql  (32 passed)
+✓ tests/db/ai_assistant_addon.sql  (45 passed)
+✓ tests/db/ai_assistant_app_name.sql  (44 passed)
+✓ tests/db/alumni.sql  (83 passed)
+✓ tests/db/athlete_development.sql  (108 passed)
+✓ tests/db/attendance_consistency.sql  (99 passed)
+✓ tests/db/attendance_repair.sql  (58 passed)
+✓ tests/db/billing_foundation.sql  (266 passed)
+✓ tests/db/booker_invoice_access.sql  (14 passed)
+✓ tests/db/booking_orders.sql  (85 passed)
+✓ tests/db/booking_portals.sql  (30 passed)
+✓ tests/db/booking_requests.sql  (89 passed)
+✓ tests/db/booking_workflow.sql  (132 passed)
+✓ tests/db/camp_age_approval.sql  (76 passed)
+✓ tests/db/camps_discounts.sql  (106 passed)
+✓ tests/db/camps_seasons_basket.sql  (105 passed)
+✓ tests/db/club_admin.sql  (119 passed)
+✓ tests/db/club_approval.sql  (87 passed)
+✓ tests/db/club_ops_admin_edit.sql  (67 passed)
+✓ tests/db/coach_attendance_ui.sql  (29 passed)
+✓ tests/db/coach_club_visibility.sql  (20 passed)
+✓ tests/db/coaches_admin.sql  (60 passed)
+✓ tests/db/draft_invoices.sql  (12 passed)
+✓ tests/db/entitlements.sql  (75 passed)
+✓ tests/db/family_attendance_ui.sql  (45 passed)
+✓ tests/db/family_features.sql  (153 passed)
+✓ tests/db/federation_licences.sql  (42 passed)
+✓ tests/db/finance_expenses.sql  (73 passed)
+✓ tests/db/finance_reports.sql  (59 passed)
+✓ tests/db/flexible_links.sql  (104 passed)
+✓ tests/db/forms_contracts.sql  (128 passed)
+✓ tests/db/i18n_language_tags.sql  (54 passed)
+✓ tests/db/media_covers.sql  (70 passed)
+✓ tests/db/member_card_courtside.sql  (76 passed)
+✓ tests/db/messaging.sql  (190 passed)
+✓ tests/db/minors_privacy.sql  (26 passed)
+✓ tests/db/money_editing.sql  (120 passed)
+✓ tests/db/money_logic.sql  (66 passed)
+✓ tests/db/my_athletes.sql  (125 passed)
+✓ tests/db/offline_payment_idempotency.sql  (12 passed)
+✓ tests/db/operations.sql  (211 passed)
+✓ tests/db/participant_profiles.sql  (88 passed)
+✓ tests/db/payment_plans.sql  (161 passed)
+✓ tests/db/people_records.sql  (71 passed)
+✓ tests/db/person_delete.sql  (114 passed)
+✓ tests/db/program_delete_archive.sql  (74 passed)
+✓ tests/db/public_entry_consent.sql  (98 passed)
+✓ tests/db/relative_invites.sql  (123 passed)
+✓ tests/db/rpc_tenant_isolation.sql  (70 passed)
+✓ tests/db/selection_programs.sql  (104 passed)
+✓ tests/db/selection_roster.sql  (154 passed)
+✓ tests/db/service_instalments.sql  (91 passed)
+✓ tests/db/shop_search.sql  (165 passed)
+✓ tests/db/site.sql  (128 passed)
+✓ tests/db/site_import_polish.sql  (20 passed)
+✓ tests/db/sponsored_players.sql  (65 passed)
+✓ tests/db/staff_clockin.sql  (121 passed)
+✓ tests/db/team_attendance.sql  (179 passed)
+✓ tests/db/team_delete.sql  (92 passed)
+✓ tests/db/team_enrolment.sql  (58 passed)
+✓ tests/db/team_join_requests.sql  (46 passed)
+✓ tests/db/team_membership_sync.sql  (28 passed)
+✓ tests/db/team_placement.sql  (31 passed)
+✓ tests/db/tenant_isolation.sql  (24 passed)
+✓ tests/db/training_packages.sql  (134 passed)
+✓ tests/db/website.sql  (68 passed)
+✓ tests/db/website_import_fixes.sql  (41 passed)
+
+DB tests passed: 75 suite(s), 6087 assertion(s), 107 migration(s)
+EXIT=0

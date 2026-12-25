@@ -1,0 +1,59 @@
+PASS anon cannot read athletes (err 42501)
+PASS anon cannot read invoices rows=0
+PASS anon cannot read families rows=0
+PASS anon cannot read profiles rows=0
+PASS anon cannot read athlete_medical (err 42501)
+PASS anon cannot read payments rows=0
+PASS anon cannot read documents rows=0
+PASS anon cannot read consents (err PGRST205)
+PASS anon cannot read audit_logs rows=0
+PASS anon cannot read family_members (err 42501)
+PASS anon cannot read registrations rows=0
+PASS anon cannot read staff_roles rows=0
+PASS anon cannot read organizations rows=0
+PASS orgA admin cannot read other org athletes rows=0
+PASS orgA admin cannot read other org invoices rows=0
+PASS orgA admin cannot read other org families rows=0
+PASS orgA admin cannot read other org athlete_medical rows=0
+PASS orgA admin cannot read other org payments rows=0
+PASS orgA admin cannot read other org documents rows=0
+PASS orgA admin cannot read other org consents (err PGRST205)
+PASS orgA admin cannot read other org audit_logs rows=0
+PASS orgA admin cannot read other org registrations rows=0
+PASS orgA admin cannot read other org staff_roles rows=0
+PASS orgA admin cannot read other org profiles rows=0
+PASS orgA admin cannot insert athlete into other org 42501
+PASS orgA admin cannot update other org invoices rows=0
+PASS orgA admin cannot delete other org athletes rows=0
+PASS orgA admin cannot move own profile to other org 42501
+PASS orgA admin cannot grant self admin in other org 42501
+PASS orgB admin cannot read other org athletes rows=0
+PASS orgB admin cannot read other org invoices rows=0
+PASS orgB admin cannot read other org families rows=0
+PASS orgB admin cannot read other org athlete_medical rows=0
+PASS orgB admin cannot read other org payments rows=0
+PASS orgB admin cannot read other org documents rows=0
+PASS orgB admin cannot read other org consents (err PGRST205)
+PASS orgB admin cannot read other org audit_logs rows=0
+PASS orgB admin cannot read other org registrations rows=0
+PASS orgB admin cannot read other org staff_roles rows=0
+PASS orgB admin cannot read other org profiles rows=0
+PASS orgB admin cannot insert athlete into other org 42501
+PASS orgB admin cannot update other org invoices rows=0
+PASS orgB admin cannot delete other org athletes rows=0
+PASS orgB admin cannot move own profile to other org 42501
+PASS orgB admin cannot grant self admin in other org 42501
+PASS parent2 cannot read parent1 children rows=0
+PASS parent2 cannot read parent1 invoices rows=0
+PASS parent2 cannot read parent1 children medical rows=0
+PASS parent2 cannot read parent1 invoice items rows=0
+PASS parent1 sees only own children (Leo,Mia) ids=2
+PASS parent1 profiles visibility limited rows=1
+PASS parent2 cannot join parent1 family 42501
+PASS finance cannot read medical rows=0
+PASS coach2 cannot read medical rows=0
+INFO coach2 sees 0 of 7 org athletes
+PASS coach2 cannot read invoices rows=0
+PASS parent cannot read audit_logs rows=0
+INFO orgB billing_entity_set_online_payments bogus -> Could not find the function public.billing_entity_set_online_payments(p_accepts, p_entity) in the schema cache
+TOTAL pass=56 fail=0
